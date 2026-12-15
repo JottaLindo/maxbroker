@@ -574,7 +574,7 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
   if (prov === 'stripe') {
     try {
       const sess = await stripe('POST', '/v1/checkout/sessions', {
-        mode: 'payment',
+        mode: 'payment', 'managed_payments[enabled]': 'false',
         'line_items[0][quantity]': '1',
         'line_items[0][price_data][currency]': cur.toLowerCase(),
         'line_items[0][price_data][unit_amount]': String(Math.round(amount * 100)),
@@ -1139,7 +1139,7 @@ app.post('/api/admin/stripe/test', FULL, async (req, res) => {
   const rate = await rateToUsd(STRIPE.currency);
   steps.push({ name: 'Câmbio ' + STRIPE.currency + '→USD', ok: !!rate, info: rate ? String(rate) : 'Sem acesso aos serviços de câmbio' });
   try {
-    const sess = await stripe('POST', '/v1/checkout/sessions', { mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': STRIPE.currency.toLowerCase(), 'line_items[0][price_data][unit_amount]': '1000', 'line_items[0][price_data][product_data][name]': 'MAX BROKER connection test', success_url: `${publicBase(req)}/traderoom.html`, cancel_url: `${publicBase(req)}/traderoom.html` });
+    const sess = await stripe('POST', '/v1/checkout/sessions', { mode: 'payment', 'managed_payments[enabled]': 'false', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': STRIPE.currency.toLowerCase(), 'line_items[0][price_data][unit_amount]': '1000', 'line_items[0][price_data][product_data][name]': 'MAX BROKER connection test', success_url: `${publicBase(req)}/traderoom.html`, cancel_url: `${publicBase(req)}/traderoom.html` });
     try { await stripe('POST', `/v1/checkout/sessions/${sess.id}/expire`); } catch (_) {}
     steps.push({ name: 'Criar pagamento', ok: true, info: 'Aceite pela Stripe (nada foi cobrado)' });
   } catch (e) { steps.push({ name: 'Criar pagamento', ok: false, info: `${e.status || ''} ${e.message}`.trim() }); }
