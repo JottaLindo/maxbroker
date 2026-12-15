@@ -702,7 +702,7 @@ function vSettings() {
       ${can() ? `<button class="btn btn-w btn-full" id="skrillTestBtn" onclick="testSkrill()">${ico('i-activity')}Testar ligação à Skrill</button>` : ''}
       <div id="skrillTest"></div></div>
     <div class="card"><div class="ch"><div><b>Email · recuperar password</b><span>Envio dos links de nova password</span></div><span id="mailPill" class="pill n">…</span></div>
-      <p class="muted" style="line-height:1.7">Render → Environment. Gmail: <span class="mono">SMTP_HOST=smtp.gmail.com</span>, <span class="mono">SMTP_USER</span> (o teu Gmail), <span class="mono">SMTP_PASS</span> (palavra-passe de app). Ou Resend: <span class="mono">RESEND_API_KEY</span> + <span class="mono">MAIL_FROM</span>.</p>
+      <p class="muted" style="line-height:1.7">Render → Environment. Recomendado no plano grátis do Render: Brevo — <span class="mono">BREVO_API_KEY</span> + <span class="mono">MAIL_FROM</span> (email remetente verificado na Brevo). Gmail/SMTP (<span class="mono">SMTP_HOST</span>, <span class="mono">SMTP_USER</span>, <span class="mono">SMTP_PASS</span>) só funciona com o Render pago.</p>
       <div id="mailInfo" class="muted" style="font-size:12.5px;margin:6px 0"></div>
       ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>
       <button class="btn btn-o btn-full" id="mailPrevBtn" onclick="previewMail()" style="margin-top:8px">${ico('i-mail')}Enviar exemplos (boas-vindas + recuperação)</button>

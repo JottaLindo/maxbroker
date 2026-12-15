@@ -459,17 +459,27 @@ app.post('/api/auth', (req, res) => {
 const MAIL = {
   from: (process.env.MAIL_FROM || process.env.SMTP_USER || '').trim(),
   smtpHost: (process.env.SMTP_HOST || '').trim(), smtpUser: (process.env.SMTP_USER || '').trim(), smtpPass: (process.env.SMTP_PASS || '').trim(),
-  smtpPort: Number(process.env.SMTP_PORT || 465), resendKey: (process.env.RESEND_API_KEY || '').trim()
+  smtpPort: Number(process.env.SMTP_PORT || 465), resendKey: (process.env.RESEND_API_KEY || '').trim(),
+  brevoKey: (process.env.BREVO_API_KEY || '').trim()
 };
-const mailReady = () => !!((MAIL.smtpHost && MAIL.smtpUser && MAIL.smtpPass) || (MAIL.resendKey && MAIL.from));
+// HTTPS providers first: Render's free plan blocks SMTP ports (25/465/587).
+const mailVia = () => (MAIL.brevoKey && MAIL.from) ? 'brevo' : (MAIL.resendKey && MAIL.from) ? 'resend' : (MAIL.smtpHost && MAIL.smtpUser && MAIL.smtpPass) ? 'smtp' : null;
+const mailReady = () => !!mailVia();
 let mailer = null, lastMailError = null;
 async function sendMail(to, subject, html, text) {
-  if (MAIL.smtpHost && MAIL.smtpUser && MAIL.smtpPass) {
-    if (!mailer) mailer = require('nodemailer').createTransport({ host: MAIL.smtpHost, port: MAIL.smtpPort, secure: MAIL.smtpPort === 465, auth: { user: MAIL.smtpUser, pass: MAIL.smtpPass } });
+  const via = mailVia();
+  if (via === 'brevo') {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': MAIL.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'MAX BROKER', email: MAIL.from }, to: [{ email: to }], subject, htmlContent: html, textContent: text }), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('Brevo ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return;
+  }
+  if (via === 'smtp') {
+    if (!mailer) mailer = require('nodemailer').createTransport({ host: MAIL.smtpHost, port: MAIL.smtpPort, secure: MAIL.smtpPort === 465, auth: { user: MAIL.smtpUser, pass: MAIL.smtpPass.replace(/\s+/g, '') }, connectionTimeout: 12000, greetingTimeout: 12000 });
     await mailer.sendMail({ from: `MAX BROKER <${MAIL.from}>`, to, subject, html, text });
     return;
   }
-  if (MAIL.resendKey) {
+  if (via === 'resend') {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + MAIL.resendKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: `MAX BROKER <${MAIL.from}>`, to: [to], subject, html, text }) });
     if (!r.ok) throw new Error('Resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
     return;
@@ -1714,7 +1724,7 @@ app.post('/api/admin/user/:id/reset-link', FULL, (req, res) => {
   logAdmin(req, 'reset_link', user.email);
   res.json({ link, expiresInMin: RESET_TTL / 60000 });
 });
-app.get('/api/admin/mail/status', (req, res) => res.json({ enabled: mailReady(), via: MAIL.smtpHost ? 'smtp' : MAIL.resendKey ? 'resend' : null, from: MAIL.from || null, lastError: lastMailError }));
+app.get('/api/admin/mail/status', (req, res) => res.json({ enabled: mailReady(), via: mailVia(), from: MAIL.from || null, lastError: lastMailError }));
 // Send both real templates (welcome + password reset) to an address so they can be checked.
 app.post('/api/admin/mail/preview', FULL, async (req, res) => {
   const to = String((req.body && req.body.to) || '').trim(), lang = RESET_TXT[req.body && req.body.lang] ? req.body.lang : 'pt';
