@@ -15,6 +15,10 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
   if (/[?&]ref=/.test(location.search) || location.hash === '#auth' || location.hash === '#register') setTimeout(() => openAuth(location.hash === '#auth' && !/ref=/.test(location.search) ? 'login' : 'register'), 2500);
 
+  /* ---------- clickable amounts in the cards ---------- */
+  window.cpPick = (b, v) => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('cpAmt').textContent = '$' + v; };
+  window.dpPick = (b, v) => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('dpAmt').innerHTML = '$' + v + '<small>USD</small>'; };
+
   /* ---------- install the app (PWA) ---------- */
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
@@ -41,6 +45,14 @@
   }
   size(); addEventListener('resize', size);
   addEventListener('pointermove', e => { mx = (e.clientX / innerWidth - .5); my = (e.clientY / innerHeight - .5); }, { passive: true });
+  // shooting stars: one every few seconds, sometimes two
+  const shots = []; let nextShot = performance.now() + 900;
+  function spawnShot(now) {
+    const ang = (205 + Math.random() * 18) * Math.PI / 180, sp = 900 + Math.random() * 700;
+    shots.push({ x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.35, vx: Math.cos(ang) * sp, vy: -Math.sin(ang) * sp, len: 140 + Math.random() * 160, born: now, life: 900 + Math.random() * 600 });
+    nextShot = now + 1200 + Math.random() * 2600;
+  }
+  let lastTs = performance.now();
   let heroOn = true;
   new IntersectionObserver(([e]) => { heroOn = e.isIntersecting; }).observe($('lxHero'));
   (function frame(ts) {
@@ -54,8 +66,24 @@
         cx.beginPath(); cx.arc(x, y, s.z * 1.3, 0, 6.283); cx.fill();
       }
       cx.globalAlpha = 1;
+      const now = performance.now(), dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (now > nextShot) { spawnShot(now); if (Math.random() < .25) spawnShot(now); }
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const s = shots[i], age = (now - s.born) / s.life;
+        if (age >= 1) { shots.splice(i, 1); continue; }
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        const m = Math.hypot(s.vx, s.vy), ux = s.vx / m, uy = s.vy / m;
+        const fade = age < .15 ? age / .15 : 1 - (age - .15) / .85;
+        const tx = s.x - ux * s.len, ty = s.y - uy * s.len;
+        const g = cx.createLinearGradient(s.x, s.y, tx, ty);
+        g.addColorStop(0, `rgba(255,255,255,${.95 * fade})`); g.addColorStop(.3, `rgba(170,255,215,${.7 * fade})`); g.addColorStop(1, 'rgba(0,230,118,0)');
+        cx.strokeStyle = g; cx.lineWidth = 2.6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s.x, s.y); cx.lineTo(tx, ty); cx.stroke();
+        cx.fillStyle = `rgba(255,255,255,${fade})`; cx.shadowColor = '#BFFFE0'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.283); cx.fill(); cx.shadowBlur = 0;
+      }
+      lastTs = now;
       const pl = $('lxPlanet'); if (pl) pl.style.translate = `${-mx * 14}px ${-my * 10 + scrollY * .25}px`;
     }
+    if (!heroOn) lastTs = performance.now();
     requestAnimationFrame(frame);
   })();
 
@@ -90,18 +118,22 @@
 
   /* ---------- notifications card: they drop in one after another ---------- */
   const nts = [...document.querySelectorAll('.nt')];
-  let ntI = 0;
-  function nextNote() {
-    nts.forEach(n => n.classList.remove('on'));
-    const order = [ntI % nts.length, (ntI + 1) % nts.length, (ntI + 2) % nts.length];
-    order.forEach((idx, k) => { const n = nts[idx]; n.style.top = (k * 84) + 'px'; n.style.zIndex = 5 - k; setTimeout(() => n.classList.add('on'), k * 260); });
-    ntI++;
+  let ntQ = [];        // shown notes, newest first
+  let ntNext = 0;
+  function place(n, k) { n.style.transform = `translateY(${k * 92}px)`; n.style.zIndex = 10 - k; }
+  function dropNote() {
+    const n = nts[ntNext % nts.length]; ntNext++;
+    ntQ = ntQ.filter(x => x !== n);
+    n.classList.remove('gone', 'on'); n.style.transition = 'none'; n.style.transform = 'translateY(-130px) scale(.92)'; void n.offsetWidth; n.style.transition = '';
+    ntQ.unshift(n);
+    ntQ.forEach((x, k) => { if (k < 3) { x.classList.add('on'); place(x, k); } else { x.classList.add('gone'); place(x, k); } });
+    ntQ = ntQ.slice(0, 4);
   }
-  if (nts.length) { nextNote(); setInterval(nextNote, 4200); }
+  if (nts.length) { dropNote(); setTimeout(dropNote, 700); setTimeout(dropNote, 1400); setInterval(dropNote, 2200); }
 
   /* ---------- live prices (public feed) ---------- */
   const TICK = ['BTC/USDC', 'ETH/USDC', 'SOL/USDC', 'XRP/USDC', 'BNB/USDC', 'DOGE/USDC', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'XAU/USD', 'XAG/USD', 'AAPL', 'TSLA', 'NVDA', 'AMZN', 'ADA/USDC'];
-  const MK = ['BTC/USDC', 'EUR/USD', 'XAU/USD', 'TSLA', 'ETH/USDC'];
+  const MK = ['BTC/USDC', 'EUR/USD', 'XAU/USD', 'TSLA', 'ETH/USDC', 'US500', 'GBP/USD', 'SOL/USDC', 'NVDA', 'WTI/USD', 'USD/JPY', 'AAPL', 'DE40', 'XRP/USDC', 'XAG/USD', 'AMZN'];
   let assets = {}, hist = {};
   const dec = p => p >= 1000 ? 2 : p >= 10 ? 3 : p >= 1 ? 4 : 5;
   const fmt = p => Number(p).toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) });
@@ -111,7 +143,8 @@
     const list = TICK.filter(s => assets[s]); if (!list.length) return;
     const one = list.map(s => `<span class="lx-tk" data-s="${s}">${assetIcon(s, 'tic')}<span>${label(s)}</span><span class="px"></span><span class="pc"></span></span>`).join('');
     $('lxTrack').innerHTML = one + one;
-    $('lxMk').innerHTML = MK.filter(s => assets[s]).map(s => `<div class="mk-row" data-s="${s}">${assetIcon(s, 'ic')}<div><b>${label(s)}</b><small>${assets[s].category ? tr('lxCat_' + assets[s].category) : ''}</small></div><svg class="sp" viewBox="0 0 90 30" preserveAspectRatio="none"><path fill="none" stroke-width="2"/></svg><div class="r"><b class="px"></b><span class="pc"></span></div></div>`).join('');
+    const mkRows = MK.filter(s => assets[s]).map(s => `<div class="mk-row" data-s="${s}">${assetIcon(s, 'ic')}<div><b>${label(s)}</b><small>${assets[s].category ? tr('lxCat_' + assets[s].category) : ''}</small></div><svg class="sp" viewBox="0 0 90 30" preserveAspectRatio="none"><path fill="none" stroke-width="2"/></svg><div class="r"><b class="px"></b><span class="pc"></span></div></div>`).join('');
+    $('lxMk').innerHTML = mkRows + mkRows;
     paint();
   }
   function paint() {
