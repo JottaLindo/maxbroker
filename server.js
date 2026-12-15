@@ -1475,6 +1475,7 @@ function checkExpiredTrades(now) {
 
     db.tradesHistory.push(closedRecord);
     if (db.tradesHistory.length > 2000) db.tradesHistory.shift();
+    db.openTrades = (db.openTrades || []).filter(x => x.id !== tradeId);
     saveDB();
 
     sendToUser(trade.userId, { type: 'TRADE_RESULT', trade: closedRecord, wallets: user ? user.wallets : null });
@@ -1531,7 +1532,6 @@ wss.on('connection', (ws) => {
 
       const durationSec = DURATIONS.includes(Number(msg.durationSec)) ? Number(msg.durationSec) : 60;
       user.wallets[accType] = round(user.wallets[accType] - amount, 2);
-      saveDB();
 
       const now = Date.now();
       const trade = {
@@ -1548,10 +1548,29 @@ wss.on('connection', (ws) => {
       };
       ws.userId = user.id;
       activeTrades.set(trade.id, trade);
+      db.openTrades = db.openTrades || [];
+      db.openTrades.push(trade);
+      saveDB();
       ws.send(JSON.stringify({ type: 'TRADE_OPENED', trade: publicTrade(trade), wallets: user.wallets }));
     }
   });
 });
+
+// Trades that were open when the server stopped (deploy/restart) cannot be settled fairly,
+// because the price feed restarts. Return the stake and record them as refunded.
+function refundInterruptedTrades() {
+  const list = db.openTrades || [];
+  if (!list.length) return;
+  const now = new Date().toISOString();
+  for (const trade of list) {
+    const user = db.users.find(u => u.id === trade.userId);
+    if (user) user.wallets[trade.accountType] = round((user.wallets[trade.accountType] || 0) + trade.amount, 2);
+    db.tradesHistory.push(Object.assign(publicTrade(trade), { userId: trade.userId, closePrice: trade.entryPrice, result: 'DRAW', refunded: true, payoutReturn: trade.amount, closedAt: now }));
+  }
+  console.log('Refunded', list.length, 'trade(s) interrupted by a restart');
+  db.openTrades = [];
+  saveDB();
+}
 
 const PORT = process.env.PORT || 3000;
 async function start() {
@@ -1568,6 +1587,7 @@ async function start() {
       process.exit(1);
     }
   }
+  refundInterruptedTrades();
   listen();
 }
 function listen() {

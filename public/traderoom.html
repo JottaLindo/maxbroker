@@ -627,11 +627,13 @@
     .periods button { padding: 7px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 800; color: var(--text-3); }
     .periods button.on { background: var(--card); color: #FFF; border: 1px solid var(--border); }
     .p-chart { display: block; width: 100%; height: 170px; margin-top: 6px; }
-    .cash-card { display: flex; align-items: center; gap: 13px; margin: 14px 18px 0; padding: 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); }
-    .cash-ic { width: 52px; height: 52px; border-radius: 50%; background: var(--input); border: 1px solid var(--border-hi); display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--green); }
+    .cash-card { display: flex; align-items: center; gap: 11px; margin: 12px 18px 0; padding: 10px 10px 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
+    .cash-ic { width: 38px; height: 38px; border-radius: 50%; background: var(--input); border: 1px solid var(--border-hi); display: grid; place-items: center; font-size: 16px; font-weight: 800; color: var(--green); flex-shrink: 0; }
     .cash-t { flex: 1; min-width: 0; }
-    .cash-t span { display: block; color: var(--text-2); font-size: 14px; }
-    .cash-t b { font-size: 21px; font-weight: 800; }
+    .cash-t span { display: block; color: var(--text-3); font-size: 12px; font-weight: 600; }
+    .cash-t b { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+    .cash-card .sq { width: 38px; height: 38px; border-radius: 11px; }
+    .cash-card .sq svg.i { width: 18px; height: 18px; }
     .sq { width: 48px; height: 48px; border-radius: 14px; background: var(--input); border: 1px solid var(--border-hi); display: grid; place-items: center; color: #FFF; }
     .p-tabs { margin-top: 18px; }
     .p-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 2px; }
@@ -1156,7 +1158,7 @@ const T = {
     otcTitle: 'OTC markets 24/7', otcText: 'Trade any time, including weekends. OTC quotes are provided by MAX BROKER.',
     payout: 'Payout', noFav: 'No favourites yet. Tap the star on any market to add it here.', noResults: 'No markets found.',
     searchPh: 'Search Bitcoin, EUR/USD, Gold…',
-    up: 'Higher', down: 'Lower', payoutLbl: 'Payout', closesAt: 'closes at', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
+    up: 'Higher', down: 'Lower', refunded: 'Refunded', payoutLbl: 'Payout', closesAt: 'closes at', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
     depositToTrade: 'Deposit to trade', orDemo: 'or practise with a demo account', switchDemo: 'or switch to your demo account',
     openPos: 'Open trades', about: 'About', noOpenHere: 'No open trades on this market.',
     aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Quote type', aQuoteV: 'OTC',
@@ -1186,7 +1188,7 @@ const T = {
     otcTitle: 'Mercados OTC 24/7', otcText: 'Negoceie a qualquer hora, incluindo fins de semana. As cotações OTC são fornecidas pela MAX BROKER.',
     payout: 'Payout', noFav: 'Ainda sem favoritos. Toque na estrela de qualquer mercado para o adicionar aqui.', noResults: 'Nenhum mercado encontrado.',
     searchPh: 'Pesquisar Bitcoin, EUR/USD, Ouro…',
-    up: 'Subir', down: 'Descer', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
+    up: 'Subir', down: 'Descer', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
     depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
     openPos: 'Operações abertas', about: 'Sobre', noOpenHere: 'Sem operações abertas neste mercado.',
     aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Tipo de cotação', aQuoteV: 'OTC',
@@ -1216,7 +1218,7 @@ const T = {
     otcTitle: 'Mercados OTC 24/7', otcText: 'Opera a cualquier hora, incluidos los fines de semana. Las cotizaciones OTC las proporciona MAX BROKER.',
     payout: 'Pago', noFav: 'Aún no tienes favoritos. Toca la estrella de cualquier mercado para añadirlo.', noResults: 'No se encontraron mercados.',
     searchPh: 'Buscar Bitcoin, EUR/USD, Oro…',
-    up: 'Sube', down: 'Baja', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
+    up: 'Sube', down: 'Baja', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
     depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
     openPos: 'Operaciones abiertas', about: 'Acerca de', noOpenHere: 'No hay operaciones abiertas en este mercado.',
     aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Tipo de cotización', aQuoteV: 'OTC',
@@ -1246,7 +1248,7 @@ const T = {
     otcTitle: 'Marchés OTC 24/7', otcText: 'Tradez à toute heure, y compris le week-end. Les cotations OTC sont fournies par MAX BROKER.',
     payout: 'Gain', noFav: "Pas encore de favoris. Touchez l'étoile d'un marché pour l'ajouter ici.", noResults: 'Aucun marché trouvé.',
     searchPh: 'Rechercher Bitcoin, EUR/USD, Or…',
-    up: 'Hausse', down: 'Baisse', payoutLbl: 'Gain total', closesAt: 'clôture à', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
+    up: 'Hausse', down: 'Baisse', refunded: 'Remboursé', payoutLbl: 'Gain total', closesAt: 'clôture à', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
     depositToTrade: 'Déposer pour trader', orDemo: 'ou entraînez-vous avec un compte démo', switchDemo: 'ou passez au compte démo',
     openPos: 'Trades ouverts', about: 'À propos', noOpenHere: 'Aucun trade ouvert sur ce marché.',
     aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Type de cotation', aQuoteV: 'OTC',
@@ -2002,7 +2004,7 @@ function closedHTML(x) {
       <b>${x.symbol} <span class="dir ${x.direction === 'CALL' ? 'u' : 'd'}">${ico(x.direction === 'CALL' ? 'ic-arrow-up' : 'ic-arrow-down')}${t(x.direction === 'CALL' ? 'up' : 'down')}</span></b>
       <span><span class="acct ${x.accountType}">${t(x.accountType)}</span>${fmtPx(x.symbol, x.entryPrice)} → ${fmtPx(x.symbol, x.closePrice)} · ${time}</span>
     </div>
-    <div class="vals"><b class="${res}">${x.result === 'DRAW' ? money(0) : money(net, true)}</b><span>${t(x.result === 'WIN' ? 'won' : x.result === 'LOSS' ? 'lost' : 'draw')} · ${money(x.amount)}</span></div>
+    <div class="vals"><b class="${res}">${x.result === 'DRAW' ? money(0) : money(net, true)}</b><span>${t(x.refunded ? 'refunded' : x.result === 'WIN' ? 'won' : x.result === 'LOSS' ? 'lost' : 'draw')} · ${money(x.amount)}</span></div>
   </button>`;
 }
 function setTradesTab(x) {
