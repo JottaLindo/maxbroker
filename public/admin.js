@@ -2,32 +2,55 @@
 const $ = id => document.getElementById(id);
 const ico = (id, st = '') => `<svg class="i" ${st ? `style="${st}"` : ''}><use href="#${id}"/></svg>`;
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let KEY = sessionStorage.getItem('mb_admin_key') || '';
+let TOKEN = localStorage.getItem('mb_admin_token') || '';
+let ME = null;
+const ROLE = { owner: 'Proprietário', admin: 'Administrador', support: 'Suporte' };
+const can = () => ME && ME.role !== 'support';
+const isOwner = () => ME && ME.role === 'owner';
 let D = null, view = 'overview', sub = {}, lastFetch = 0;
 const openGroups = { users: true };
 const imgCache = {};
 
 /* ================= API ================= */
 async function api(path, opts = {}) {
-  opts.headers = Object.assign({ 'x-admin-key': KEY }, opts.headers || {});
+  opts.headers = Object.assign({ Authorization: 'Bearer ' + TOKEN }, opts.headers || {});
   if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers['Content-Type'] = 'application/json'; }
   const r = await fetch(path, opts);
-  if (r.status === 401) { logoutAdmin(); throw new Error('Sessão expirada'); }
+  if (r.status === 401) { localStorage.removeItem('mb_admin_token'); location.reload(); throw new Error('Sessão expirada'); }
   if (!r.ok) { let e = 'Erro ' + r.status; try { e = (await r.json()).error || e; } catch (_) {} throw new Error(e); }
   return r;
 }
 async function doLogin(e) {
   e.preventDefault();
-  KEY = $('keyIn').value.trim(); $('loginErr').textContent = '';
+  const btn = $('lgBtn'), card = $('lgCard');
+  $('loginErr').textContent = '';
+  const username = $('lgUser').value.trim(), password = $('lgPass').value;
+  if (!username || !password) { $('loginErr').textContent = 'Preencha o utilizador e a palavra-passe.'; return; }
+  btn.classList.add('busy'); btn.disabled = true;
   try {
-    const r = await fetch('/api/admin/data', { headers: { 'x-admin-key': KEY } });
-    if (r.status === 503) return void ($('loginErr').textContent = 'A variável ADMIN_KEY ainda não está configurada no servidor.');
-    if (!r.ok) return void ($('loginErr').textContent = 'Chave inválida.');
-    sessionStorage.setItem('mb_admin_key', KEY);
-    D = await r.json(); lastFetch = Date.now(); start();
-  } catch (_) { $('loginErr').textContent = 'Sem ligação ao servidor.'; }
+    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      $('loginErr').textContent = r.status === 429 ? 'Demasiadas tentativas. Tente de novo dentro de 15 minutos.' : 'Utilizador ou palavra-passe incorretos.';
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      btn.classList.remove('busy'); btn.disabled = false; return;
+    }
+    TOKEN = d.token; ME = d.admin;
+    localStorage.setItem('mb_admin_token', TOKEN);
+    D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
+    $('login').classList.add('success');
+    setTimeout(() => { start(); $('login').classList.add('out'); }, 450);
+    setTimeout(() => $('login').classList.add('hidden'), 1200);
+  } catch (_) {
+    $('loginErr').textContent = 'Sem ligação ao servidor.';
+    btn.classList.remove('busy'); btn.disabled = false;
+  }
 }
-function logoutAdmin() { sessionStorage.removeItem('mb_admin_key'); location.reload(); }
+function logoutAdmin() {
+  if (TOKEN) fetch('/api/admin/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN } }).catch(() => {});
+  localStorage.removeItem('mb_admin_token'); TOKEN = '';
+  setTimeout(() => location.reload(), 150);
+}
 async function refresh(manual) {
   try {
     D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
@@ -95,6 +118,7 @@ function renderNav() {
 }
 function go(v, s) {
   view = v; if (s) sub[v] = s;
+  if (v === 'settings') TEAM = null;
   closeSidebar(); closeMenus(); closePalette(); closeDrawer();
   renderNav(); render(); $('contentWrap').scrollTop = 0;
 }
@@ -167,7 +191,7 @@ function render() {
 }
 
 /* ================= OVERVIEW ================= */
-let insTab = 'perf', revRange = 'quarter';
+let revRange = 'quarter';
 function vOverview() {
   const h = new Date().getHours(), greet = h < 6 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
   const users = D.users, paid = D.payments.filter(p => p.status === 'paid');
@@ -178,7 +202,6 @@ function vOverview() {
   const real = D.trades.filter(t => t.accountType === 'real');
   const wins = D.trades.filter(t => t.result === 'WIN').length;
   const wdPend = D.withdrawals.filter(w => w.status === 'pending');
-  const health = Math.round((pct(verified, users.length) + pct(active7, users.length) + (D.sumup.enabled ? 100 : 40)) / 3);
   const dep14 = byDay(paid, 'paidAt', p => p.creditedUsd || 0, 14);
   const reg14 = byDay(users, 'createdAt', () => 1, 14);
   const weeks = Math.min(13, Math.ceil({ month: 30, quarter: 90, year: 365 }[revRange] / 7));
@@ -200,7 +223,7 @@ function vOverview() {
       <div class="card hero">
         <div class="hero-top">
           <div>
-            <h2>${greet}, Admin</h2>
+            <h2>${greet}, ${esc(ME.name.split(' ')[0])}</h2>
             <div class="sub">Pronto para mais um dia produtivo? ${ico('i-pen', 'width:13px;height:13px')}</div>
             <div class="clock" id="clock">--:--</div>
           </div>
@@ -232,18 +255,13 @@ function vOverview() {
     </div>
     <div class="col">
       <div class="card">
-        <div class="ch"><div><b>Insights</b><span>Desempenho da plataforma</span></div></div>
-        <div class="tabs2" style="width:100%;display:grid;grid-template-columns:1fr 1fr"><button class="${insTab === 'perf' ? 'on' : ''}" onclick="insTab='perf'; render()">${ico('i-gauge')}Desempenho</button><button class="${insTab === 'trend' ? 'on' : ''}" onclick="insTab='trend'; render()">${ico('i-trend')}Tendências</button></div>
-        ${insTab === 'perf' ? `
-        <div class="gauge">${gaugeRing(health)}<b>${health}%</b><small>saúde da plataforma</small></div>
+        <div class="ch"><div><b>Novos registos</b><span>Últimos 14 dias</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver${ico('i-chev')}</button></div>
+        ${line(reg14.map(d => d.label), reg14.map(d => d.v), '#60A5FA', 170, v => Math.round(v))}
         <div class="ins">
-          <div class="ins-i"><span class="ii" style="color:var(--green)">${ico('i-shield')}</span><div><b>Taxa de verificação</b><span>Utilizadores com KYC aprovado</span></div><em class="up">${pct(verified, users.length)}%</em></div>
-          <div class="ins-i"><span class="ii" style="color:var(--blue)">${ico('i-activity')}</span><div><b>Utilizadores ativos</b><span>Login nos últimos 7 dias</span></div><em style="color:var(--blue)">${pct(active7, users.length)}%</em></div>
-          <div class="ins-i"><span class="ii" style="color:var(--amber)">${ico('i-candles')}</span><div><b>Acerto dos clientes</b><span>Operações ganhas</span></div><em style="color:var(--amber)">${pct(wins, D.trades.length)}%</em></div>
-        </div>` : `
-        <div style="margin-top:14px">${line(reg14.map(d => d.label), reg14.map(d => d.v), '#60A5FA', 170, v => Math.round(v))}</div>
-        <div class="ins"><div class="ins-i"><span class="ii">${ico('i-users')}</span><div><b>Novos registos</b><span>Últimos 14 dias</span></div><em>${reg14.reduce((s, d) => s + d.v, 0)}</em></div>
-        <div class="ins-i"><span class="ii">${ico('i-scale')}</span><div><b>Resultado contas reais</b><span>Total acumulado</span></div><em class="${house >= 0 ? 'up' : 'down'}">${usd(house, 0)}</em></div></div>`}
+          <div class="ins-i"><span class="ii" style="color:var(--blue)">${ico('i-users')}</span><div><b>Registos</b><span>Últimos 14 dias</span></div><em>${reg14.reduce((x, d) => x + d.v, 0)}</em></div>
+          <div class="ins-i"><span class="ii" style="color:var(--green)">${ico('i-activity')}</span><div><b>Ativos esta semana</b><span>Fizeram login nos últimos 7 dias</span></div><em>${active7}</em></div>
+          <div class="ins-i"><span class="ii">${ico('i-scale')}</span><div><b>Resultado contas reais</b><span>Total acumulado</span></div><em class="${house >= 0 ? 'up' : 'down'}">${usd(house, 0)}</em></div>
+        </div>
       </div>
       <div class="card">
         <div class="ch"><div><b>Análise de receita</b><span>Depósitos confirmados por semana</span></div>
@@ -337,7 +355,7 @@ function vAssistant() {
       <button class="ib" onclick="aiMsgs=[]; render()" title="Nova conversa">${ico('i-new')}</button></div>
     <div class="ai-body" id="aiBody">
       ${aiMsgs.length ? `<div class="msgs">${aiMsgs.map(mm => mm.role === 'user' ? `<div class="m-user">${esc(mm.content)}</div>` : `<div class="m-ai">${orb('sm')}<div class="txt">${md(mm.content)}</div></div>`).join('')}${aiBusy ? `<div class="m-ai">${orb('sm busy')}<div class="txt dim">A analisar os dados…</div></div>` : ''}</div>`
-        : `<div class="ai-hello">${orb()}<h2>Que bom ver-te, Admin.</h2>
+        : `<div class="ai-hello">${orb()}<h2>Que bom ver-te, ${esc(ME.name.split(' ')[0])}.</h2>
             ${off ? `<p class="muted" style="max-width:440px;line-height:1.6">Para ligar o assistente, adicione <span class="mono">ANTHROPIC_API_KEY</span> no Render → Environment. Ele lê os dados da plataforma e responde com resumos e gráficos.</p>` : `<div class="sugs">${sugs.map(s => `<button data-q="${esc(s)}" onclick="askAI(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`}</div>`}
     </div>
     <form class="ai-in" onsubmit="event.preventDefault(); askAI()">
@@ -395,7 +413,7 @@ function vUsers() {
   return `<div class="page">
   ${crumbs('Painel', 'Utilizadores', s === 'blocked' ? 'Bloqueados' : 'Todos')}
   <div class="ph"><div><h1>${s === 'blocked' ? 'Utilizadores bloqueados' : 'Todos os utilizadores'}</h1><p>Gerir utilizadores e contas da plataforma</p></div>
-    <div class="acts"><button class="btn btn-w" onclick="openCreate()">${ico('i-plus')}Criar utilizador</button></div></div>
+    <div class="acts">${can() ? `<button class="btn btn-w" onclick="openCreate()">${ico('i-plus')}Criar utilizador</button>` : ''}</div></div>
   <div class="stats">
     ${stat('i-users', 'Total de utilizadores', total, `+${D.users.filter(u => Date.now() - new Date(u.createdAt) < 7 * 86400000).length} esta semana`)}
     ${stat('i-user-x', 'Bloqueados', blocked, 'Sem acesso')}
@@ -438,8 +456,8 @@ function rowMenu(e, id) {
   m.style.cssText = `position:fixed;top:${Math.min(e.clientY + 8, window.innerHeight - 190)}px;left:${Math.max(10, e.clientX - 200)}px;right:auto`;
   m.innerHTML = `<button class="mi" onclick="openUser('${id}')">${ico('i-eye')}Ver detalhes</button>
     ${u.kyc ? `<button class="mi" onclick="openKyc('${id}')">${ico('i-shield')}Ver verificação</button>` : ''}
-    <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button><hr>
-    <button class="mi" style="color:${u.blocked ? 'var(--green)' : '#FB7185'}" onclick="toggleBlock('${id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear' : 'Bloquear conta'}</button>`;
+    <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button>${can() ? `<hr>
+    <button class="mi" style="color:${u.blocked ? 'var(--green)' : '#FB7185'}" onclick="toggleBlock('${id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear' : 'Bloquear conta'}</button>` : ''}`;
   document.body.appendChild(m);
 }
 function openModal(html) { $('modal').innerHTML = html; $('modalBg').classList.add('on'); }
@@ -471,14 +489,15 @@ function openUser(id) {
     <div class="kv"><div>ID</div><div class="mono" style="font-size:11.5px">${esc(u.id)}</div><div>Registo</div><div>${dt(u.createdAt)}</div><div>Último login</div><div>${dt(u.lastLoginAt)}</div><div>1.º depósito</div><div>${dt(u.firstDepositAt)}</div><div>Resultado real</div><div class="${pnl >= 0 ? 'up' : 'down'}">${usd(pnl)}</div></div>
     <div class="sec">Saldos</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
-    <button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>
+    ${can() ? `<button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>` : ''}
     <div class="sec">Verificação</div>
     ${u.kyc ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${esc(u.kyc.personal.age)} anos</div></div><button class="btn btn-o btn-full" onclick="openKyc('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="dim">Ainda não submeteu verificação.</div>'}
     <div class="sec">Depósitos</div>${deps.length ? deps.map(p => `<div class="feed-i"><div class="ft"><b>${cur(p.amount, p.currency)}</b><span>${dt(p.createdAt)}</span></div>${stPill(p.status)}</div>`).join('') : '<div class="dim">Sem depósitos.</div>'}
     <div class="sec">Levantamentos</div>${wds.length ? wds.map(w => `<div class="feed-i"><div class="ft"><b>${usd(w.amount)} · ${esc(w.method)}</b><span class="mono">${esc(w.destination)}</span></div>${stPill(w.status)}</div>`).join('') : '<div class="dim">Sem levantamentos.</div>'}
     <div class="sec">Últimas operações</div>${trades.length ? trades.map(t => `<div class="feed-i"><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${dt(t.closedAt)} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span></div><span class="fv ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span></div>`).join('') : '<div class="dim">Sem operações.</div>'}
-    <div class="sec">Acesso</div>
-    <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>`);
+    ${can() ? `<div class="sec">Acesso</div>
+    <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>` : ''}`);
+  if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
 }
 async function saveBalances(id) {
   const real = parseFloat($('edReal').value.replace(',', '.')), demoRaw = $('edDemo').value.trim();
@@ -518,7 +537,7 @@ function openKyc(id) {
     <div class="sec">Dados pessoais</div>
     <div class="kv"><div>Nome</div><div>${esc(p.firstName)} ${esc(p.lastName)}</div><div>Nascimento</div><div>${esc(p.dob)} · <b class="${p.age >= 18 ? 'up' : 'down'}">${esc(p.age)} anos</b></div><div>Nacionalidade</div><div>${esc(region(p.nationality))}</div><div>Residência</div><div>${esc(region(p.country))}</div><div>Morada</div><div>${esc(p.address)}, ${esc(p.postalCode)} ${esc(p.city)}</div><div>Telefone</div><div>${esc(p.phone || '—')}</div></div>
     <div class="sec">Documento</div>
-    <div class="kv"><div>Tipo</div><div>${DOC[d.type] || esc(d.type)}</div><div>Número</div><div class="mono">${esc(d.number)}</div><div>Validade</div><div class="${expired ? 'down' : ''}">${esc(d.expiry)}</div><div>País emissor</div><div>${esc(region(d.issuingCountry))}</div><div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div>${u.kyc.reviewedAt ? `<div>Revisto</div><div>${dt(u.kyc.reviewedAt)}</div>` : ''}${u.kyc.rejectionReason ? `<div>Motivo</div><div class="down">${esc(u.kyc.rejectionReason)}</div>` : ''}</div>
+    <div class="kv"><div>Tipo</div><div>${DOC[d.type] || esc(d.type)}</div><div>Número</div><div class="mono">${esc(d.number)}</div><div>Validade</div><div class="${expired ? 'down' : ''}">${esc(d.expiry)}</div><div>País emissor</div><div>${esc(region(d.issuingCountry))}</div><div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div>${u.kyc.reviewedAt ? `<div>Revisto</div><div>${dt(u.kyc.reviewedAt)}${u.kyc.reviewedBy ? ' · ' + esc(u.kyc.reviewedBy) : ''}</div>` : ''}${u.kyc.rejectionReason ? `<div>Motivo</div><div class="down">${esc(u.kyc.rejectionReason)}</div>` : ''}</div>
     ${pend ? `<div class="sec">Decisão</div><input class="inp" id="rejReason" placeholder="Motivo da rejeição (obrigatório para rejeitar)">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn btn-r" style="padding:10px" onclick="decideKyc('${u.id}','rejected')">${ico('i-x')}Rejeitar</button><button class="btn btn-g" style="padding:10px" onclick="decideKyc('${u.id}','approved')">${ico('i-check')}Aprovar</button></div>` : ''}`);
   files.forEach(async w => { try { const url = await loadDoc(u.id, w), el = $('doc-' + w); if (el) { el.innerHTML = `<span>${names[w]}</span><img src="${url}" alt="">`; el.dataset.url = url; } } catch (_) { const el = $('doc-' + w); if (el) el.innerHTML = `<span>${names[w]}</span>Indisponível`; } });
@@ -555,7 +574,7 @@ function vWithdrawals() {
   <div class="tabs">${[['pending', 'Pendentes'], ['paid', 'Pagos'], ['rejected', 'Rejeitados'], ['all', 'Todos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('withdrawals','${k}')">${l}</button>`).join('')}</div>
   <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>Pedido</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
   ${list.length ? list.map(w => `<tr><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(w.destination)}</span><button class="ib" style="width:26px;height:26px;display:inline-grid;vertical-align:middle" data-v="${esc(w.destination)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}</button></td><td class="muted">${dt(w.createdAt)}</td><td>${stPill(w.status)}</td>
-    <td><div class="ra">${w.status === 'pending' ? `<button class="btn btn-g" onclick="decideWd('${w.id}','paid')">${ico('i-check')}Pago</button><button class="btn btn-o" onclick="decideWd('${w.id}','rejected')">${ico('i-x')}Rejeitar</button>` : `<span class="dim">${dt(w.reviewedAt)}</span>`}</div></td></tr>`).join('')
+    <td><div class="ra">${w.status === 'pending' && can() ? `<button class="btn btn-g" onclick="decideWd('${w.id}','paid')">${ico('i-check')}Pago</button><button class="btn btn-o" onclick="decideWd('${w.id}','rejected')">${ico('i-x')}Rejeitar</button>` : w.status === 'pending' ? '<span class="dim">Só administradores</span>' : `<span class="dim">${dt(w.reviewedAt)}${w.reviewedBy ? ' · ' + esc(w.reviewedBy) : ''}</span>`}</div></td></tr>`).join('')
     : `<tr><td colspan="7"><div class="empty">Nada por aqui</div></td></tr>`}
   </tbody></table></div></div>`;
 }
@@ -587,7 +606,7 @@ function vMarkets() {
   return `<div class="page">${crumbs('Painel', 'Mercado', 'Mercados')}
   <div class="ph"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div></div>
   <div class="tbl"><table><thead><tr><th>Ativo</th><th>Categoria</th><th>Preço</th><th>Hoje</th><th>Payout %</th><th>Ativo</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra"><button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button></div></td></tr>`; }).join('')}
+  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra">${can() ? `<button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button>` : ''}</div></td></tr>`; }).join('')}
   </tbody></table></div></div>`;
 }
 async function saveAsset(sym) {
@@ -597,21 +616,79 @@ async function saveAsset(sym) {
 }
 
 /* ================= SETTINGS ================= */
+let TEAM = null;
+const ACTIONS = { login: 'entrou no painel', balance: 'alterou saldo', user_create: 'criou utilizador', user_block: 'bloqueou', user_unblock: 'desbloqueou', kyc_approved: 'aprovou verificação', kyc_rejected: 'rejeitou verificação', withdrawal_paid: 'pagou levantamento', withdrawal_rejected: 'rejeitou levantamento', market_update: 'alterou mercado', team_create: 'adicionou membro', team_update: 'editou membro', team_delete: 'removeu membro', password_change: 'mudou a palavra-passe' };
+async function loadTeam() { try { TEAM = await (await api('/api/admin/team')).json(); } catch (_) { TEAM = { team: [], log: [] }; } if (view === 'settings') render(); }
 function vSettings() {
+  if (!TEAM) loadTeam();
   const hook = location.origin + '/api/sumup/webhook', row = (k, v) => `<div>${k}</div><div>${v}</div>`;
+  const rolePill = r => `<span class="pill ${r === 'owner' ? 'g' : r === 'admin' ? 'b' : 'n'}">${ROLE[r] || r}</span>`;
+  const team = TEAM ? TEAM.team : [];
   return `<div class="page">${crumbs('Painel', 'Admin', 'Definições')}
-  <div class="ph"><div><h1>Definições</h1><p>Integrações e configuração do servidor</p></div></div>
+  <div class="ph"><div><h1>Definições</h1><p>Equipa, segurança e integrações</p></div></div>
   <div class="row2">
+    <div class="card span2">
+      <div class="ch"><div><b>Equipa</b><span>Cada membro entra com o seu utilizador e palavra-passe</span></div>${isOwner() ? `<button class="btn btn-w" onclick="openMember()">${ico('i-plus')}Adicionar membro</button>` : ''}</div>
+      <div class="team-row"><div class="uav">AD</div><div class="tr-m"><b>Administrador principal</b><span>@admin · entra com a ADMIN_KEY do Render</span></div>${rolePill('owner')}</div>
+      ${!TEAM ? '<div class="empty">A carregar…</div>' : team.map(a => `<div class="team-row"><div class="uav">${esc(initials(a))}</div><div class="tr-m"><b>${esc(a.name)}${a.id === ME.id ? ' <span class="dim">(tu)</span>' : ''}</b><span>@${esc(a.username)} · ${a.lastLoginAt ? 'último acesso há ' + ago(a.lastLoginAt) : 'ainda não entrou'}</span></div>${a.disabled ? '<span class="pill r">Desativado</span>' : ''}${rolePill(a.role)}${isOwner() ? `<button class="ib" data-id="${a.id}" onclick="memberMenu(event, this.dataset.id)">${ico('i-dots-v')}</button>` : ''}</div>`).join('')}
+      <div class="dim" style="font-size:12px;margin-top:10px;line-height:1.6"><b style="color:var(--text-2)">Proprietário</b>: tudo, incluindo gerir a equipa · <b style="color:var(--text-2)">Administrador</b>: tudo exceto a equipa · <b style="color:var(--text-2)">Suporte</b>: consulta e verificações de identidade</div>
+    </div>
+    <div class="card">
+      <div class="ch"><div><b>A minha conta</b><span>${esc(ME.name)} · @${esc(ME.username)}</span></div>${rolePill(ME.role)}</div>
+      ${ME.id === 'master' ? '<p class="muted" style="line-height:1.6">A conta principal entra com o utilizador <span class="mono">admin</span> e a <span class="mono">ADMIN_KEY</span>. Para mudar a palavra-passe, altere a variável no Render.</p>'
+        : `<form onsubmit="changePass(event)"><label class="dim" style="font-size:12px;display:block;margin-bottom:6px">Palavra-passe atual</label><input class="inp" id="pwCur" type="password" autocomplete="current-password" required>
+          <label class="dim" style="font-size:12px;display:block;margin:10px 0 6px">Nova palavra-passe (8+ caracteres)</label><input class="inp" id="pwNew" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="btn btn-w btn-full" type="submit">${ico('i-key')}Mudar palavra-passe</button></form>`}
+    </div>
+    <div class="card">
+      <div class="ch"><div><b>Registo de atividade</b><span>Últimas ações da equipa</span></div></div>
+      ${!TEAM ? '<div class="empty">A carregar…</div>' : TEAM.log.length ? TEAM.log.slice(0, 25).map(l => `<div class="log-i"><time>${dt(l.at)}</time><span><b>@${esc(l.admin || 'sistema')}</b> ${ACTIONS[l.action] || esc(l.action)} <span class="dim">${esc(l.details)}</span></span></div>`).join('') : '<div class="empty">Sem registos</div>'}
+    </div>
     <div class="card"><div class="ch"><div><b>SumUp · Depósitos</b><span>Pagamentos com cartão</span></div>${D.sumup.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill r">Por configurar</span>'}</div>
       <div class="kv">${row('Moeda', esc(D.sumup.currency))}${row('Webhook', `<span class="mono" style="font-size:11px">${esc(hook)}</span>`)}</div>
       <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p></div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
-      <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span> (chave da consola da Anthropic). O assistente só lê os dados e não altera nada.</p></div>
-    <div class="card"><div class="ch"><div><b>Segurança</b><span>Proteções ativas</span></div><span class="pill g">Ativo</span></div>
-      <div class="kv">${row('Sessões', 'Token aleatório por login')}${row('Palavras-passe', 'Encriptadas (scrypt)')}${row('Documentos KYC', 'Pasta privada')}${row('Admin', 'ADMIN_KEY')}</div></div>
-    <div class="card"><div class="ch"><div><b>Armazenamento</b><span>Onde ficam os dados</span></div></div>
-      <p class="muted" style="line-height:1.7">No plano gratuito do Render o disco apaga-se a cada deploy. Adicione um Persistent Disk em <span class="mono">/var/data</span> e a variável <span class="mono">DATA_DIR=/var/data</span>.</p></div>
+      <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span>. O assistente só lê os dados e não altera nada.</p>
+      <div class="sec">Armazenamento</div><p class="muted" style="line-height:1.7">Persistent Disk em <span class="mono">/var/data</span> + <span class="mono">DATA_DIR=/var/data</span> para os dados não se apagarem.</p></div>
   </div></div>`;
+}
+let newRole = 'support';
+function openMember(a) {
+  newRole = a ? a.role : 'support';
+  const roles = [['support', 'Suporte', 'Consulta + KYC'], ['admin', 'Administrador', 'Tudo exceto equipa'], ['owner', 'Proprietário', 'Acesso total']];
+  openModal(`<h3>${a ? 'Editar membro' : 'Adicionar membro da equipa'}</h3><p>${a ? '@' + esc(a.username) : 'Partilhe o utilizador e a palavra-passe com a pessoa por um canal seguro.'}</p>
+    <form onsubmit="saveMember(event, ${a ? `'${a.id}'` : 'null'})">
+      <label>Nome</label><input class="inp" id="tmName" required value="${a ? esc(a.name) : ''}">
+      ${a ? '' : `<label>Utilizador</label><input class="inp" id="tmUser" required autocapitalize="off" placeholder="ex.: joana.silva" pattern="[a-zA-Z0-9_.]{3,24}">`}
+      <label>${a ? 'Nova palavra-passe (opcional)' : 'Palavra-passe (8+ caracteres)'}</label><input class="inp" id="tmPass" type="text" ${a ? '' : 'required'} minlength="8" value="${a ? '' : Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6).toUpperCase()}">
+      <label>Função</label><div class="seg-role" id="tmRoles">${roles.map(([k, l, d]) => `<button type="button" class="${newRole === k ? 'on' : ''}" onclick="newRole='${k}'; document.querySelectorAll('#tmRoles button').forEach(b=>b.classList.toggle('on', b===this))">${l}<small>${d}</small></button>`).join('')}</div>
+      <div class="acts"><button class="btn btn-gh" type="button" onclick="closeModal()">Cancelar</button><button class="btn btn-w" type="submit">${ico('i-check')}${a ? 'Guardar' : 'Criar conta'}</button></div>
+    </form>`);
+  setTimeout(() => $('tmName').focus(), 50);
+}
+async function saveMember(e, id) {
+  e.preventDefault();
+  try {
+    if (id) await api(`/api/admin/team/${id}`, { method: 'POST', body: { name: $('tmName').value, role: newRole, password: $('tmPass').value || undefined } });
+    else await api('/api/admin/team', { method: 'POST', body: { name: $('tmName').value, username: $('tmUser').value, password: $('tmPass').value, role: newRole } });
+    closeModal(); toast(id ? 'Membro atualizado' : 'Conta criada'); loadTeam();
+  } catch (err) { toast(err.message, 'bad'); }
+}
+function memberMenu(e, id) {
+  e.stopPropagation(); closeMenus();
+  const a = TEAM.team.find(x => x.id === id), m = document.createElement('div');
+  m.className = 'menu'; m.dataset.float = '1';
+  m.style.cssText = `position:fixed;top:${Math.min(e.clientY + 8, window.innerHeight - 170)}px;left:${Math.max(10, e.clientX - 200)}px;right:auto`;
+  m.innerHTML = `<button class="mi" onclick="closeMenus(); openMember(TEAM.team.find(x=>x.id==='${id}'))">${ico('i-pen')}Editar / repor palavra-passe</button>
+    <button class="mi" onclick="memberToggle('${id}', ${!a.disabled})">${ico(a.disabled ? 'i-check' : 'i-ban')}${a.disabled ? 'Reativar' : 'Desativar'}</button><hr>
+    <button class="mi" style="color:#FB7185" onclick="memberDelete('${id}')">${ico('i-trash')}Remover</button>`;
+  document.body.appendChild(m);
+}
+async function memberToggle(id, disabled) { closeMenus(); try { await api(`/api/admin/team/${id}`, { method: 'POST', body: { disabled } }); toast(disabled ? 'Conta desativada' : 'Conta reativada'); loadTeam(); } catch (e) { toast(e.message, 'bad'); } }
+async function memberDelete(id) { closeMenus(); if (!confirm('Remover este membro? Perde o acesso de imediato.')) return; try { await api(`/api/admin/team/${id}`, { method: 'DELETE' }); toast('Membro removido'); loadTeam(); } catch (e) { toast(e.message, 'bad'); } }
+async function changePass(e) {
+  e.preventDefault();
+  try { await api('/api/admin/me/password', { method: 'POST', body: { current: $('pwCur').value, next: $('pwNew').value } }); toast('Palavra-passe alterada'); $('pwCur').value = $('pwNew').value = ''; } catch (err) { toast(err.message, 'bad'); }
 }
 
 /* ================= COMMAND PALETTE ================= */
@@ -643,15 +720,23 @@ document.addEventListener('keydown', e => {
 
 /* ================= BOOT ================= */
 function start() {
-  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('app').classList.remove('hidden');
+  $('meAv').textContent = initials(ME);
+  $('meName').textContent = ME.name.split(' ')[0];
+  $('meRole').innerHTML = `${esc(ME.name)} · ${ROLE[ME.role] || ME.role}`;
   renderNav(); renderBell(); render();
-  api('/api/admin/assistant/status').then(r => r.json()).then(s => { aiStatus = s; }).catch(() => {});
+  api('/api/admin/assistant/status').then(r => r.json()).then(st => { aiStatus = st; }).catch(() => {});
   setInterval(() => {
     const busy = $('drawer').classList.contains('on') || $('modalBg').classList.contains('on') || $('palBg').classList.contains('on') || (document.activeElement && document.activeElement.matches('input,select,textarea'));
     if (!busy) refresh();
   }, 20000);
 }
 (async function boot() {
-  if (!KEY) return;
-  try { D = await (await api('/api/admin/data')).json(); lastFetch = Date.now(); start(); } catch (_) {}
+  if (!TOKEN) { setTimeout(() => $('lgUser') && $('lgUser').focus(), 1600); return; }
+  try {
+    ME = (await (await api('/api/admin/me')).json()).admin;
+    D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
+    $('login').classList.add('hidden');
+    start();
+  } catch (_) {}
 })();

@@ -654,15 +654,126 @@ app.get('/api/withdrawals', requireUser, (req, res) => {
   res.json({ withdrawals: (db.withdrawals || []).filter(w => w.userId === req.user.id).reverse() });
 });
 
-// ==================== ADMIN API (requires ADMIN_KEY) ====================
-// Set ADMIN_KEY in Render → Environment. Requests must send header  x-admin-key.
+// ==================== ADMIN AUTH & TEAM ====================
+// Login: username + password. Bootstrap owner: username "admin" + the ADMIN_KEY value.
+// Roles: owner (everything, manages team) · admin (everything except team) · support (view + identity checks)
+const loginFails = new Map();
+function tooManyFails(ip) {
+  const f = loginFails.get(ip);
+  return f && f.count >= 8 && Date.now() - f.first < 15 * 60000;
+}
+function noteFail(ip) {
+  const f = loginFails.get(ip);
+  if (!f || Date.now() - f.first > 15 * 60000) loginFails.set(ip, { count: 1, first: Date.now() });
+  else f.count++;
+}
+const MASTER = { id: 'master', name: 'Administrador principal', username: 'admin', role: 'owner' };
+const publicAdmin = a => ({ id: a.id, name: a.name, username: a.username, role: a.role, disabled: !!a.disabled, createdAt: a.createdAt, lastLoginAt: a.lastLoginAt || null, createdBy: a.createdBy || null });
+function adminFromToken(token) {
+  if (!token || !db.adminSessions) return null;
+  const s = db.adminSessions[sha(String(token))];
+  if (!s) return null;
+  if (s.adminId === 'master') return process.env.ADMIN_KEY ? MASTER : null;
+  const a = (db.admins || []).find(x => x.id === s.adminId);
+  return a && !a.disabled ? a : null;
+}
+function logAdmin(req, action, details) {
+  db.adminLog = db.adminLog || [];
+  db.adminLog.push({ at: new Date().toISOString(), admin: req.admin ? req.admin.username : '?', action, details: details || '' });
+  if (db.adminLog.length > 3000) db.adminLog.splice(0, db.adminLog.length - 3000);
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const ip = req.ip;
+  if (tooManyFails(ip)) return res.status(429).json({ error: 'TOO_MANY_ATTEMPTS' });
+  const { username, password } = req.body || {};
+  const un = String(username || '').trim().toLowerCase();
+  let admin = null;
+  if (un === 'admin' && process.env.ADMIN_KEY && password === process.env.ADMIN_KEY) admin = MASTER;
+  else {
+    const a = (db.admins || []).find(x => x.username.toLowerCase() === un);
+    if (a && !a.disabled && checkPassword(a, password)) admin = a;
+  }
+  if (!admin) { noteFail(ip); return res.status(401).json({ error: 'INVALID_LOGIN' }); }
+  loginFails.delete(ip);
+  const token = crypto.randomBytes(32).toString('hex');
+  db.adminSessions = db.adminSessions || {};
+  db.adminSessions[sha(token)] = { adminId: admin.id, createdAt: new Date().toISOString() };
+  if (admin !== MASTER) admin.lastLoginAt = new Date().toISOString();
+  logAdmin({ admin }, 'login');
+  saveDB();
+  res.json({ token, admin: publicAdmin(admin) });
+});
+
 function requireAdmin(req, res, next) {
-  const key = process.env.ADMIN_KEY;
-  if (!key) return res.status(503).json({ error: 'ADMIN_KEY is not configured on the server.' });
-  if (req.get('x-admin-key') !== key) return res.status(401).json({ error: 'Unauthorized' });
+  if (req.path === '/login') return next();
+  const m = /^Bearer\s+(.+)$/.exec(req.get('authorization') || '');
+  let admin = m && adminFromToken(m[1]);
+  if (!admin && process.env.ADMIN_KEY && req.get('x-admin-key') === process.env.ADMIN_KEY) admin = MASTER;
+  if (!admin) return res.status(401).json({ error: 'Unauthorized' });
+  req.admin = admin;
   next();
 }
 app.use('/api/admin', requireAdmin);
+const allow = (...roles) => (req, res, next) => roles.includes(req.admin.role) ? next() : res.status(403).json({ error: 'Sem permissão para esta ação.' });
+const FULL = allow('owner', 'admin');
+
+app.get('/api/admin/me', (req, res) => res.json({ admin: publicAdmin(req.admin) }));
+app.post('/api/admin/logout', (req, res) => {
+  const m = /^Bearer\s+(.+)$/.exec(req.get('authorization') || '');
+  if (m && db.adminSessions) { delete db.adminSessions[sha(m[1])]; saveDB(); }
+  res.json({ ok: true });
+});
+app.post('/api/admin/me/password', (req, res) => {
+  if (req.admin.id === 'master') return res.status(400).json({ error: 'A conta principal usa a ADMIN_KEY do Render.' });
+  const { current, next: nw } = req.body || {};
+  if (!checkPassword(req.admin, current)) return res.status(400).json({ error: 'Palavra-passe atual incorreta.' });
+  if (!nw || String(nw).length < 8) return res.status(400).json({ error: 'A nova palavra-passe precisa de 8+ caracteres.' });
+  req.admin.password = hashPassword(nw);
+  logAdmin(req, 'password_change');
+  saveDB();
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/team', (req, res) => {
+  res.json({ team: (db.admins || []).map(publicAdmin), log: (db.adminLog || []).slice(-200).reverse() });
+});
+app.post('/api/admin/team', allow('owner'), (req, res) => {
+  const { name, username, password, role } = req.body || {};
+  const un = String(username || '').trim().toLowerCase();
+  if (!name || String(name).trim().length < 2) return res.status(400).json({ error: 'Indique o nome.' });
+  if (!/^[a-z0-9_.]{3,24}$/.test(un) || un === 'admin') return res.status(400).json({ error: 'Utilizador inválido (3–24 letras, números, _ ou .).' });
+  if ((db.admins || []).some(a => a.username.toLowerCase() === un)) return res.status(400).json({ error: 'Esse utilizador já existe.' });
+  if (!password || String(password).length < 8) return res.status(400).json({ error: 'A palavra-passe precisa de 8+ caracteres.' });
+  if (!['owner', 'admin', 'support'].includes(role)) return res.status(400).json({ error: 'Função inválida.' });
+  const a = { id: 'adm_' + crypto.randomBytes(6).toString('hex'), name: String(name).trim(), username: un, password: hashPassword(password), role, createdAt: new Date().toISOString(), createdBy: req.admin.username };
+  (db.admins = db.admins || []).push(a);
+  logAdmin(req, 'team_create', `${un} (${role})`);
+  saveDB();
+  res.json({ admin: publicAdmin(a) });
+});
+app.post('/api/admin/team/:id', allow('owner'), (req, res) => {
+  const a = (db.admins || []).find(x => x.id === req.params.id);
+  if (!a) return res.status(404).json({ error: 'Não encontrado' });
+  const { name, role, password, disabled } = req.body || {};
+  if (name !== undefined) a.name = String(name).trim() || a.name;
+  if (role !== undefined) { if (!['owner', 'admin', 'support'].includes(role)) return res.status(400).json({ error: 'Função inválida.' }); a.role = role; }
+  if (password) { if (String(password).length < 8) return res.status(400).json({ error: 'A palavra-passe precisa de 8+ caracteres.' }); a.password = hashPassword(password); }
+  if (disabled !== undefined) a.disabled = !!disabled;
+  if (a.disabled || password) for (const [k, v] of Object.entries(db.adminSessions || {})) if (v.adminId === a.id) delete db.adminSessions[k];
+  logAdmin(req, 'team_update', a.username);
+  saveDB();
+  res.json({ admin: publicAdmin(a) });
+});
+app.delete('/api/admin/team/:id', allow('owner'), (req, res) => {
+  const i = (db.admins || []).findIndex(x => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'Não encontrado' });
+  const [a] = db.admins.splice(i, 1);
+  for (const [k, v] of Object.entries(db.adminSessions || {})) if (v.adminId === a.id) delete db.adminSessions[k];
+  logAdmin(req, 'team_delete', a.username);
+  saveDB();
+  res.json({ ok: true });
+});
 
 app.get('/api/admin/overview', (req, res) => {
   res.json({
@@ -673,23 +784,24 @@ app.get('/api/admin/overview', (req, res) => {
   });
 });
 
-app.post('/api/admin/asset', (req, res) => {
+app.post('/api/admin/asset', FULL, (req, res) => {
   const { symbol, payout, active } = req.body;
   if (!db.assets[symbol]) return res.status(404).json({ error: 'Asset not found' });
   if (payout !== undefined) db.assets[symbol].payout = Number(payout);
   if (active !== undefined) db.assets[symbol].active = Boolean(active);
+  logAdmin(req, 'market_update', `${symbol} payout=${db.assets[symbol].payout} active=${db.assets[symbol].active}`);
   saveDB();
   broadcast({ type: 'ASSETS_UPDATED', assets: db.assets });
   res.json({ success: true });
 });
 
-app.post('/api/admin/user-balance', (req, res) => {
+app.post('/api/admin/user-balance', FULL, (req, res) => {
   const { userId, walletType, amount } = req.body;
   const user = db.users.find(u => u.id === userId);
   if (!user) return res.status(404).json({ error: 'User not found' });
   if (!['real', 'demo'].includes(walletType) || !(Number(amount) >= 0)) return res.status(400).json({ error: 'Bad request' });
   user.wallets[walletType] = round(Number(amount), 2);
-  (db.adminLog = db.adminLog || []).push({ at: new Date().toISOString(), action: 'balance', userId, walletType, amount: user.wallets[walletType] });
+  logAdmin(req, 'balance', `${user.email} ${walletType}=${user.wallets[walletType]}`);
   saveDB();
   sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
   res.json({ success: true });
@@ -708,22 +820,24 @@ app.get('/api/admin/data', (req, res) => {
   });
 });
 
-app.post('/api/admin/user/:id/block', (req, res) => {
+app.post('/api/admin/user/:id/block', FULL, (req, res) => {
   const user = db.users.find(u => u.id === req.params.id);
   if (!user) return res.status(404).json({ error: 'Not found' });
   user.blocked = !!(req.body && req.body.blocked);
   if (user.blocked && db.sessions) for (const [k, v] of Object.entries(db.sessions)) if (v.userId === user.id) delete db.sessions[k];
+  logAdmin(req, user.blocked ? 'user_block' : 'user_unblock', user.email);
   saveDB();
   res.json({ success: true });
 });
 
-app.post('/api/admin/users', (req, res) => {
+app.post('/api/admin/users', FULL, (req, res) => {
   const { name, email, password } = req.body || {};
   if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'Nome e email válidos são obrigatórios.' });
   if (!password || String(password).length < 6) return res.status(400).json({ error: 'A palavra-passe precisa de 6+ caracteres.' });
   if (db.users.some(u => u.email.toLowerCase() === String(email).toLowerCase())) return res.status(400).json({ error: 'Este email já está registado.' });
   const user = newUser({ name: String(name).trim(), email: String(email).trim(), password: hashPassword(password), createdBy: 'admin' });
   db.users.push(user);
+  logAdmin(req, 'user_create', user.email);
   saveDB();
   res.json({ user: safeUser(user) });
 });
@@ -810,12 +924,14 @@ app.post('/api/admin/kyc/:userId', (req, res) => {
   user.kyc.status = status;
   user.kyc.reviewedAt = new Date().toISOString();
   user.kyc.rejectionReason = status === 'rejected' ? (reason || 'Documents could not be verified.') : null;
+  user.kyc.reviewedBy = req.admin.username;
+  logAdmin(req, 'kyc_' + status, user.email);
   saveDB();
   sendToUser(user.id, { type: 'KYC_UPDATED', kyc: safeUser(user).kyc });
   res.json({ success: true });
 });
 
-app.post('/api/admin/withdrawals/:id', (req, res) => {
+app.post('/api/admin/withdrawals/:id', FULL, (req, res) => {
   const { status } = req.body || {};
   const w = (db.withdrawals || []).find(x => x.id === req.params.id);
   if (!w || w.status !== 'pending') return res.status(404).json({ error: 'Not found' });
@@ -824,6 +940,8 @@ app.post('/api/admin/withdrawals/:id', (req, res) => {
   w.reviewedAt = new Date().toISOString();
   const user = db.users.find(u => u.id === w.userId);
   if (status === 'rejected' && user) user.wallets.real = round(user.wallets.real + w.amount, 2);
+  w.reviewedBy = req.admin.username;
+  logAdmin(req, 'withdrawal_' + status, `${w.amount} ${user ? user.email : ''}`);
   saveDB();
   if (user) sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
   res.json({ success: true });
