@@ -440,8 +440,10 @@ app.post('/api/auth', (req, res) => {
     if (String(password).length < 6) return res.status(400).json({ error: 'Password must have at least 6 characters.' });
     const refU = findReferrer(req.body.ref);
     if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
+    user.lang = ['en', 'pt', 'es', 'fr'].includes(req.body.lang) ? req.body.lang : 'en';
     db.users.push(user);
     saveDB();
+    sendWelcome(user, publicBase(req), user.lang);
     return res.json({ user: safeUser(user), token: createSession(user) });
   }
 
@@ -474,6 +476,60 @@ async function sendMail(to, subject, html, text) {
   }
   throw new Error('Email is not configured');
 }
+// ---- Branded email layout (table-based so Gmail/Outlook/Apple Mail render it the same) ----
+function emailLayout({ base, banner, alt, hello, title, paras, steps, cta, ctaUrl, note, foot }) {
+  const P = x => `<p style="margin:0 0 14px;color:#AAB4C8;font-size:15px;line-height:1.6">${x}</p>`;
+  const stepRows = (steps || []).map((st, i) => `<tr><td style="padding:0 0 12px" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
+      <td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#0F3D2A;color:#00E676;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
+      <td style="color:#F8FAFC;font-size:15px;line-height:1.5"><b>${st[0]}</b><br><span style="color:#8A96AD;font-size:14px">${st[1]}</span></td></tr></table></td></tr>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${title}</title></head>
+<body style="margin:0;padding:0;background:#06090F">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#06090F"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0D121D;border:1px solid #1E2536;border-radius:20px;overflow:hidden;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
+  <tr><td><img src="${base}/assets/${banner}" width="560" alt="${alt}" style="display:block;width:100%;height:auto;border:0"></td></tr>
+  <tr><td style="padding:28px 28px 8px">
+    ${hello ? `<p style="margin:0 0 6px;color:#00E676;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase">${hello}</p>` : ''}
+    <h1 style="margin:0 0 14px;color:#FFFFFF;font-size:24px;line-height:1.25;font-weight:800">${title}</h1>
+    ${(paras || []).map(P).join('')}
+    ${stepRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 6px">${stepRows}</table>` : ''}
+  </td></tr>
+  ${cta ? `<tr><td style="padding:6px 28px 8px"><a href="${ctaUrl}" style="display:inline-block;background:#00E676;color:#04130A;text-decoration:none;font-weight:800;font-size:16px;padding:15px 26px;border-radius:12px">${cta}</a></td></tr>` : ''}
+  ${note ? `<tr><td style="padding:10px 28px 0"><p style="margin:0;color:#5B6680;font-size:12.5px;line-height:1.55">${note}</p></td></tr>` : ''}
+  <tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid #1E2536;padding-top:16px;color:#5B6680;font-size:12px;line-height:1.6">
+    <b style="color:#F8FAFC;letter-spacing:.4px">MAX <span style="color:#00E676">BROKER</span></b><br>${foot}</div></td></tr>
+</table></td></tr></table></body></html>`;
+}
+const MAIL_FOOT = {
+  en: 'You are receiving this email because of your MAX BROKER account. Trading involves risk of loss.',
+  pt: 'Recebeu este email por causa da sua conta MAX BROKER. Negociar envolve risco de perda.',
+  es: 'Recibes este correo por tu cuenta de MAX BROKER. Operar implica riesgo de pérdida.',
+  fr: 'Vous recevez cet email en raison de votre compte MAX BROKER. Le trading comporte un risque de perte.'
+};
+const WELCOME_TXT = {
+  en: { subj: 'Welcome to MAX BROKER', hello: 'Welcome aboard', title: n => `Hi ${n}, your account is ready`, p1: 'Thanks for joining MAX BROKER. Markets are open 24/7: crypto, forex, stocks, commodities and indices, all in one app.', steps: [['Practise for free', 'Create a demo account with virtual funds and learn without risk.'], ['Make your first deposit', 'Use code MAX100 on your first deposit to get a 100% bonus.'], ['Verify your identity', 'Needed once before your first withdrawal. It only takes a few minutes.']], cta: 'Open MAX BROKER', note: 'If you did not create this account, reply to this email and we will help you.' },
+  pt: { subj: 'Bem-vindo à MAX BROKER', hello: 'Bem-vindo', title: n => `Olá ${n}, a sua conta está pronta`, p1: 'Obrigado por se juntar à MAX BROKER. Os mercados estão abertos 24/7: cripto, forex, ações, matérias-primas e índices, tudo numa só app.', steps: [['Pratique de graça', 'Crie uma conta demo com saldo virtual e aprenda sem risco.'], ['Faça o primeiro depósito', 'Use o código MAX100 no primeiro depósito para receber 100% de bónus.'], ['Verifique a sua identidade', 'Necessário uma vez antes do primeiro levantamento. Demora poucos minutos.']], cta: 'Abrir a MAX BROKER', note: 'Se não foi você que criou esta conta, responda a este email e ajudamos.' },
+  es: { subj: 'Bienvenido a MAX BROKER', hello: 'Bienvenido', title: n => `Hola ${n}, tu cuenta está lista`, p1: 'Gracias por unirte a MAX BROKER. Los mercados están abiertos 24/7: cripto, forex, acciones, materias primas e índices en una sola app.', steps: [['Practica gratis', 'Crea una cuenta demo con saldo virtual y aprende sin riesgo.'], ['Haz tu primer depósito', 'Usa el código MAX100 en tu primer depósito para recibir un 100% de bono.'], ['Verifica tu identidad', 'Necesario una vez antes del primer retiro. Solo tarda unos minutos.']], cta: 'Abrir MAX BROKER', note: 'Si no has creado esta cuenta, responde a este correo y te ayudaremos.' },
+  fr: { subj: 'Bienvenue sur MAX BROKER', hello: 'Bienvenue', title: n => `Bonjour ${n}, votre compte est prêt`, p1: 'Merci de rejoindre MAX BROKER. Les marchés sont ouverts 24/7 : crypto, forex, actions, matières premières et indices, dans une seule app.', steps: [['Entraînez-vous gratuitement', 'Créez un compte démo avec des fonds virtuels et apprenez sans risque.'], ['Faites votre premier dépôt', 'Utilisez le code MAX100 lors de votre premier dépôt pour un bonus de 100 %.'], ['Vérifiez votre identité', 'Nécessaire une fois avant le premier retrait. Quelques minutes suffisent.']], cta: 'Ouvrir MAX BROKER', note: 'Si vous n’avez pas créé ce compte, répondez à cet email et nous vous aiderons.' }
+};
+const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function welcomeEmail(user, base, lang) {
+  const L = WELCOME_TXT[lang] || WELCOME_TXT.en, name = escHtml((user.name || '').split(' ')[0] || user.username || '');
+  const html = emailLayout({ base, banner: 'email-welcome.jpg', alt: 'Welcome to MAX BROKER', hello: L.hello, title: L.title(name), paras: [L.p1], steps: L.steps, cta: L.cta, ctaUrl: `${base}/traderoom.html`, note: L.note, foot: MAIL_FOOT[lang] || MAIL_FOOT.en });
+  const text = `${L.title(name)}\n\n${L.p1}\n\n${L.steps.map((x, i) => `${i + 1}. ${x[0]} — ${x[1]}`).join('\n')}\n\n${L.cta}: ${base}/traderoom.html`;
+  return { subj: L.subj, html, text };
+}
+function sendWelcome(user, base, lang) {
+  if (!mailReady() || !user.email) return;
+  const m = welcomeEmail(user, base, lang);
+  sendMail(user.email, m.subj, m.html, m.text).then(() => { user.welcomeSentAt = new Date().toISOString(); saveDB(); })
+    .catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; console.error('Welcome email failed:', e.message); });
+}
+function resetEmail(link, base, lang) {
+  const [subj, intro, cta, foot] = RESET_TXT[lang] || RESET_TXT.en;
+  const html = emailLayout({ base, banner: 'email-reset.jpg', alt: 'Secure password reset', title: subj, paras: [intro], cta, ctaUrl: link, note: foot, foot: MAIL_FOOT[lang] || MAIL_FOOT.en });
+  return { subj, html, text: `${intro}\n\n${link}\n\n${foot}` };
+}
+
 const RESET_TTL = 30 * 60000;
 function createResetLink(user, base) {
   const token = crypto.randomBytes(32).toString('base64url');
@@ -500,13 +556,8 @@ app.post('/api/auth/forgot', async (req, res) => {
   res.json({ ok: true, mail: mailReady() });
   if (!user || !mailReady()) return;
   const link = createResetLink(user, publicBase(req));
-  const [subj, intro, cta, foot] = RESET_TXT[lang];
-  const html = `<div style="background:#06090F;padding:32px 16px;font-family:Inter,Arial,sans-serif"><div style="max-width:460px;margin:0 auto;background:#0D121D;border:1px solid #1E2536;border-radius:18px;padding:28px;color:#F8FAFC">
-    <div style="font-weight:800;font-size:18px;letter-spacing:.4px">MAX <span style="color:#00E676">BROKER</span></div>
-    <h1 style="font-size:20px;margin:22px 0 10px">${subj}</h1><p style="color:#AAB4C8;line-height:1.55;margin:0 0 22px">${intro}</p>
-    <a href="${link}" style="display:inline-block;background:#00E676;color:#04130A;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:12px">${cta}</a>
-    <p style="color:#5B6680;font-size:12px;line-height:1.5;margin:24px 0 0">${foot}</p></div></div>`;
-  sendMail(user.email, subj, html, `${intro}\n\n${link}\n\n${foot}`).then(() => { lastMailError = null; }).catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; console.error('Reset email failed:', e.message); });
+  const m = resetEmail(link, publicBase(req), lang);
+  sendMail(user.email, m.subj, m.html, m.text).then(() => { lastMailError = null; }).catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; console.error('Reset email failed:', e.message); });
 });
 app.post('/api/auth/reset', (req, res) => {
   const b = req.body || {};
@@ -558,7 +609,9 @@ app.post('/api/auth/google', async (req, res) => {
       });
       const refU = findReferrer(req.body.ref);
       if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
+      user.lang = ['en', 'pt', 'es', 'fr'].includes(req.body.lang) ? req.body.lang : 'en';
       db.users.push(user);
+      sendWelcome(user, publicBase(req), user.lang);
     } else if (!user.googleId) {
       user.googleId = p.sub;
       if (!user.avatar && p.picture) user.avatar = p.picture;
@@ -1662,6 +1715,26 @@ app.post('/api/admin/user/:id/reset-link', FULL, (req, res) => {
   res.json({ link, expiresInMin: RESET_TTL / 60000 });
 });
 app.get('/api/admin/mail/status', (req, res) => res.json({ enabled: mailReady(), via: MAIL.smtpHost ? 'smtp' : MAIL.resendKey ? 'resend' : null, from: MAIL.from || null, lastError: lastMailError }));
+// Send both real templates (welcome + password reset) to an address so they can be checked.
+app.post('/api/admin/mail/preview', FULL, async (req, res) => {
+  const to = String((req.body && req.body.to) || '').trim(), lang = RESET_TXT[req.body && req.body.lang] ? req.body.lang : 'pt';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
+  const base = publicBase(req);
+  try {
+    const w = welcomeEmail({ name: 'João', username: 'preview' }, base, lang);
+    await sendMail(to, '[Teste] ' + w.subj, w.html, w.text);
+    const r = resetEmail(`${base}/reset.html?preview=1`, base, lang);
+    await sendMail(to, '[Teste] ' + r.subj, r.html, r.text);
+    logAdmin(req, 'mail_preview', to);
+    res.json({ ok: true });
+  } catch (e) { lastMailError = { message: e.message, at: new Date().toISOString() }; res.status(502).json({ error: e.message }); }
+});
+app.get('/api/email-preview/:kind', (req, res) => {
+  const base = publicBase(req), lang = RESET_TXT[req.query.lang] ? req.query.lang : 'pt';
+  const m = req.params.kind === 'reset' ? resetEmail(`${base}/reset.html?preview=1`, base, lang) : welcomeEmail({ name: 'João' }, base, lang);
+  res.type('html').send(m.html);
+});
+
 app.post('/api/admin/mail/test', FULL, async (req, res) => {
   const to = String((req.body && req.body.to) || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });

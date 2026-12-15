@@ -813,7 +813,7 @@
           mode: authMode, email, password, name,
           currency: $('currency').value,
           promoCode: ($('promo').value || '').trim().toUpperCase() || null,
-          ref: localStorage.getItem('maxbroker_ref') || null
+          ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang
         })
       });
       const data = await res.json();
@@ -859,7 +859,7 @@
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value, ref: localStorage.getItem('maxbroker_ref') || null })
+        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value, ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang })
       });
       const data = await res.json();
       if (!res.ok) { showNotice(data.error || 'Google sign-in failed'); return; }

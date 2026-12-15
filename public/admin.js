@@ -704,7 +704,9 @@ function vSettings() {
     <div class="card"><div class="ch"><div><b>Email · recuperar password</b><span>Envio dos links de nova password</span></div><span id="mailPill" class="pill n">…</span></div>
       <p class="muted" style="line-height:1.7">Render → Environment. Gmail: <span class="mono">SMTP_HOST=smtp.gmail.com</span>, <span class="mono">SMTP_USER</span> (o teu Gmail), <span class="mono">SMTP_PASS</span> (palavra-passe de app). Ou Resend: <span class="mono">RESEND_API_KEY</span> + <span class="mono">MAIL_FROM</span>.</p>
       <div id="mailInfo" class="muted" style="font-size:12.5px;margin:6px 0"></div>
-      ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>` : ''}</div>
+      ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>
+      <button class="btn btn-o btn-full" id="mailPrevBtn" onclick="previewMail()" style="margin-top:8px">${ico('i-mail')}Enviar exemplos (boas-vindas + recuperação)</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">Ver no browser: <a href="/api/email-preview/welcome?lang=pt" target="_blank">boas-vindas</a> · <a href="/api/email-preview/reset?lang=pt" target="_blank">recuperação</a></div>` : ''}</div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
       <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span>. O assistente só lê os dados e não altera nada.</p>
       <div class="sec">Armazenamento</div><p class="muted" style="line-height:1.7">Persistent Disk em <span class="mono">/var/data</span> + <span class="mono">DATA_DIR=/var/data</span> para os dados não se apagarem.</p></div>
@@ -816,6 +818,12 @@ async function loadMailStatus() {
     $('mailPill').className = 'pill ' + (st.enabled ? 'g' : 'r'); $('mailPill').textContent = st.enabled ? 'Ligado' : 'Por configurar';
     $('mailInfo').innerHTML = st.enabled ? `Via ${esc(st.via)} · remetente ${esc(st.from || '—')}` + (st.lastError ? `<br><span class="down">Último erro: ${esc(st.lastError.message)}</span>` : '') : 'Sem email configurado: os clientes veem "contacte o suporte". Pode gerar o link à mão em Utilizadores → Ver → "Link para nova password".';
   } catch (_) {}
+}
+async function previewMail() {
+  const b = $('mailPrevBtn'); b.disabled = true;
+  try { await api('/api/admin/mail/preview', { method: 'POST', body: { to: $('mailTo').value, lang: 'pt' } }); toast('2 emails de exemplo enviados'); }
+  catch (e) { toast(e.message, 'bad'); }
+  b.disabled = false; loadMailStatus();
 }
 async function testMail() {
   const b = $('mailBtn'); b.disabled = true;
