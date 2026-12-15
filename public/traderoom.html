@@ -2,778 +2,1637 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAX BROKER — Live Traderoom</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#06090F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MAX BROKER — Trade Room</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-main: #06090F;
-      --bg-panel: #0D121D;
-      --bg-elevated: #131926;
+      --bg: #06090F;
+      --card: #0D121D;
+      --input: #131926;
+      --hover: #161D2C;
       --border: #1E2536;
-      --text-primary: #F8FAFC;
-      --text-secondary: #8A96AD;
+      --border-hi: #2A3349;
+      --text: #F8FAFC;
+      --text-2: #8A96AD;
+      --text-3: #5B6680;
       --green: #00E676;
+      --green-dim: rgba(0, 230, 118, 0.12);
       --red: #FF3B69;
+      --red-dim: rgba(255, 59, 105, 0.12);
       --orange: #FFB020;
+      --cyan: #38BDF8;
+      --ease: cubic-bezier(.16, 1, .3, 1);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
+      overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .muted { color: var(--text-2); }
+    svg.i { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .hidden { display: none !important; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-    body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    /* ================= LAYOUT ================= */
+    .shell { height: 100%; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+    .pane-main { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: calc(110px + var(--safe-b)); }
+    .scroll::-webkit-scrollbar { width: 0; }
+    .view { display: none; }
+    .view.on { display: block; animation: fade .35s var(--ease); }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+    /* ================= TOP BAR ================= */
     .topbar {
-      height: 62px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(14px + var(--safe-t)) 18px 10px;
     }
-    .top-left { display: flex; align-items: center; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-    .brand-title { font-size: 19px; font-weight: 800; color: #FFF; }
-    .brand-title span { color: var(--green); }
-    .live-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--green);
-      background: rgba(0, 230, 118, 0.1);
-      border: 1px solid rgba(0, 230, 118, 0.3);
-      padding: 3px 8px;
-      border-radius: 5px;
+    .logo-btn { display: flex; align-items: center; gap: 9px; }
+    .logo-btn .wm { font-size: 15px; font-weight: 800; letter-spacing: .4px; }
+    .logo-btn .wm span { color: var(--green); }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--card); border: 1px solid var(--border); color: var(--text-2);
+      transition: color .2s, border-color .2s;
     }
+    .icon-btn:hover { color: #FFF; border-color: var(--border-hi); }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+      display: grid; place-items: center; font-weight: 800; font-size: 14px;
+      background: linear-gradient(135deg, #0F3D2A, #0D121D); border: 1px solid rgba(0,230,118,.35); color: var(--green);
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-    .top-right { display: flex; align-items: center; gap: 12px; }
+    /* ================= ACCOUNT + BALANCE ================= */
+    .acc-switch {
+      margin: 6px 18px 0; display: inline-grid; grid-template-columns: auto auto; position: relative;
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px;
+    }
+    .acc-switch button {
+      position: relative; z-index: 1; padding: 7px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; letter-spacing: .6px; color: var(--text-2);
+      display: flex; align-items: center; gap: 6px; transition: color .25s;
+    }
+    .acc-switch button .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .acc-switch button.on.real { color: #04130A; }
+    .acc-switch button.on.demo { color: #1A1203; }
+    .acc-thumb { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; transition: all .35s var(--ease); background: var(--green); }
+    .acc-thumb.demo { background: var(--orange); }
 
-    .lang-wrap { position: relative; }
-    .lang-btn {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: #FFF;
-      padding: 8px 12px;
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
+    .balance-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px 4px; }
+    .balance { font-size: 40px; font-weight: 800; letter-spacing: -1.2px; line-height: 1; }
+    .balance .cents { color: var(--text-3); }
+    .bal-sub { margin-top: 8px; font-size: 13.5px; color: var(--text-2); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .btn-main {
+      background: var(--green); color: #04130A; font-weight: 800; font-size: 15px;
+      border-radius: 14px; padding: 15px 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 10px 28px -10px rgba(0,230,118,.6); transition: transform .15s, filter .2s; white-space: nowrap;
     }
-    .flag { width: 18px; height: 12px; border-radius: 2px; display: block; }
-    .lang-menu {
-      position: absolute;
-      top: 42px;
-      right: 0;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px;
-      width: 150px;
-      display: none;
-      flex-direction: column;
-      gap: 3px;
-      z-index: 40;
-    }
-    .lang-menu.open { display: flex; }
-    .lang-item {
-      background: transparent;
-      border: none;
-      color: #FFF;
-      padding: 7px 9px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .lang-item:hover { background: var(--bg-elevated); }
+    .btn-main:active { transform: scale(.97); }
+    .btn-main:hover { filter: brightness(1.06); }
+    .btn-main.orange { background: var(--orange); color: #1A1203; box-shadow: 0 10px 28px -10px rgba(255,176,32,.55); }
+    .btn-main svg.i { width: 18px; height: 18px; stroke-width: 2.4; }
 
-    .wallet-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 14px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .demo-card {
+      margin: 16px 18px 0; display: flex; align-items: center; gap: 12px;
+      background: linear-gradient(110deg, rgba(255,176,32,.08), rgba(13,18,29,.9) 60%);
+      border: 1px solid rgba(255,176,32,.25); border-radius: 16px; padding: 13px 14px;
     }
-    .w-type { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
-    .w-type.demo { color: var(--orange); }
-    .w-type.real { color: var(--green); }
-    .w-bal { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; }
+    .demo-card .ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,176,32,.14); color: var(--orange); display: grid; place-items: center; }
+    .demo-card b { font-size: 14px; display: block; }
+    .demo-card span { font-size: 12.5px; color: var(--text-2); }
+    .demo-card .go { margin-left: auto; background: var(--orange); color: #1A1203; font-size: 12.5px; font-weight: 800; padding: 9px 12px; border-radius: 10px; white-space: nowrap; }
 
-    .btn-deposit {
-      background: var(--green);
-      color: #05140B;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
+    /* ================= SECTIONS ================= */
+    .sec-title { display: flex; align-items: center; gap: 10px; padding: 26px 18px 12px; font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+    .sec-title svg.i { color: var(--green); width: 20px; height: 20px; }
+    .movers { display: flex; gap: 12px; overflow-x: auto; padding: 0 18px 4px; scroll-snap-type: x mandatory; }
+    .movers::-webkit-scrollbar { display: none; }
+    .mover {
+      flex: 0 0 168px; scroll-snap-align: start; text-align: left;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+      transition: border-color .2s, transform .2s var(--ease);
     }
+    .mover:active { transform: scale(.98); }
+    .mover:hover { border-color: var(--border-hi); }
+    .mover .mh { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.015); }
+    .mover .mh .aico { width: 28px; height: 28px; }
+    .mover .mh b { font-size: 14px; }
+    .mover .mb { padding: 11px 12px 12px; }
+    .mover .mb .pr { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text-2); }
+    .mover .mb .ch { font-size: 18px; font-weight: 800; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+    .mover canvas { display: block; width: 100%; height: 34px; margin-top: 8px; }
 
-    .asset-bar {
-      background: var(--bg-main);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 20px;
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
+    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-top: 22px; padding: 0 8px; }
+    .tab {
+      flex: 1; padding: 14px 6px; font-size: 16px; font-weight: 800; color: var(--text-3);
+      display: flex; align-items: center; justify-content: center; gap: 7px; position: relative; transition: color .2s;
     }
-    .asset-tab {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      padding: 8px 14px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-    }
-    .asset-tab.active {
-      border-color: var(--green);
-      color: #FFF;
-      background: rgba(0, 230, 118, 0.08);
-    }
-    .asset-tab span { font-family: 'JetBrains Mono', monospace; color: var(--green); }
+    .tab svg.i { width: 19px; height: 19px; }
+    .tab.on { color: #FFF; }
+    .tab.on::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--green); }
+    .tab .count { font-size: 11px; background: var(--green-dim); color: var(--green); padding: 2px 7px; border-radius: 6px; }
 
-    .workspace { flex: 1; display: flex; overflow: hidden; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 18px 4px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-2); font-size: 14px; font-weight: 700; white-space: nowrap;
+      display: flex; align-items: center; gap: 7px; transition: all .2s;
+    }
+    .chip svg.i { width: 16px; height: 16px; }
+    .chip.on { background: #FFF; color: var(--bg); border-color: #FFF; }
 
-    .sidebar {
-      width: 56px;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 14px 0;
-      gap: 14px;
+    .info-card {
+      margin: 12px 18px 4px; display: flex; gap: 12px; align-items: flex-start;
+      border: 1px solid var(--border); background: var(--card); border-radius: 16px; padding: 14px;
     }
-    .s-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-secondary);
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .s-btn.active { background: var(--bg-elevated); color: var(--green); border-color: var(--border); }
+    .info-card .ic { color: var(--cyan); margin-top: 1px; }
+    .info-card b { font-size: 14px; display: block; margin-bottom: 3px; }
+    .info-card span { font-size: 13px; color: var(--text-2); line-height: 1.45; }
 
-    .chart-area { flex: 1; position: relative; background: var(--bg-main); }
-    canvas { display: block; width: 100%; height: 100%; }
+    .search-wrap { padding: 10px 18px 0; }
+    .search-box { position: relative; }
+    .search-box svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-3); }
+    .search-box input {
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 14px 13px 42px; font-size: 15px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--green); }
 
-    .chart-hud {
-      position: absolute;
-      top: 14px;
-      left: 16px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      padding: 7px 14px;
-      border-radius: 9px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .list { padding: 6px 8px 0; }
+    .row {
+      width: 100%; display: flex; align-items: center; gap: 13px; padding: 12px 10px; border-radius: 16px; text-align: left;
+      transition: background .2s;
     }
+    .row:hover { background: rgba(255,255,255,.025); }
+    .row:active { background: rgba(255,255,255,.04); }
+    .row .aico { width: 48px; height: 48px; }
+    .row .meta { flex: 1; min-width: 0; }
+    .row .sym { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .row .sub { font-size: 13px; color: var(--text-2); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .sub .pay { color: var(--green); font-weight: 700; }
+    .row .vals { text-align: right; }
+    .row .pr { font-size: 16px; font-weight: 700; font-family: 'JetBrains Mono', monospace; transition: color .3s; }
+    .row .ch { font-size: 14px; font-weight: 700; margin-top: 3px; display: inline-flex; align-items: center; gap: 3px; }
+    .tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; display: inline-block; }
+    .tri.u { border-bottom: 7px solid var(--green); }
+    .tri.d { border-top: 7px solid var(--red); }
+    .otc { font-size: 9.5px; font-weight: 800; letter-spacing: .5px; color: var(--text-2); border: 1px solid var(--border-hi); padding: 1px 5px; border-radius: 5px; }
+    .flash-u { color: var(--green) !important; }
+    .flash-d { color: var(--red) !important; }
 
-    .order-panel {
-      width: 285px;
-      background: var(--bg-panel);
-      border-left: 1px solid var(--border);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .ctrl-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-    }
-    .ctrl-lbl { font-size: 11.5px; color: var(--text-secondary); display: block; margin-bottom: 8px; }
-    .stepper { display: flex; align-items: center; justify-content: space-between; }
-    .step-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 7px;
-      background: var(--bg-main);
-      border: 1px solid var(--border);
-      color: #FFF;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .step-val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; }
+    .empty { text-align: center; padding: 40px 30px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+    .empty .eic { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 14px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--border); color: var(--text-3); }
 
-    .payout-card {
-      text-align: center;
-      padding: 12px;
-      border-radius: 10px;
-      background: rgba(0, 230, 118, 0.06);
-      border: 1px dashed rgba(0, 230, 118, 0.35);
+    /* ================= BOTTOM NAV ================= */
+    .navbar {
+      position: absolute; left: 14px; right: 14px; bottom: calc(14px + var(--safe-b));
+      display: flex; align-items: center; gap: 10px; z-index: 30; pointer-events: none;
     }
-    .payout-card span { font-size: 11.5px; color: var(--text-secondary); display: block; margin-bottom: 3px; }
-    .payout-card strong { font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--green); }
+    .nav {
+      flex: 1; display: flex; align-items: center; justify-content: space-around;
+      background: rgba(16, 22, 34, .82); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,.07); border-radius: 26px; height: 66px; padding: 0 6px; pointer-events: auto;
+      box-shadow: 0 18px 40px rgba(0,0,0,.55);
+    }
+    .nav button { width: 58px; height: 52px; border-radius: 18px; display: grid; place-items: center; color: var(--text-3); position: relative; transition: color .2s, background .3s; }
+    .nav button svg.i { width: 25px; height: 25px; }
+    .nav button.on { color: #04130A; background: var(--green); box-shadow: 0 6px 20px -6px rgba(0,230,118,.7); }
+    .nav .badge { position: absolute; top: 7px; right: 9px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--red); color: #FFF; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+    .nav button.on .badge { background: #04130A; color: var(--green); }
+    .fab {
+      width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; pointer-events: auto;
+      background: rgba(16, 22, 34, .82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.07); color: var(--text-2); box-shadow: 0 18px 40px rgba(0,0,0,.55);
+    }
+    .fab svg.i { width: 26px; height: 26px; }
 
-    .btn-trade {
-      width: 100%;
-      padding: 16px;
-      border: none;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+    /* ================= DETAIL ================= */
+    .detail {
+      position: fixed; inset: 0; z-index: 50; background: var(--bg);
+      transform: translateX(100%); transition: transform .45s var(--ease);
+      display: flex; flex-direction: column;
     }
-    .btn-higher { background: var(--green); color: #05140B; }
-    .btn-lower { background: var(--red); color: #FFF; }
+    .detail.open { transform: none; }
+    .d-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 20px; }
+    .d-scroll::-webkit-scrollbar { width: 0; }
+    .d-head { display: flex; align-items: center; gap: 12px; padding: calc(12px + var(--safe-t)) 14px 6px; }
+    .d-head .back { width: 38px; height: 38px; display: grid; place-items: center; color: var(--text-2); border-radius: 12px; }
+    .d-head .back:hover { color: #FFF; }
+    .d-head .aico { width: 52px; height: 52px; }
+    .d-head .t { flex: 1; min-width: 0; }
+    .d-head .t b { font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .d-head .t span { font-size: 14px; color: var(--text-2); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .d-head .acts { display: flex; gap: 4px; }
+    .d-head .acts button { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--text-2); }
+    .d-head .acts button:hover { color: #FFF; }
+    .d-head .acts button.fav { color: var(--orange); }
+    .d-head .acts button.fav svg.i { fill: var(--orange); }
 
-    .trades-box { flex: 1; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 12px; }
-    .trades-hdr { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
-    .trade-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
-    }
+    .d-price { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 18px 0; gap: 12px; }
+    .d-price .p { font-size: 40px; font-weight: 800; letter-spacing: -1.2px; font-family: 'Inter', sans-serif; line-height: 1.05; }
+    .d-price .c { font-size: 15px; font-weight: 700; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+    .d-price .c .when { color: var(--text-3); font-weight: 600; }
+    .d-price .r { text-align: right; }
+    .d-price .r b { font-size: 24px; font-weight: 800; color: var(--green); display: block; }
+    .d-price .r span { font-size: 13px; color: var(--text-2); }
 
-    .statusbar {
-      height: 30px;
-      background: var(--bg-panel);
-      border-top: 1px solid var(--border);
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
+    .chart-wrap { position: relative; height: 44vh; min-height: 280px; max-height: 460px; margin-top: 10px; touch-action: pan-y; }
+    .chart-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .chart-ctrl { display: flex; align-items: center; gap: 4px; padding: 10px 14px 0; }
+    .tf { padding: 9px 13px; border-radius: 10px; font-size: 14px; font-weight: 800; color: var(--text-3); }
+    .tf.on { background: var(--card); color: #FFF; border: 1px solid var(--border); }
+    .chart-ctrl .sep { width: 1px; height: 26px; background: var(--border); margin: 0 6px 0 auto; }
+    .ctype { width: 40px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--text-3); }
+    .ctype.on { color: var(--green); }
 
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.75);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 60;
-    }
-    .modal-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      width: 92%;
-      max-width: 400px;
-    }
-    .modal-card input {
-      width: 100%;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: #FFF;
-      padding: 12px;
-      border-radius: 9px;
-      font-size: 15px;
-      margin: 10px 0;
-    }
+    .d-tabs { display: flex; border-bottom: 1px solid var(--border); margin-top: 18px; }
+    .d-tabs button { flex: 1; padding: 14px 6px; font-size: 15px; font-weight: 700; color: var(--text-3); position: relative; }
+    .d-tabs button.on { color: #FFF; }
+    .d-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--green); }
+    .about { padding: 6px 18px; }
+    .about .ar { display: flex; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .about .ar span { color: var(--text-2); }
+    .about .ar b { font-weight: 700; }
+    .about p { color: var(--text-2); font-size: 13px; line-height: 1.55; padding: 14px 0 4px; }
 
+    /* trade panel */
+    .tpanel {
+      border-top: 1px solid var(--border); background: rgba(10, 14, 22, .96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 12px 14px calc(12px + var(--safe-b));
+    }
+    .tp-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+    .tp-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 7px 8px 7px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tp-box .lb { font-size: 10.5px; font-weight: 700; color: var(--text-3); letter-spacing: .5px; text-transform: uppercase; }
+    .tp-box .vl { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 700; }
+    .tp-box input { width: 100%; background: none; border: none; outline: none; font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 700; padding: 0; }
+    .step { width: 34px; height: 34px; border-radius: 10px; background: var(--input); border: 1px solid var(--border); display: grid; place-items: center; color: var(--text-2); flex-shrink: 0; }
+    .step:active { transform: scale(.94); }
+    .step svg.i { width: 16px; height: 16px; stroke-width: 2.4; }
+    .exp-btn { width: 100%; text-align: left; }
+    .exp-btn .vl { display: flex; align-items: center; justify-content: space-between; }
+    .exp-btn .vl svg.i { width: 16px; height: 16px; color: var(--text-3); }
+    .profit { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-2); padding: 10px 2px; }
+    .profit b { color: var(--green); font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+    .tp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tbtn {
+      height: 58px; border-radius: 16px; font-size: 17px; font-weight: 900; letter-spacing: .3px;
+      display: flex; align-items: center; justify-content: center; gap: 9px; transition: transform .12s, filter .2s;
+    }
+    .tbtn:active { transform: scale(.97); }
+    .tbtn svg.i { width: 22px; height: 22px; stroke-width: 2.6; }
+    .tbtn.up { background: var(--green); color: #04130A; box-shadow: 0 10px 26px -12px rgba(0,230,118,.8); }
+    .tbtn.down { background: var(--red); color: #FFF; box-shadow: 0 10px 26px -12px rgba(255,59,105,.8); }
+    .tbtn.wide { grid-column: 1 / -1; background: var(--green); color: #04130A; }
+    .tp-alt { display: block; width: 100%; text-align: center; font-size: 13px; font-weight: 700; color: var(--orange); padding: 10px 0 0; }
+
+    .exp-pop { display: none; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+    .exp-pop.on { display: grid; animation: fade .25s var(--ease); }
+    .exp-pop button { padding: 10px 0; border-radius: 11px; background: var(--card); border: 1px solid var(--border); font-weight: 800; font-size: 13.5px; color: var(--text-2); }
+    .exp-pop button.on { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+    /* ================= TRADES VIEW ================= */
+    .page-title { padding: calc(18px + var(--safe-t)) 18px 6px; font-size: 30px; font-weight: 900; letter-spacing: -.8px; }
+    .seg2 { display: flex; margin: 14px 18px 6px; background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 4px; }
+    .seg2 button { flex: 1; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--text-2); display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .seg2 button.on { background: var(--input); color: #FFF; border: 1px solid var(--border-hi); }
+    .seg2 .ldot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .pos {
+      display: flex; align-items: center; gap: 12px; margin: 10px 18px 0; padding: 13px; border-radius: 16px;
+      background: var(--card); border: 1px solid var(--border); width: calc(100% - 36px); text-align: left;
+    }
+    .pos .aico { width: 42px; height: 42px; }
+    .pos .meta { flex: 1; min-width: 0; }
+    .pos .meta b { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pos .meta > span { font-size: 12.5px; color: var(--text-2); display: flex; align-items: center; gap: 6px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dir { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 3px; }
+    .dir svg.i { width: 11px; height: 11px; stroke-width: 3; }
+    .dir.u { background: var(--green-dim); color: var(--green); }
+    .dir.d { background: var(--red-dim); color: var(--red); }
+    .acct { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 5px; letter-spacing: .4px; }
+    .acct.real { color: var(--green); border: 1px solid rgba(0,230,118,.35); }
+    .acct.demo { color: var(--orange); border: 1px solid rgba(255,176,32,.35); }
+    .pos .vals { text-align: right; white-space: nowrap; }
+    .pos .vals b { font-family: 'JetBrains Mono', monospace; font-size: 15px; display: block; }
+    .pos .vals span { font-size: 12px; color: var(--text-2); }
+    .ring { width: 38px; height: 38px; position: relative; flex-shrink: 0; }
+    .ring svg { width: 38px; height: 38px; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 3.5; }
+    .ring .bg { stroke: var(--border); }
+    .ring .fg { stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+    .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 18px 4px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 16px; }
+    .stat span { font-size: 11.5px; color: var(--text-2); }
+
+    /* ================= PROFILE ================= */
+    .prof-head { display: flex; align-items: center; gap: 14px; padding: 10px 18px 6px; }
+    .prof-head .avatar { width: 64px; height: 64px; font-size: 22px; }
+    .prof-head b { font-size: 20px; display: block; }
+    .prof-head span { color: var(--text-2); font-size: 13.5px; }
+    .card-group { margin: 16px 18px 0; background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .card-group .gt { padding: 14px 16px 6px; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-3); }
+    .li { width: 100%; display: flex; align-items: center; gap: 13px; padding: 14px 16px; text-align: left; border-top: 1px solid var(--border); }
+    .card-group .gt + .li { border-top: none; }
+    .li .lic { width: 38px; height: 38px; border-radius: 11px; background: var(--input); display: grid; place-items: center; color: var(--text-2); flex-shrink: 0; }
+    .li .lic svg.i { width: 19px; height: 19px; }
+    .li .lt { flex: 1; min-width: 0; }
+    .li .lt b { font-size: 15px; display: block; }
+    .li .lt span { font-size: 12.5px; color: var(--text-2); }
+    .li .lv { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 15px; }
+    .li .chev { color: var(--text-3); width: 18px; height: 18px; }
+    .li.danger .lic { color: var(--red); background: var(--red-dim); }
+    .li.danger b { color: var(--red); }
+    .pill-btn { padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 800; background: var(--input); border: 1px solid var(--border-hi); color: #FFF; white-space: nowrap; }
+    .pill-btn.orange { background: var(--orange); color: #1A1203; border-color: var(--orange); }
+    .langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 16px 16px; }
+    .langs button { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); font-weight: 700; font-size: 14px; }
+    .langs button.on { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+    .flag { width: 22px; height: 15px; border-radius: 3px; display: block; flex-shrink: 0; }
+
+    /* ================= SHEET (deposit / expiry) ================= */
+    .sheet-bg { position: fixed; inset: 0; background: rgba(2,4,8,.7); z-index: 80; opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .sheet-bg.on { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 81; max-height: 92vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border); border-bottom: none; border-radius: 26px 26px 0 0;
+      padding: 10px 18px calc(20px + var(--safe-b)); transform: translateY(105%); transition: transform .45s var(--ease);
+    }
+    .sheet.on { transform: none; }
+    .grab { width: 42px; height: 5px; border-radius: 3px; background: var(--border-hi); margin: 0 auto 14px; }
+    .sheet h3 { font-size: 22px; font-weight: 900; letter-spacing: -.4px; display: flex; align-items: center; justify-content: space-between; }
+    .sheet h3 button { width: 36px; height: 36px; border-radius: 11px; background: var(--input); display: grid; place-items: center; color: var(--text-2); }
+    .sheet .lbl { font-size: 12px; font-weight: 800; color: var(--text-3); letter-spacing: .8px; text-transform: uppercase; margin: 18px 0 9px; }
+    .methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .method { background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--text-2); transition: all .2s; }
+    .method .aico { width: 34px; height: 34px; }
+    .method.on { border-color: var(--green); color: #FFF; background: var(--green-dim); }
+    .method small { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+    .amt-big { display: flex; align-items: center; background: var(--input); border: 1px solid var(--border); border-radius: 16px; padding: 4px 16px; }
+    .amt-big span { font-size: 28px; font-weight: 800; color: var(--text-3); }
+    .amt-big input { flex: 1; background: none; border: none; outline: none; font-size: 30px; font-weight: 800; padding: 10px 8px; font-family: 'Inter', sans-serif; min-width: 0; }
+    .quick { display: flex; gap: 8px; margin-top: 10px; }
+    .quick button { flex: 1; padding: 10px 0; border-radius: 11px; background: var(--input); border: 1px solid var(--border); font-weight: 800; font-size: 13.5px; color: var(--text-2); }
+    .promo-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 13px 14px; border-radius: 14px; border: 1px dashed rgba(0,230,118,.45); background: var(--green-dim); }
+    .promo-row .ic { color: var(--green); }
+    .promo-row b { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: var(--green); }
+    .promo-row span { font-size: 12.5px; color: var(--text-2); display: block; }
+    .promo-row .tg { margin-left: auto; width: 46px; height: 28px; border-radius: 14px; background: var(--green); position: relative; flex-shrink: 0; transition: background .2s; }
+    .promo-row .tg::after { content: ""; position: absolute; top: 3px; left: 21px; width: 22px; height: 22px; border-radius: 50%; background: #04130A; transition: left .25s var(--ease); }
+    .promo-row .tg.off { background: var(--border-hi); }
+    .promo-row .tg.off::after { left: 3px; background: var(--text-2); }
+    .summary { margin: 16px 0; padding: 14px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); }
+    .summary div { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); padding: 4px 0; }
+    .summary div b { color: #FFF; font-family: 'JetBrains Mono', monospace; }
+    .summary div.tot { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 10px; }
+    .summary div.tot b { color: var(--green); font-size: 17px; }
+    .sheet .btn-main { width: 100%; }
+
+    /* ================= TOAST ================= */
     .toast {
-      position: fixed;
-      bottom: 44px;
-      left: 74px;
-      background: var(--bg-panel);
-      border: 1px solid var(--green);
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-      z-index: 70;
+      position: fixed; left: 50%; top: calc(14px + var(--safe-t)); z-index: 120; transform: translate(-50%, -140%);
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 16px; padding: 12px 16px 12px 12px;
+      display: flex; align-items: center; gap: 11px; min-width: 260px; max-width: calc(100vw - 28px);
+      box-shadow: 0 18px 40px rgba(0,0,0,.6); transition: transform .45s var(--ease);
+    }
+    .toast.on { transform: translate(-50%, 0); }
+    .toast .tic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; }
+    .toast .tic svg.i { width: 19px; height: 19px; stroke-width: 2.4; }
+    .toast.ok .tic { background: var(--green-dim); color: var(--green); }
+    .toast.bad .tic { background: var(--red-dim); color: var(--red); }
+    .toast.info .tic { background: rgba(56,189,248,.12); color: var(--cyan); }
+    .toast.warn .tic { background: rgba(255,176,32,.12); color: var(--orange); }
+    .toast b { font-size: 14.5px; display: block; }
+    .toast span { font-size: 12.5px; color: var(--text-2); }
+
+    /* ================= ASSET ICON ================= */
+    .aico { display: block; flex-shrink: 0; border-radius: 50%; }
+
+    /* ================= DESKTOP ================= */
+    @media (min-width: 1024px) {
+      .shell { grid-template-columns: 430px 1fr; }
+      .pane-main { border-right: 1px solid var(--border); }
+      .detail { position: relative; inset: auto; transform: none; z-index: 1; height: 100%; }
+      .detail .back { display: none !important; }
+      .chart-wrap { height: 52vh; max-height: 620px; }
+      .tpanel { padding: 16px 22px 18px; }
+      .tp-inner { max-width: 720px; margin: 0 auto; }
+      .sheet { left: 50%; right: auto; width: 460px; bottom: 50%; border-radius: 24px; border-bottom: 1px solid var(--border); transform: translate(-50%, 60%) scale(.96); opacity: 0; pointer-events: none; transition: all .35s var(--ease); }
+      .sheet.on { transform: translate(-50%, 50%) scale(1); opacity: 1; pointer-events: auto; }
+      .grab { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="top-left">
-      <a href="/" class="brand">
-        <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/>
-          <path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFFFFF"/>
-          <path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/>
-          <rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/>
-        </svg>
-        <div class="brand-title">MAX <span>BROKER</span></div>
-      </a>
-      <span class="live-pill">LIVE</span>
+<!-- ================= ICON SPRITE (custom line icons) ================= -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6h-5.6v6H5A1.5 1.5 0 0 1 3.5 19z"/></symbol>
+    <symbol id="ic-candles" viewBox="0 0 24 24"><path d="M7 3v3M7 15v6M17 3v5M17 17v4"/><rect x="4.5" y="6" width="5" height="9" rx="1.2"/><rect x="14.5" y="8" width="5" height="9" rx="1.2"/></symbol>
+    <symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M3 6.5A2.5 2.5 0 0 0 5.5 9H20a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-3.5a2.5 2.5 0 0 1 0-5"/></symbol>
+    <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+    <symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17l-5.38 2.85 1.03-6L3.3 9.6l6-.9z"/></symbol>
+    <symbol id="ic-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+    <symbol id="ic-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="ic-down-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="ic-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="ic-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+    <symbol id="ic-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></symbol>
+    <symbol id="ic-trend" viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="ic-line" viewBox="0 0 24 24"><path d="m3 15 4-6 4 8 4-11 3 7h3"/></symbol>
+    <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="ic-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.8 18.2A1.8 1.8 0 0 0 6.3 21h11.4a1.8 1.8 0 0 0 1.5-2.8L14 9.5V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+    <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+    <symbol id="ic-gift" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13M12 8c-1-2.8-2.6-4.5-4.4-4.5A2 2 0 0 0 7.6 8M12 8c1-2.8 2.6-4.5 4.4-4.5a2 2 0 0 1 0 4.5"/></symbol>
+    <symbol id="ic-logout" viewBox="0 0 24 24"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
+    <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
+    <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></symbol>
+  </defs>
+</svg>
+
+<div class="shell">
+  <!-- ================= MAIN PANE ================= -->
+  <section class="pane-main">
+    <div class="scroll" id="mainScroll">
+
+      <!-- HOME -->
+      <div class="view on" id="v-home">
+        <div class="topbar">
+          <button class="logo-btn" onclick="go('home')" aria-label="MAX BROKER">
+            <svg width="36" height="36" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
+            <span class="wm">MAX <span>BROKER</span></span>
+          </button>
+          <div class="top-actions">
+            <button class="avatar" id="topAvatar" onclick="go('profile')"></button>
+          </div>
+        </div>
+
+        <div class="acc-switch" id="accSwitch">
+          <div class="acc-thumb" id="accThumb"></div>
+          <button class="real on" id="accReal" onclick="setAccount('real')"><span class="dot"></span><span data-t="real"></span></button>
+          <button class="demo" id="accDemo" onclick="setAccount('demo')"><span class="dot"></span><span id="accDemoLbl"></span></button>
+        </div>
+
+        <div class="balance-row">
+          <div>
+            <div class="balance" id="balance">$0<span class="cents">.00</span></div>
+            <div class="bal-sub" id="balSub"></div>
+          </div>
+          <button class="btn-main" id="mainCta" onclick="mainCta()"></button>
+        </div>
+
+        <div class="demo-card" id="demoCard">
+          <div class="ic"><svg class="i"><use href="#ic-flask"/></svg></div>
+          <div><b data-t="demoCardTitle"></b><span data-t="demoCardText"></span></div>
+          <button class="go" onclick="createDemo()" data-t="generateDemo"></button>
+        </div>
+
+        <div class="sec-title"><svg class="i"><use href="#ic-bolt"/></svg><span data-t="topMovers"></span></div>
+        <div class="movers" id="movers"></div>
+
+        <div class="tabs">
+          <button class="tab" id="tabFav" onclick="setTab('fav')"><svg class="i"><use href="#ic-star"/></svg><span data-t="favorites"></span></button>
+          <button class="tab on" id="tabMkt" onclick="setTab('mkt')"><span data-t="markets"></span><span class="count" id="mktCount">22</span></button>
+        </div>
+
+        <div class="search-wrap hidden" id="searchWrap">
+          <div class="search-box">
+            <svg class="i"><use href="#ic-search"/></svg>
+            <input id="searchInput" type="search" autocomplete="off" oninput="renderList()" />
+          </div>
+        </div>
+
+        <div class="chips" id="chips"></div>
+
+        <div class="info-card" id="otcInfo">
+          <svg class="i ic"><use href="#ic-info"/></svg>
+          <div><b data-t="otcTitle"></b><span data-t="otcText"></span></div>
+        </div>
+
+        <div class="list" id="assetList"></div>
+      </div>
+
+      <!-- TRADES -->
+      <div class="view" id="v-trades">
+        <div class="page-title" data-t="navTrades"></div>
+        <div class="stats-row">
+          <div class="stat"><b id="stWin">0%</b><span data-t="winRate"></span></div>
+          <div class="stat"><b id="stCount">0</b><span data-t="tradesCount"></span></div>
+          <div class="stat"><b id="stPnl">$0.00</b><span data-t="pnl"></span></div>
+        </div>
+        <div class="seg2">
+          <button class="on" id="segOpen" onclick="setTradesTab('open')"><span class="ldot"></span><span data-t="openTab"></span></button>
+          <button id="segClosed" onclick="setTradesTab('closed')" data-t="closedTab"></button>
+        </div>
+        <div id="tradesList"></div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="view" id="v-profile">
+        <div class="page-title" data-t="navProfile"></div>
+        <div class="prof-head">
+          <div class="avatar" id="profAvatar"></div>
+          <div><b id="profName"></b><span id="profEmail"></span></div>
+        </div>
+
+        <div class="card-group">
+          <div class="gt" data-t="accounts"></div>
+          <div class="li">
+            <div class="lic" style="color:var(--green);background:var(--green-dim)"><svg class="i"><use href="#ic-wallet"/></svg></div>
+            <div class="lt"><b data-t="realAccount"></b><span data-t="realAccountSub"></span></div>
+            <div class="lv" id="profReal">$0.00</div>
+          </div>
+          <div class="li">
+            <div class="lic" style="color:var(--orange);background:rgba(255,176,32,.12)"><svg class="i"><use href="#ic-flask"/></svg></div>
+            <div class="lt"><b data-t="demoAccount"></b><span id="profDemoSub"></span></div>
+            <button class="pill-btn" id="profDemoBtn" onclick="createDemo()"></button>
+          </div>
+        </div>
+
+        <div class="card-group">
+          <div class="gt" data-t="promotions"></div>
+          <div class="li">
+            <div class="lic" style="color:var(--green);background:var(--green-dim)"><svg class="i"><use href="#ic-gift"/></svg></div>
+            <div class="lt"><b class="mono">MAX100</b><span id="promoStatus"></span></div>
+          </div>
+        </div>
+
+        <div class="card-group">
+          <div class="gt" data-t="language"></div>
+          <div class="langs" id="langs"></div>
+        </div>
+
+        <div class="card-group">
+          <div class="li">
+            <div class="lic"><svg class="i"><use href="#ic-shield"/></svg></div>
+            <div class="lt"><b data-t="security"></b><span data-t="securitySub"></span></div>
+          </div>
+          <button class="li danger" onclick="logout()">
+            <div class="lic"><svg class="i"><use href="#ic-logout"/></svg></div>
+            <div class="lt"><b data-t="logout"></b></div>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="top-right">
-      <div class="lang-wrap">
-        <button class="lang-btn" onclick="toggleLang()">
-          <span id="curFlag"></span>
-          <span id="curCode">EN</span>
-          <span style="font-size:9px;">▼</span>
-        </button>
-        <div class="lang-menu" id="langMenu">
-          <button class="lang-item" onclick="setLang('en')">English (EN)</button>
-          <button class="lang-item" onclick="setLang('pt')">Português (PT)</button>
-          <button class="lang-item" onclick="setLang('es')">Español (ES)</button>
-          <button class="lang-item" onclick="setLang('fr')">Français (FR)</button>
+    <!-- BOTTOM NAV -->
+    <div class="navbar">
+      <nav class="nav">
+        <button class="on" id="nav-home" onclick="go('home')" aria-label="Home"><svg class="i"><use href="#ic-home"/></svg></button>
+        <button id="nav-trades" onclick="go('trades')" aria-label="Trades"><svg class="i"><use href="#ic-candles"/></svg><span class="badge hidden" id="openBadge">0</span></button>
+        <button id="nav-wallet" onclick="openDeposit()" aria-label="Deposit"><svg class="i"><use href="#ic-wallet"/></svg></button>
+        <button id="nav-profile" onclick="go('profile')" aria-label="Profile"><svg class="i"><use href="#ic-user"/></svg></button>
+      </nav>
+      <button class="fab" onclick="toggleSearch()" aria-label="Search"><svg class="i"><use href="#ic-search"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ================= ASSET DETAIL ================= -->
+  <section class="detail" id="detail">
+    <div class="d-scroll">
+      <div class="d-head">
+        <button class="back" onclick="closeDetail()" aria-label="Back"><svg class="i"><use href="#ic-back"/></svg></button>
+        <span id="dIcon"></span>
+        <div class="t"><b id="dSym"></b><span id="dName"></span></div>
+        <div class="acts">
+          <button onclick="go('trades'); closeDetail()" aria-label="History"><svg class="i"><use href="#ic-clock"/></svg></button>
+          <button id="dFav" onclick="toggleFav()" aria-label="Favorite"><svg class="i"><use href="#ic-star"/></svg></button>
         </div>
       </div>
 
-      <div class="wallet-box" onclick="toggleAccount()" title="Click to switch Demo / Real">
+      <div class="d-price">
         <div>
-          <div class="w-type demo" id="accTypeLabel">DEMO</div>
-          <div class="w-bal" id="balText">$10,000.00</div>
+          <div class="p mono" id="dPrice">—</div>
+          <div class="c" id="dChange"></div>
         </div>
-        <span style="color:var(--text-secondary); font-size:12px;">⇄</span>
+        <div class="r"><b id="dPayout">—</b><span data-t="payout"></span></div>
       </div>
 
-      <button class="btn-deposit" onclick="openDeposit()" data-i18n="btnDeposit">Deposit</button>
+      <div class="chart-wrap" id="chartWrap"><canvas id="chart"></canvas></div>
+
+      <div class="chart-ctrl" id="tfs">
+        <button class="tf on" data-tf="5">5S</button>
+        <button class="tf" data-tf="15">15S</button>
+        <button class="tf" data-tf="30">30S</button>
+        <button class="tf" data-tf="60">1M</button>
+        <span class="sep"></span>
+        <button class="ctype" id="ctLine" onclick="setChartType('line')" aria-label="Line"><svg class="i"><use href="#ic-line"/></svg></button>
+        <button class="ctype on" id="ctCandle" onclick="setChartType('candle')" aria-label="Candles"><svg class="i"><use href="#ic-candles"/></svg></button>
+      </div>
+
+      <div class="d-tabs">
+        <button class="on" id="dtOpen" onclick="setDTab('open')"></button>
+        <button id="dtAbout" onclick="setDTab('about')" data-t="about"></button>
+      </div>
+      <div id="dOpenList"></div>
+      <div class="about hidden" id="dAbout"></div>
     </div>
-  </header>
 
-  <div class="asset-bar" id="assetTabs"></div>
-
-  <div class="workspace">
-    <aside class="sidebar">
-      <button class="s-btn active" title="Traderoom">📈</button>
-      <button class="s-btn" onclick="reloadDemo()" title="Refill Demo $10,000">🔄</button>
-      <a href="/admin.html" class="s-btn" title="Admin Backoffice">🛡️</a>
-      <button class="s-btn" onclick="logout()" title="Logout">🚪</button>
-    </aside>
-
-    <main class="chart-area" id="chartWrap">
-      <div class="chart-hud">
-        <strong id="hudSym">ADAUSDT.OTC</strong>
-        <span style="color:var(--text-secondary);">•</span>
-        <span id="hudPrice" style="font-family:'JetBrains Mono'; color:var(--green); font-weight:700;">--</span>
-        <span style="color:var(--text-secondary);">• 5s Candles</span>
-      </div>
-      <canvas id="canvas"></canvas>
-    </main>
-
-    <aside class="order-panel">
-      <div class="ctrl-box">
-        <span class="ctrl-lbl" data-i18n="lblTime">Expiration Time</span>
-        <div class="stepper">
-          <button class="step-btn" onclick="adjTime(-5)">−</button>
-          <span class="step-val" id="timeVal">00:15</span>
-          <button class="step-btn" onclick="adjTime(5)">+</button>
+    <div class="tpanel">
+      <div class="tp-inner">
+        <div class="exp-pop" id="expPop"></div>
+        <div class="tp-row">
+          <div class="tp-box">
+            <button class="step" onclick="adjAmt(-1)" aria-label="Less"><svg class="i"><use href="#ic-minus"/></svg></button>
+            <div style="flex:1; min-width:0; text-align:center">
+              <div class="lb" data-t="amount"></div>
+              <div style="display:flex; align-items:center; justify-content:center"><span class="vl">$</span><input id="amtInput" inputmode="decimal" value="10" style="width:5.2ch; text-align:left" oninput="onAmtInput()" /></div>
+            </div>
+            <button class="step" onclick="adjAmt(1)" aria-label="More"><svg class="i"><use href="#ic-plus"/></svg></button>
+          </div>
+          <button class="tp-box exp-btn" onclick="toggleExp()">
+            <div style="flex:1">
+              <div class="lb" data-t="expiry"></div>
+              <div class="vl"><span id="expVal">1:00</span><svg class="i"><use href="#ic-down-chev"/></svg></div>
+            </div>
+          </button>
         </div>
+        <div class="profit"><span id="profitLbl"></span><b id="profitVal">+$0.00</b></div>
+        <div class="tp-btns" id="tpBtns"></div>
+        <button class="tp-alt hidden" id="tpAlt" onclick="createDemo()"></button>
       </div>
-
-      <div class="ctrl-box">
-        <span class="ctrl-lbl" data-i18n="lblAmt">Investment Amount</span>
-        <div class="stepper">
-          <button class="step-btn" onclick="adjAmt(-10)">−</button>
-          <span class="step-val" id="amtVal">$50</span>
-          <button class="step-btn" onclick="adjAmt(10)">+</button>
-        </div>
-      </div>
-
-      <div class="payout-card">
-        <span><span data-i18n="lblEst">Estimated Return</span> (<b id="payPct">91%</b>)</span>
-        <strong id="payRet">+$95.50</strong>
-      </div>
-
-      <button class="btn-trade btn-higher" onclick="placeOrder('CALL')">
-        <span data-i18n="btnHigher">HIGHER</span> ▲
-      </button>
-
-      <button class="btn-trade btn-lower" onclick="placeOrder('PUT')">
-        <span data-i18n="btnLower">LOWER</span> ▼
-      </button>
-
-      <div class="trades-box">
-        <div class="trades-hdr" data-i18n="lblRecent">Recent Trades</div>
-        <div id="tradesFeed"></div>
-      </div>
-    </aside>
-  </div>
-
-  <footer class="statusbar">
-    <div><span style="color:var(--green);">● Connected (12ms)</span> &nbsp;|&nbsp; <span id="clockTxt">Local Time: --:--:--</span></div>
-    <div>Risk Warning: Trading involves risk.</div>
-  </footer>
-
-  <div class="modal-bg" id="depositModal">
-    <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3>Deposit Funds (MAX100 Active)</h3>
-        <button style="background:none; border:none; color:#FFF; cursor:pointer; font-size:16px;" onclick="closeDeposit()">✕</button>
-      </div>
-      <p style="font-size:12.5px; color:var(--text-secondary);">First deposit is automatically doubled with code <strong>MAX100</strong>.</p>
-      <input type="number" id="depAmount" value="100" min="10" />
-      <button class="btn-deposit" style="width:100%;" onclick="confirmDeposit()">Confirm Deposit (+100% Bonus)</button>
     </div>
-  </div>
+  </section>
+</div>
 
-  <div class="toast" id="toast"></div>
+<!-- ================= DEPOSIT SHEET ================= -->
+<div class="sheet-bg" id="sheetBg" onclick="closeDeposit()"></div>
+<div class="sheet" id="depSheet">
+  <div class="grab"></div>
+  <h3><span data-t="depositTitle"></span><button onclick="closeDeposit()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
+  <div class="lbl" data-t="method"></div>
+  <div class="methods" id="methods"></div>
+  <div class="lbl" data-t="amount"></div>
+  <div class="amt-big"><span>$</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
+  <div class="quick" id="quick"></div>
+  <div class="promo-row" id="promoRow">
+    <svg class="i ic"><use href="#ic-gift"/></svg>
+    <div><b>MAX100</b><span data-t="firstBonus"></span></div>
+    <button class="tg" id="promoTg" onclick="togglePromo()" aria-label="MAX100"></button>
+  </div>
+  <div class="summary" id="depSummary"></div>
+  <button class="btn-main" onclick="confirmDeposit()"><span data-t="confirmDeposit"></span><svg class="i"><use href="#ic-arrow-up"/></svg></button>
+</div>
+
+<div class="toast" id="toast"><div class="tic" id="toastIc"></div><div><b id="toastT"></b><span id="toastS"></span></div></div>
 
 <script>
-  const rawUser = localStorage.getItem('maxbroker_user');
-  if (!rawUser) {
-    window.location.href = '/';
+/* =====================================================================
+   SESSION
+   ===================================================================== */
+const raw = localStorage.getItem('maxbroker_user');
+if (!raw) location.replace('/');
+let user = raw ? JSON.parse(raw) : { wallets: { real: 0, demo: null } };
+if (!user.wallets) user.wallets = { real: 0, demo: null };
+let accountType = 'real';            // always start on the primary (real) account
+let favorites = user.favorites || JSON.parse(localStorage.getItem('mb_favs') || '["BTC/USDC","ETH/USDC","EUR/USD"]');
+
+/* =====================================================================
+   I18N
+   ===================================================================== */
+const FLAG_UI = {
+  en: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFF" stroke-width="6"/><path d="M30 0V40M0 20H60" stroke="#FFF" stroke-width="10"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="6"/></svg>',
+  pt: '<svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>',
+  es: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="10" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/><rect y="30" width="60" height="10" fill="#AA151B"/></svg>',
+  fr: '<svg class="flag" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#FFF"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>'
+};
+const LANG_NAMES = { en: 'English', pt: 'Português', es: 'Español', fr: 'Français' };
+
+const T = {
+  en: {
+    real: 'REAL', demo: 'DEMO', generateDemo: 'Generate demo account', generateShort: 'Generate',
+    demoCardTitle: 'Practise without risk', demoCardText: 'Get a $10,000 demo account.',
+    deposit: 'Deposit', refill: 'Refill', today: 'today', topMovers: 'Top movers today',
+    favorites: 'Favourites', markets: 'Markets', all: 'All', crypto: 'Crypto', forex: 'Forex', commodities: 'Commodities', indices: 'Indices',
+    otcTitle: 'OTC markets 24/7', otcText: 'Trade any time, including weekends. OTC quotes are provided by MAX BROKER.',
+    payout: 'Payout', noFav: 'No favourites yet. Tap the star on any market to add it here.', noResults: 'No markets found.',
+    searchPh: 'Search Bitcoin, EUR/USD, Gold…',
+    up: 'Higher', down: 'Lower', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
+    depositToTrade: 'Deposit to trade', orDemo: 'or practise with a demo account', switchDemo: 'or switch to your demo account',
+    openPos: 'Open trades', about: 'About', noOpenHere: 'No open trades on this market.',
+    aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Quote type', aQuoteV: 'OTC',
+    aText: 'Predict whether the price will be higher or lower when the trade expires. If you are right, you receive your stake plus the payout shown.',
+    navTrades: 'Trades', navProfile: 'Profile', openTab: 'Open', closedTab: 'Closed',
+    winRate: 'Win rate', tradesCount: 'Trades', pnl: 'Profit / loss',
+    noOpen: 'No open trades. Pick a market and tap Higher or Lower.', noClosed: 'No closed trades yet.',
+    won: 'Won', lost: 'Lost', draw: 'Refund', entry: 'Entry', closePx: 'Close',
+    accounts: 'Accounts', realAccount: 'Real account', realAccountSub: 'Primary account', demoAccount: 'Demo account',
+    demoNone: 'Not created yet', demoReady: 'Virtual funds for practice',
+    promotions: 'Promotions', promoActive: '100% bonus on your first deposit', promoUsed: 'Bonus already used',
+    language: 'Language', security: 'Secure connection', securitySub: 'SSL encrypted session', logout: 'Sign out',
+    depositTitle: 'Deposit', method: 'Payment method', firstBonus: '100% bonus on first deposit',
+    youPay: 'You pay', bonus: 'Bonus', youGet: 'Credited to real account', confirmDeposit: 'Confirm deposit',
+    card: 'Card', bank: 'Bank transfer',
+    tOpened: 'Trade opened', tWin: 'You won', tLoss: 'Trade lost', tDraw: 'Refunded',
+    tInsufficient: 'Insufficient balance', tInsufficientS: 'Deposit or lower the amount.',
+    tNoDemo: 'No demo account yet', tDemoCreated: 'Demo account ready', tDemoCreatedS: '$10,000 virtual balance',
+    tDemoRefilled: 'Demo balance refilled', tDepositDone: 'Deposit received', tMarketClosed: 'Market unavailable',
+    tFavAdd: 'Added to favourites', tFavRemove: 'Removed from favourites', tMin: 'Minimum trade is $1', tConn: 'Reconnecting…'
+  },
+  pt: {
+    real: 'REAL', demo: 'DEMO', generateDemo: 'Gerar conta demo', generateShort: 'Gerar',
+    demoCardTitle: 'Pratique sem risco', demoCardText: 'Receba uma conta demo de $10.000.',
+    deposit: 'Depositar', refill: 'Recarregar', today: 'hoje', topMovers: 'Maiores movimentos hoje',
+    favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices',
+    otcTitle: 'Mercados OTC 24/7', otcText: 'Negoceie a qualquer hora, incluindo fins de semana. As cotações OTC são fornecidas pela MAX BROKER.',
+    payout: 'Payout', noFav: 'Ainda sem favoritos. Toque na estrela de qualquer mercado para o adicionar aqui.', noResults: 'Nenhum mercado encontrado.',
+    searchPh: 'Pesquisar Bitcoin, EUR/USD, Ouro…',
+    up: 'Subir', down: 'Descer', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
+    depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
+    openPos: 'Operações abertas', about: 'Sobre', noOpenHere: 'Sem operações abertas neste mercado.',
+    aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Tipo de cotação', aQuoteV: 'OTC',
+    aText: 'Preveja se o preço vai estar acima ou abaixo quando a operação expirar. Se acertar, recebe o valor investido mais o payout indicado.',
+    navTrades: 'Operações', navProfile: 'Perfil', openTab: 'Abertas', closedTab: 'Fechadas',
+    winRate: 'Taxa de acerto', tradesCount: 'Operações', pnl: 'Lucro / prejuízo',
+    noOpen: 'Sem operações abertas. Escolha um mercado e toque em Subir ou Descer.', noClosed: 'Ainda sem operações fechadas.',
+    won: 'Ganhou', lost: 'Perdeu', draw: 'Reembolso', entry: 'Entrada', closePx: 'Fecho',
+    accounts: 'Contas', realAccount: 'Conta real', realAccountSub: 'Conta principal', demoAccount: 'Conta demo',
+    demoNone: 'Ainda não criada', demoReady: 'Saldo virtual para praticar',
+    promotions: 'Promoções', promoActive: '100% de bónus no primeiro depósito', promoUsed: 'Bónus já utilizado',
+    language: 'Idioma', security: 'Ligação segura', securitySub: 'Sessão com encriptação SSL', logout: 'Terminar sessão',
+    depositTitle: 'Depositar', method: 'Método de pagamento', firstBonus: '100% de bónus no 1.º depósito',
+    youPay: 'Paga', bonus: 'Bónus', youGet: 'Creditado na conta real', confirmDeposit: 'Confirmar depósito',
+    card: 'Cartão', bank: 'Transferência',
+    tOpened: 'Operação aberta', tWin: 'Ganhou', tLoss: 'Operação perdida', tDraw: 'Reembolsado',
+    tInsufficient: 'Saldo insuficiente', tInsufficientS: 'Deposite ou reduza o valor.',
+    tNoDemo: 'Ainda não tem conta demo', tDemoCreated: 'Conta demo criada', tDemoCreatedS: 'Saldo virtual de $10.000',
+    tDemoRefilled: 'Saldo demo recarregado', tDepositDone: 'Depósito recebido', tMarketClosed: 'Mercado indisponível',
+    tFavAdd: 'Adicionado aos favoritos', tFavRemove: 'Removido dos favoritos', tMin: 'A operação mínima é $1', tConn: 'A ligar novamente…'
+  },
+  es: {
+    real: 'REAL', demo: 'DEMO', generateDemo: 'Generar cuenta demo', generateShort: 'Generar',
+    demoCardTitle: 'Practica sin riesgo', demoCardText: 'Obtén una cuenta demo de $10.000.',
+    deposit: 'Depositar', refill: 'Recargar', today: 'hoy', topMovers: 'Mayores movimientos hoy',
+    favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Materias primas', indices: 'Índices',
+    otcTitle: 'Mercados OTC 24/7', otcText: 'Opera a cualquier hora, incluidos los fines de semana. Las cotizaciones OTC las proporciona MAX BROKER.',
+    payout: 'Pago', noFav: 'Aún no tienes favoritos. Toca la estrella de cualquier mercado para añadirlo.', noResults: 'No se encontraron mercados.',
+    searchPh: 'Buscar Bitcoin, EUR/USD, Oro…',
+    up: 'Sube', down: 'Baja', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
+    depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
+    openPos: 'Operaciones abiertas', about: 'Acerca de', noOpenHere: 'No hay operaciones abiertas en este mercado.',
+    aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Tipo de cotización', aQuoteV: 'OTC',
+    aText: 'Predice si el precio estará más alto o más bajo al expirar la operación. Si aciertas, recibes tu importe más el pago indicado.',
+    navTrades: 'Operaciones', navProfile: 'Perfil', openTab: 'Abiertas', closedTab: 'Cerradas',
+    winRate: 'Tasa de acierto', tradesCount: 'Operaciones', pnl: 'Ganancia / pérdida',
+    noOpen: 'No hay operaciones abiertas. Elige un mercado y toca Sube o Baja.', noClosed: 'Aún no hay operaciones cerradas.',
+    won: 'Ganada', lost: 'Perdida', draw: 'Reembolso', entry: 'Entrada', closePx: 'Cierre',
+    accounts: 'Cuentas', realAccount: 'Cuenta real', realAccountSub: 'Cuenta principal', demoAccount: 'Cuenta demo',
+    demoNone: 'Aún no creada', demoReady: 'Saldo virtual para practicar',
+    promotions: 'Promociones', promoActive: '100% de bono en tu primer depósito', promoUsed: 'Bono ya utilizado',
+    language: 'Idioma', security: 'Conexión segura', securitySub: 'Sesión cifrada con SSL', logout: 'Cerrar sesión',
+    depositTitle: 'Depositar', method: 'Método de pago', firstBonus: '100% de bono en el 1.er depósito',
+    youPay: 'Pagas', bonus: 'Bono', youGet: 'Abonado en la cuenta real', confirmDeposit: 'Confirmar depósito',
+    card: 'Tarjeta', bank: 'Transferencia',
+    tOpened: 'Operación abierta', tWin: 'Has ganado', tLoss: 'Operación perdida', tDraw: 'Reembolsado',
+    tInsufficient: 'Saldo insuficiente', tInsufficientS: 'Deposita o reduce el importe.',
+    tNoDemo: 'Aún no tienes cuenta demo', tDemoCreated: 'Cuenta demo creada', tDemoCreatedS: 'Saldo virtual de $10.000',
+    tDemoRefilled: 'Saldo demo recargado', tDepositDone: 'Depósito recibido', tMarketClosed: 'Mercado no disponible',
+    tFavAdd: 'Añadido a favoritos', tFavRemove: 'Eliminado de favoritos', tMin: 'La operación mínima es $1', tConn: 'Reconectando…'
+  },
+  fr: {
+    real: 'RÉEL', demo: 'DÉMO', generateDemo: 'Générer un compte démo', generateShort: 'Générer',
+    demoCardTitle: 'Entraînez-vous sans risque', demoCardText: 'Obtenez un compte démo de 10 000 $.',
+    deposit: 'Déposer', refill: 'Recharger', today: "aujourd'hui", topMovers: 'Plus fortes variations du jour',
+    favorites: 'Favoris', markets: 'Marchés', all: 'Tous', crypto: 'Crypto', forex: 'Forex', commodities: 'Matières premières', indices: 'Indices',
+    otcTitle: 'Marchés OTC 24/7', otcText: 'Tradez à toute heure, y compris le week-end. Les cotations OTC sont fournies par MAX BROKER.',
+    payout: 'Gain', noFav: "Pas encore de favoris. Touchez l'étoile d'un marché pour l'ajouter ici.", noResults: 'Aucun marché trouvé.',
+    searchPh: 'Rechercher Bitcoin, EUR/USD, Or…',
+    up: 'Hausse', down: 'Baisse', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
+    depositToTrade: 'Déposer pour trader', orDemo: 'ou entraînez-vous avec un compte démo', switchDemo: 'ou passez au compte démo',
+    openPos: 'Trades ouverts', about: 'À propos', noOpenHere: 'Aucun trade ouvert sur ce marché.',
+    aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Type de cotation', aQuoteV: 'OTC',
+    aText: "Prédisez si le prix sera plus haut ou plus bas à l'expiration. Si vous avez raison, vous recevez votre mise plus le gain indiqué.",
+    navTrades: 'Trades', navProfile: 'Profil', openTab: 'Ouverts', closedTab: 'Clôturés',
+    winRate: 'Taux de réussite', tradesCount: 'Trades', pnl: 'Gains / pertes',
+    noOpen: 'Aucun trade ouvert. Choisissez un marché et touchez Hausse ou Baisse.', noClosed: 'Aucun trade clôturé pour le moment.',
+    won: 'Gagné', lost: 'Perdu', draw: 'Remboursé', entry: 'Entrée', closePx: 'Clôture',
+    accounts: 'Comptes', realAccount: 'Compte réel', realAccountSub: 'Compte principal', demoAccount: 'Compte démo',
+    demoNone: 'Pas encore créé', demoReady: "Fonds virtuels pour s'entraîner",
+    promotions: 'Promotions', promoActive: '100 % de bonus sur votre premier dépôt', promoUsed: 'Bonus déjà utilisé',
+    language: 'Langue', security: 'Connexion sécurisée', securitySub: 'Session chiffrée SSL', logout: 'Se déconnecter',
+    depositTitle: 'Déposer', method: 'Moyen de paiement', firstBonus: '100 % de bonus sur le 1er dépôt',
+    youPay: 'Vous payez', bonus: 'Bonus', youGet: 'Crédité sur le compte réel', confirmDeposit: 'Confirmer le dépôt',
+    card: 'Carte', bank: 'Virement',
+    tOpened: 'Trade ouvert', tWin: 'Gagné', tLoss: 'Trade perdu', tDraw: 'Remboursé',
+    tInsufficient: 'Solde insuffisant', tInsufficientS: 'Déposez ou réduisez le montant.',
+    tNoDemo: 'Pas encore de compte démo', tDemoCreated: 'Compte démo créé', tDemoCreatedS: 'Solde virtuel de 10 000 $',
+    tDemoRefilled: 'Solde démo rechargé', tDepositDone: 'Dépôt reçu', tMarketClosed: 'Marché indisponible',
+    tFavAdd: 'Ajouté aux favoris', tFavRemove: 'Retiré des favoris', tMin: 'Le trade minimum est de 1 $', tConn: 'Reconnexion…'
   }
-  let user = JSON.parse(rawUser);
+};
+let lang = localStorage.getItem('maxbroker_lang') || 'en';
+if (!T[lang]) lang = 'en';
+const t = k => (T[lang] && T[lang][k]) || T.en[k] || k;
 
-  const FLAGS = {
-    en: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFF" stroke-width="6"/><path d="M30 0V40M0 20H60" stroke="#FFF" stroke-width="10"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="6"/></svg>',
-    pt: '<svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>',
-    es: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="10" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/><rect y="30" width="60" height="10" fill="#AA151B"/></svg>',
-    fr: '<svg class="flag" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#FFF"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>'
-  };
+/* =====================================================================
+   CUSTOM ASSET ICONS (hand-built SVG — no system emoji)
+   ===================================================================== */
+const FX_FLAGS = {
+  USD: '<rect width="40" height="40" fill="#F3F4F6"/><g fill="#C8102E"><rect y="0" width="40" height="4.4"/><rect y="8.8" width="40" height="4.4"/><rect y="17.6" width="40" height="4.4"/><rect y="26.4" width="40" height="4.4"/><rect y="35.2" width="40" height="4.8"/></g><rect width="20" height="22" fill="#1D3A8A"/><g fill="#FFF"><circle cx="5" cy="5" r="1.2"/><circle cx="11" cy="5" r="1.2"/><circle cx="17" cy="5" r="1.2"/><circle cx="8" cy="10" r="1.2"/><circle cx="14" cy="10" r="1.2"/><circle cx="5" cy="15" r="1.2"/><circle cx="11" cy="15" r="1.2"/><circle cx="17" cy="15" r="1.2"/></g>',
+  EUR: '<rect width="40" height="40" fill="#1E3FAF"/><g fill="#FFD23F">' + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(20 + Math.cos(a) * 10).toFixed(2)}" cy="${(20 + Math.sin(a) * 10).toFixed(2)}" r="1.7"/>`; }).join('') + '</g>',
+  GBP: '<rect width="40" height="40" fill="#1A2F7A"/><path d="M0 0L40 40M40 0L0 40" stroke="#FFF" stroke-width="7"/><path d="M0 0L40 40M40 0L0 40" stroke="#C8102E" stroke-width="2.5"/><path d="M20 0V40M0 20H40" stroke="#FFF" stroke-width="11"/><path d="M20 0V40M0 20H40" stroke="#C8102E" stroke-width="6"/>',
+  JPY: '<rect width="40" height="40" fill="#F5F5F5"/><circle cx="20" cy="20" r="9" fill="#C8102E"/>',
+  AUD: '<rect width="40" height="40" fill="#1A2F7A"/><path d="M0 0L18 18M18 0L0 18" stroke="#FFF" stroke-width="3"/><path d="M9 0V18M0 9H18" stroke="#FFF" stroke-width="5"/><path d="M9 0V18M0 9H18" stroke="#C8102E" stroke-width="2.5"/><g fill="#FFF"><circle cx="30" cy="12" r="1.8"/><circle cx="33" cy="22" r="1.8"/><circle cx="27" cy="28" r="1.8"/><circle cx="12" cy="30" r="2.6"/></g>',
+  CAD: '<rect width="40" height="40" fill="#FFF"/><rect width="10" height="40" fill="#D52B1E"/><rect x="30" width="10" height="40" fill="#D52B1E"/><path d="M20 10l2 4 3-1-1 6 3-1-1 3 2 1-6 4v4h-2v-4l-6-4 2-1-1-3 3 1-1-6 3 1z" fill="#D52B1E"/>',
+  CHF: '<rect width="40" height="40" fill="#D52B1E"/><path d="M17 9h6v8h8v6h-8v8h-6v-8H9v-6h8z" fill="#FFF"/>',
+  DE: '<rect width="40" height="13.4" fill="#111"/><rect y="13.3" width="40" height="13.4" fill="#DD0000"/><rect y="26.6" width="40" height="13.4" fill="#FFCE00"/>'
+};
 
-  const DICT = {
-    en: { btnDeposit: 'Deposit', lblTime: 'Expiration Time', lblAmt: 'Investment Amount', lblEst: 'Estimated Return', btnHigher: 'HIGHER', btnLower: 'LOWER', lblRecent: 'Recent Trades' },
-    pt: { btnDeposit: 'Depositar', lblTime: 'Tempo de Expiração', lblAmt: 'Valor do Investimento', lblEst: 'Retorno Estimado', btnHigher: 'ACIMA', btnLower: 'ABAIXO', lblRecent: 'Operações Recentes' },
-    es: { btnDeposit: 'Depositar', lblTime: 'Tiempo de Expiración', lblAmt: 'Monto de Inversión', lblEst: 'Retorno Estimado', btnHigher: 'SUBE', btnLower: 'BAJA', lblRecent: 'Operaciones Recientes' },
-    fr: { btnDeposit: 'Dépôt', lblTime: "Temps d'expiration", lblAmt: 'Montant Investi', lblEst: 'Gain Estimé', btnHigher: 'HAUSSE', btnLower: 'BAISSE', lblRecent: 'Trades Récents' }
-  };
+let iconSeq = 0;
+function flagCircle(code, cx, cy, r) {
+  const id = 'fc' + (iconSeq++);
+  return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
+    <g clip-path="url(#${id})"><g transform="translate(${cx - r} ${cy - r}) scale(${(r * 2) / 40})">${FX_FLAGS[code]}</g></g>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#06090F" stroke-width="1.6"/>`;
+}
 
-  let lang = localStorage.getItem('maxbroker_lang') || 'en';
-  function toggleLang() { document.getElementById('langMenu').classList.toggle('open'); }
-  function setLang(l) {
-    lang = l;
-    localStorage.setItem('maxbroker_lang', l);
-    document.getElementById('curFlag').innerHTML = FLAGS[l];
-    document.getElementById('curCode').textContent = l.toUpperCase();
-    document.getElementById('langMenu').classList.remove('open');
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const k = el.getAttribute('data-i18n');
-      if (DICT[l][k]) el.textContent = DICT[l][k];
-    });
+function coin(bg, inner, bg2) {
+  const id = 'cg' + (iconSeq++);
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="${bg2 || bg}"/></linearGradient></defs>
+    <circle cx="20" cy="20" r="20" fill="url(#${id})"/>${inner}`;
+}
+
+const ICONS = {
+  'BTC/USDC': () => coin('#F7931A', '<path d="M15.5 11.5h6.2c2.6 0 4.3 1.4 4.3 3.6 0 1.5-.8 2.5-2 3 1.7.4 2.8 1.6 2.8 3.4 0 2.6-2 4.2-4.9 4.2h-6.4zM18.6 14.2v3.6h2.6c1.2 0 1.9-.7 1.9-1.8s-.7-1.8-1.9-1.8zm0 6.1v3.9h3c1.3 0 2.1-.7 2.1-1.95s-.8-1.95-2.1-1.95z" fill="#FFF"/><path d="M19 9v3M22.5 9v3M19 25.5v3M22.5 25.5v3" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/>', '#E07B0C'),
+  'ETH/USDC': () => coin('#7B8FF0', '<path d="M20 7l-7.5 12.6L20 24l7.5-4.4z" fill="#FFF"/><path d="M20 7v17l7.5-4.4z" fill="#C9D2FF"/><path d="M20 25.6l-7.5-4.4L20 33l7.5-11.8z" fill="#FFF"/><path d="M20 25.6V33l7.5-11.8z" fill="#C9D2FF"/>', '#4F63D6'),
+  'SOL/USDC': () => { const g = 'sg' + (iconSeq++); return `<defs><linearGradient id="${g}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="#0B0F1A"/><g fill="url(#${g})"><path d="M13 12.5h15.5l-2.5 3H10.5z"/><path d="M10.5 18.5H26l2.5 3H13z"/><path d="M13 24.5h15.5l-2.5 3H10.5z"/></g>`; },
+  'XRP/USDC': () => coin('#2A313B', '<path d="M11.5 12.5l5.2 5c1.8 1.7 4.8 1.7 6.6 0l5.2-5M11.5 27.5l5.2-5c1.8-1.7 4.8-1.7 6.6 0l5.2 5" stroke="#FFF" stroke-width="2.6" fill="none" stroke-linecap="round"/>', '#14181E'),
+  'BNB/USDC': () => coin('#F3BA2F', '<g fill="#1A1203"><path d="M20 15.5l4.5 4.5-4.5 4.5-4.5-4.5z"/><path d="M20 8.5l7 7-2.2 2.2L20 12.9l-4.8 4.8-2.2-2.2z"/><path d="M20 31.5l-7-7 2.2-2.2 4.8 4.8 4.8-4.8 2.2 2.2z"/><path d="M9 20l2.2-2.2 2.2 2.2-2.2 2.2zM26.6 20l2.2-2.2L31 20l-2.2 2.2z"/></g>', '#E2A713'),
+  'ADA/USDC': () => coin('#1F4FE0', '<g fill="#FFF"><circle cx="20" cy="20" r="3.2"/>' + Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return `<circle cx="${(20 + Math.cos(a) * 7.5).toFixed(2)}" cy="${(20 + Math.sin(a) * 7.5).toFixed(2)}" r="2"/>`; }).join('') + Array.from({ length: 6 }, (_, i) => { const a = (i + .5) / 6 * Math.PI * 2; return `<circle cx="${(20 + Math.cos(a) * 12.5).toFixed(2)}" cy="${(20 + Math.sin(a) * 12.5).toFixed(2)}" r="1.2"/>`; }).join('') + '</g>', '#0B2E9E'),
+  'DOGE/USDC': () => coin('#D9B648', '<path d="M14.5 11.5h5.8c5 0 8.2 3.3 8.2 8.5s-3.2 8.5-8.2 8.5h-5.8zm3.5 3.2v10.6h2.2c3 0 4.7-2 4.7-5.3s-1.7-5.3-4.7-5.3z" fill="#FFF"/><path d="M12 20h9" stroke="#FFF" stroke-width="2.2" stroke-linecap="round"/>', '#B8952C'),
+  'LTC/USDC': () => coin('#5B7FC4', '<path d="M17.2 10.5h3.6l-2.4 10 4.2-1.6-.7 2.6-4.2 1.6-1.1 4.4h11l-.9 3.5H11.8l1.7-6.6-3 1.1.7-2.6 3-1.1z" fill="#FFF"/>', '#2F548F'),
+  'XAU/USD': () => { const g = 'gg' + (iconSeq++); return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset="1" stop-color="#C98E12"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="#2A2210"/><path d="M8.5 27l3.6-8h15.8l3.6 8z" fill="url(#${g})"/><path d="M12.1 19l3-6.5h9.8l3 6.5z" fill="url(#${g})" opacity=".85"/><path d="M15.1 12.5h9.8" stroke="#FFF4C4" stroke-width="1.2" stroke-linecap="round"/>`; },
+  'XAG/USD': () => { const g = 'ag' + (iconSeq++); return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FA"/><stop offset="1" stop-color="#8E99AE"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="#1B202B"/><path d="M8.5 27l3.6-8h15.8l3.6 8z" fill="url(#${g})"/><path d="M12.1 19l3-6.5h9.8l3 6.5z" fill="url(#${g})" opacity=".85"/><path d="M15.1 12.5h9.8" stroke="#FFF" stroke-width="1.2" stroke-linecap="round"/>`; },
+  'WTI/USD': () => { const g = 'og' + (iconSeq++); return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3F4B"/><stop offset="1" stop-color="#0A0C10"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="#2B1D0C"/><path d="M20 8.5c4.5 6 7.5 10 7.5 14a7.5 7.5 0 0 1-15 0c0-4 3-8 7.5-14z" fill="url(#${g})" stroke="#FFB020" stroke-width="1.4"/><path d="M16.5 23.5a3.5 3.5 0 0 0 3 3" stroke="#FFB020" stroke-width="1.6" stroke-linecap="round" fill="none"/>`; },
+  'US500': () => `<circle cx="20" cy="20" r="20" fill="#13203F"/><path d="M8 26l6-5 4 3 6-7 8 5" stroke="#38BDF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="15" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#FFF">500</text>${flagCircle('USD', 31, 31, 7)}`,
+  'US100': () => `<circle cx="20" cy="20" r="20" fill="#1A1440"/><path d="M8 27l5-3 5 1 5-7 4 2 5-6" stroke="#A78BFA" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="19" y="14.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#FFF">100</text>${flagCircle('USD', 31, 31, 7)}`,
+  'DE40': () => `<circle cx="20" cy="20" r="20" fill="#2A1414"/><path d="M8 25l6-2 5 2 5-6 8 1" stroke="#FFCE00" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="19" y="14.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#FFF">40</text>${flagCircle('DE', 31, 31, 7)}`
+};
+
+function assetIcon(sym, cls = 'aico') {
+  let inner;
+  if (ICONS[sym]) inner = ICONS[sym]();
+  else if (sym.includes('/')) {
+    const [b, q] = sym.split('/');
+    if (FX_FLAGS[b] && FX_FLAGS[q]) inner = flagCircle(b, 15, 15, 13.5) + flagCircle(q, 26, 26, 12.5);
   }
-  setLang(lang);
+  if (!inner) inner = `<circle cx="20" cy="20" r="20" fill="#1E2536"/><text x="20" y="24.5" text-anchor="middle" font-family="Inter" font-weight="800" font-size="12" fill="#FFF">${sym.slice(0, 3)}</text>`;
+  return `<svg class="${cls}" viewBox="0 0 40 40">${inner}</svg>`;
+}
 
-  let accountType = 'demo';
-  let selectedSymbol = 'ADAUSDT.OTC';
-  let assets = {};
-  let history = {};
-  let openOrders = [];
-  let durationSec = 15;
-  let amount = 50;
+const PAY_ICONS = {
+  USDC: () => coin('#2775CA', '<circle cx="20" cy="20" r="11.5" fill="none" stroke="#FFF" stroke-width="1.8"/><path d="M23.2 16.6c-.4-1.4-1.7-2.2-3.4-2.2-2 0-3.3 1-3.3 2.4 0 3.4 6.9 1.6 6.9 5.1 0 1.5-1.4 2.6-3.6 2.6-1.9 0-3.3-.9-3.7-2.4M20 12.5v2M20 25.5v2" stroke="#FFF" stroke-width="1.8" fill="none" stroke-linecap="round"/>', '#1A5AA6'),
+  USDT: () => coin('#26A17B', '<path d="M11.5 11.5h17v3.6h-6.6v12.9h-3.8V15.1h-6.6z" fill="#FFF"/><ellipse cx="20" cy="18.5" rx="8.5" ry="2.4" fill="none" stroke="#FFF" stroke-width="1.6"/>', '#16805F'),
+  BTC: () => ICONS['BTC/USDC'](),
+  ETH: () => ICONS['ETH/USDC'](),
+  CARD: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><rect x="9" y="12.5" width="22" height="15" rx="2.5" fill="none" stroke="#F8FAFC" stroke-width="1.8"/><path d="M9 17h22" stroke="#F8FAFC" stroke-width="2.6"/><path d="M12.5 23.5h5" stroke="#00E676" stroke-width="1.8" stroke-linecap="round"/>',
+  BANK: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><path d="M10 16.5L20 10.5l10 6zM11.5 28.5h17M13 18.5v7.5M18 18.5v7.5M22 18.5v7.5M27 18.5v7.5" stroke="#F8FAFC" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'
+};
+const METHODS = [
+  { id: 'USDC', name: 'USDC', net: 'ERC-20 · SOL' },
+  { id: 'USDT', name: 'USDT', net: 'TRC-20 · ERC-20' },
+  { id: 'BTC', name: 'Bitcoin', net: 'BTC' },
+  { id: 'ETH', name: 'Ethereum', net: 'ERC-20' },
+  { id: 'CARD', name: 'card', net: 'Visa · Mastercard' },
+  { id: 'BANK', name: 'bank', net: 'SEPA' }
+];
 
-  function updateWalletUI() {
-    const lbl = document.getElementById('accTypeLabel');
-    lbl.textContent = accountType.toUpperCase();
-    lbl.className = `w-type ${accountType}`;
-    document.getElementById('balText').textContent = `$${user.wallets[accountType].toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-  }
-  updateWalletUI();
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let assets = {}, history = {};
+let selected = null, tf = 5, chartType = 'candle';
+let tab = 'mkt', category = 'all';
+let durationSec = 60, amount = 10;
+let openTrades = [], closedTrades = [];
+let tradesTab = 'open', dTab = 'open';
+let depMethod = 'USDC', promoOn = true;
+const DURATIONS = [30, 60, 120, 300, 900];
+const CATS = ['all', 'crypto', 'forex', 'commodities', 'indices'];
+const $ = id => document.getElementById(id);
 
-  function toggleAccount() {
-    accountType = accountType === 'demo' ? 'real' : 'demo';
-    updateWalletUI();
-  }
+const money = (v, sign) => {
+  const n = Math.abs(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (sign && v > 0 ? '+' : '') + (v < 0 ? '-' : '') + '$' + n;
+};
+const fmtPx = (sym, p) => {
+  const a = assets[sym]; if (!a || p == null) return '—';
+  return Number(p).toLocaleString('en-US', { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals });
+};
+const chg = sym => { const a = assets[sym]; if (!a || !a.dayOpen) return 0; return (a.price - a.dayOpen) / a.dayOpen * 100; };
+const fmtDur = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`;
+const fmtDurShort = s => s >= 60 ? `${s / 60}m` : `${s}s`;
+const hasDemo = () => user.wallets.demo !== null && user.wallets.demo !== undefined;
+const bal = () => user.wallets[accountType] || 0;
+const persistUser = () => localStorage.setItem('maxbroker_user', JSON.stringify(user));
+const ico = (id, cls = 'i') => `<svg class="${cls}"><use href="#${id}"/></svg>`;
 
-  function logout() {
-    localStorage.removeItem('maxbroker_user');
-    window.location.href = '/';
-  }
+/* =====================================================================
+   TOAST
+   ===================================================================== */
+let toastTimer;
+function toast(type, title, sub = '') {
+  const el = $('toast');
+  el.className = 'toast ' + type;
+  $('toastIc').innerHTML = ico({ ok: 'ic-check', bad: 'ic-alert', info: 'ic-info', warn: 'ic-flask' }[type] || 'ic-info');
+  $('toastT').textContent = title;
+  $('toastS').textContent = sub;
+  requestAnimationFrame(() => el.classList.add('on'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
+}
 
-  async function reloadDemo() {
-    const res = await fetch('/api/wallet/reload-demo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id })
-    });
-    const data = await res.json();
-    if (data.wallets) {
-      user.wallets = data.wallets;
-      localStorage.setItem('maxbroker_user', JSON.stringify(user));
+/* =====================================================================
+   LANGUAGE
+   ===================================================================== */
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $('searchInput').placeholder = t('searchPh');
+  $('langs').innerHTML = Object.keys(T).map(l => `<button class="${l === lang ? 'on' : ''}" onclick="setLang('${l}')">${FLAG_UI[l]}${LANG_NAMES[l]}</button>`).join('');
+  renderChips(); renderAccount(); renderProfile(); renderMovers(); renderList(); renderTrades(); renderDetail(); renderTradePanel(); renderDeposit();
+}
+function setLang(l) { lang = l; localStorage.setItem('maxbroker_lang', l); applyLang(); }
+
+/* =====================================================================
+   ACCOUNT
+   ===================================================================== */
+function renderAccount() {
+  const isDemo = accountType === 'demo';
+  $('accReal').classList.toggle('on', !isDemo);
+  $('accDemo').classList.toggle('on', isDemo);
+  $('accDemoLbl').textContent = hasDemo() ? t('demo') : '+ ' + t('demo');
+  const target = isDemo ? $('accDemo') : $('accReal');
+  const th = $('accThumb');
+  th.style.left = target.offsetLeft + 'px';
+  th.style.width = target.offsetWidth + 'px';
+  th.classList.toggle('demo', isDemo);
+
+  const v = bal();
+  const [i, c] = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
+  $('balance').innerHTML = `$${i}<span class="cents">.${c}</span>`;
+
+  const today = new Date().toDateString();
+  const pnl = closedTrades.filter(x => x.accountType === accountType && new Date(x.closedAt).toDateString() === today)
+    .reduce((s, x) => s + (x.payoutReturn - x.amount), 0);
+  $('balSub').innerHTML = `<span class="${pnl > 0 ? 'up' : pnl < 0 ? 'down' : ''}">${money(pnl, true)}</span> ${t('today')}`;
+
+  $('mainCta').className = 'btn-main' + (isDemo ? ' orange' : '');
+  $('mainCta').innerHTML = isDemo ? `${ico('ic-refresh')}${t('refill')}` : `${ico('ic-plus')}${t('deposit')}`;
+  $('demoCard').classList.toggle('hidden', hasDemo());
+
+  const initials = (user.name || user.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
+  const av = user.avatar ? `<img src="${user.avatar}" alt="" referrerpolicy="no-referrer">` : initials;
+  $('topAvatar').innerHTML = av; $('profAvatar').innerHTML = av;
+  renderTradePanel();
+}
+
+function setAccount(type) {
+  if (type === 'demo' && !hasDemo()) { createDemo(); return; }
+  accountType = type;
+  renderAccount();
+}
+
+function mainCta() { accountType === 'demo' ? refillDemo() : openDeposit(); }
+
+async function createDemo() {
+  if (hasDemo()) { setAccount('demo'); if (window.innerWidth < 1024 && $('detail').classList.contains('open')) renderTradePanel(); return; }
+  try {
+    const r = await fetch('/api/wallet/create-demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id }) });
+    const d = await r.json();
+    if (d.wallets) {
+      user.wallets = d.wallets; persistUser();
       accountType = 'demo';
-      updateWalletUI();
-      showToast('Demo balance refilled to $10,000.00');
+      renderAccount(); renderProfile();
+      toast('warn', t('tDemoCreated'), t('tDemoCreatedS'));
     }
+  } catch (_) {}
+}
+async function refillDemo() {
+  const r = await fetch('/api/wallet/reload-demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id }) });
+  const d = await r.json();
+  if (d.wallets) { user.wallets = d.wallets; persistUser(); renderAccount(); renderProfile(); toast('warn', t('tDemoRefilled'), '$10,000.00'); }
+}
+
+/* =====================================================================
+   NAVIGATION
+   ===================================================================== */
+function go(view) {
+  ['home', 'trades', 'profile'].forEach(v => {
+    $('v-' + v).classList.toggle('on', v === view);
+    $('nav-' + v).classList.toggle('on', v === view);
+  });
+  $('mainScroll').scrollTop = 0;
+  if (view === 'home') renderAccount();
+  if (view === 'trades') renderTrades();
+  if (view === 'profile') renderProfile();
+}
+function toggleSearch() {
+  go('home');
+  const w = $('searchWrap');
+  const show = w.classList.contains('hidden');
+  w.classList.toggle('hidden', !show);
+  if (show) { setTab('mkt'); setTimeout(() => { $('searchInput').focus(); w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
+  else { $('searchInput').value = ''; renderList(); }
+}
+
+/* =====================================================================
+   HOME: movers / chips / list
+   ===================================================================== */
+function renderMovers() {
+  const syms = Object.keys(assets).filter(s => assets[s].active).sort((a, b) => Math.abs(chg(b)) - Math.abs(chg(a))).slice(0, 6);
+  const box = $('movers');
+  const key = syms.join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = syms.map(s => `
+      <button class="mover" onclick="openDetail('${s}')">
+        <div class="mh">${assetIcon(s)}<b>${s.replace('/USDC', '')}</b></div>
+        <div class="mb"><div class="pr" data-mp="${s}"></div><div class="ch" data-mc="${s}"></div><canvas data-ms="${s}" width="288" height="68"></canvas></div>
+      </button>`).join('');
+  }
+  syms.forEach(s => {
+    const c = chg(s);
+    const pe = box.querySelector(`[data-mp="${CSS.escape(s)}"]`); if (pe) pe.textContent = fmtPx(s, assets[s].price);
+    const ce = box.querySelector(`[data-mc="${CSS.escape(s)}"]`);
+    if (ce) { ce.className = 'ch ' + (c >= 0 ? 'up' : 'down'); ce.innerHTML = `<span class="tri ${c >= 0 ? 'u' : 'd'}"></span>${Math.abs(c).toFixed(2)}%`; }
+    const cv = box.querySelector(`[data-ms="${CSS.escape(s)}"]`); if (cv) sparkline(cv, s, c >= 0);
+  });
+}
+function sparkline(cv, sym, up) {
+  const h = (history[sym] || []).slice(-60).map(c => c.close);
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  if (h.length < 2) return;
+  const mn = Math.min(...h), mx = Math.max(...h), rg = mx - mn || 1;
+  const col = up ? '#00E676' : '#FF3B69';
+  g.beginPath();
+  h.forEach((v, i) => { const x = i / (h.length - 1) * cv.width, y = cv.height - 6 - (v - mn) / rg * (cv.height - 12); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+  g.lineTo(cv.width, cv.height); g.lineTo(0, cv.height); g.closePath();
+  const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, up ? 'rgba(0,230,118,.22)' : 'rgba(255,59,105,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fill();
+}
+
+function renderChips() {
+  $('chips').innerHTML = `<button class="chip" onclick="toggleSearch()" aria-label="Search">${ico('ic-filter')}</button>` +
+    CATS.map(c => `<button class="chip ${c === category ? 'on' : ''}" onclick="setCat('${c}')">${t(c)}</button>`).join('');
+}
+function setCat(c) { category = c; renderChips(); renderList(); }
+function setTab(x) {
+  tab = x;
+  $('tabFav').classList.toggle('on', x === 'fav');
+  $('tabMkt').classList.toggle('on', x === 'mkt');
+  $('chips').classList.toggle('hidden', x === 'fav');
+  $('otcInfo').classList.toggle('hidden', x === 'fav');
+  renderList();
+}
+
+function listSymbols() {
+  const q = ($('searchInput').value || '').trim().toLowerCase();
+  return Object.keys(assets).filter(s => {
+    const a = assets[s];
+    if (!a.active) return false;
+    if (tab === 'fav' && !favorites.includes(s)) return false;
+    if (tab === 'mkt' && category !== 'all' && a.category !== category) return false;
+    if (q && !(s.toLowerCase().includes(q) || a.name.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function renderList() {
+  const syms = listSymbols();
+  $('mktCount').textContent = Object.values(assets).filter(a => a.active).length;
+  const box = $('assetList');
+  if (!syms.length) {
+    box.innerHTML = `<div class="empty"><div class="eic">${ico(tab === 'fav' ? 'ic-star' : 'ic-search')}</div>${t(tab === 'fav' ? 'noFav' : 'noResults')}</div>`;
+    box.dataset.key = '';
+    return;
+  }
+  box.dataset.key = syms.join('|');
+  box.innerHTML = syms.map(s => {
+    const a = assets[s];
+    return `<button class="row" onclick="openDetail('${s}')">
+      ${assetIcon(s)}
+      <div class="meta">
+        <div class="sym">${s}<span class="otc">OTC</span></div>
+        <div class="sub"><span class="pay">${a.payout}%</span><span>·</span><span>${a.name}</span></div>
+      </div>
+      <div class="vals"><div class="pr" data-p="${s}">${fmtPx(s, a.price)}</div><div class="ch" data-c="${s}"></div></div>
+    </button>`;
+  }).join('');
+  updateListPrices();
+}
+const lastShown = {};
+function updateListPrices() {
+  document.querySelectorAll('#assetList [data-p]').forEach(el => {
+    const s = el.dataset.p, a = assets[s]; if (!a) return;
+    const txt = fmtPx(s, a.price);
+    if (el.textContent !== txt) {
+      const prev = lastShown[s];
+      el.textContent = txt;
+      if (prev !== undefined) {
+        el.classList.remove('flash-u', 'flash-d');
+        el.classList.add(a.price >= prev ? 'flash-u' : 'flash-d');
+        clearTimeout(el._ft); el._ft = setTimeout(() => el.classList.remove('flash-u', 'flash-d'), 380);
+      }
+      lastShown[s] = a.price;
+    }
+    const c = chg(s);
+    const ce = el.nextElementSibling;
+    ce.className = 'ch ' + (c >= 0 ? 'up' : 'down');
+    ce.innerHTML = `<span class="tri ${c >= 0 ? 'u' : 'd'}"></span>${Math.abs(c).toFixed(2)}%`;
+  });
+}
+
+/* =====================================================================
+   DETAIL
+   ===================================================================== */
+function openDetail(sym) {
+  selected = sym;
+  $('detail').classList.add('open');
+  $('detail').querySelector('.d-scroll').scrollTop = 0;
+  $('expPop').classList.remove('on');
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: sym }));
+  renderDetail(); renderTradePanel(); setDTab('open');
+  requestAnimationFrame(resizeChart);
+}
+function closeDetail() { $('detail').classList.remove('open'); }
+
+function renderDetail() {
+  if (!selected || !assets[selected]) return;
+  const a = assets[selected];
+  $('dIcon').innerHTML = assetIcon(selected);
+  $('dSym').innerHTML = `${selected}<span class="otc">OTC</span>`;
+  $('dName').textContent = `${a.name} · ${t(a.category)}`;
+  $('dPayout').textContent = a.payout + '%';
+  const fav = favorites.includes(selected);
+  $('dFav').classList.toggle('fav', fav);
+  updateDetailPrice();
+  const openHere = openTrades.filter(x => x.symbol === selected);
+  $('dtOpen').textContent = `${t('openPos')}${openHere.length ? ' (' + openHere.length + ')' : ''}`;
+  $('dAbout').innerHTML = `
+    <div class="ar"><span>${t('aCategory')}</span><b>${t(a.category)}</b></div>
+    <div class="ar"><span>${t('payout')}</span><b class="up">${a.payout}%</b></div>
+    <div class="ar"><span>${t('aHours')}</span><b>${t('aHoursV')}</b></div>
+    <div class="ar"><span>${t('aMin')}</span><b>$1.00</b></div>
+    <div class="ar"><span>${t('aExp')}</span><b>${DURATIONS.map(fmtDurShort).join(' · ')}</b></div>
+    <div class="ar"><span>${t('aQuote')}</span><b>${t('aQuoteV')}</b></div>
+    <p>${t('aText')}</p>`;
+  renderDetailOpen();
+}
+function updateDetailPrice() {
+  if (!selected || !assets[selected]) return;
+  const a = assets[selected], c = chg(selected), d = a.price - a.dayOpen;
+  $('dPrice').textContent = fmtPx(selected, a.price);
+  $('dChange').innerHTML = `<span class="${c >= 0 ? 'up' : 'down'}"><span class="tri ${c >= 0 ? 'u' : 'd'}"></span> ${fmtPx(selected, Math.abs(d))} (${Math.abs(c).toFixed(2)}%)</span><span class="when">${t('today')}</span>`;
+}
+function setDTab(x) {
+  dTab = x;
+  $('dtOpen').classList.toggle('on', x === 'open');
+  $('dtAbout').classList.toggle('on', x === 'about');
+  $('dOpenList').classList.toggle('hidden', x !== 'open');
+  $('dAbout').classList.toggle('hidden', x !== 'about');
+}
+function renderDetailOpen() {
+  const list = openTrades.filter(x => x.symbol === selected);
+  $('dOpenList').innerHTML = list.length ? list.map(posHTML).join('') : `<div class="empty" style="padding:28px">${t('noOpenHere')}</div>`;
+}
+
+async function toggleFav() {
+  if (!selected) return;
+  const on = favorites.includes(selected);
+  favorites = on ? favorites.filter(s => s !== selected) : [...favorites, selected];
+  localStorage.setItem('mb_favs', JSON.stringify(favorites));
+  user.favorites = favorites; persistUser();
+  renderDetail(); if (tab === 'fav') renderList();
+  toast('info', t(on ? 'tFavRemove' : 'tFavAdd'), selected);
+  fetch('/api/favorites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id, favorites }) }).catch(() => {});
+}
+
+/* ---------- trade panel ---------- */
+function renderTradePanel() {
+  if (!selected || !assets[selected]) return;
+  const a = assets[selected];
+  $('expVal').textContent = fmtDur(durationSec);
+  $('expPop').innerHTML = DURATIONS.map(d => `<button class="${d === durationSec ? 'on' : ''}" onclick="setDur(${d})">${fmtDurShort(d)}</button>`).join('');
+  $('profitLbl').textContent = `${t('profitIf')} (${a.payout}%)`;
+  $('profitVal').textContent = '+' + money(amount * a.payout / 100);
+
+  const noFunds = accountType === 'real' && (user.wallets.real || 0) <= 0;
+  const btns = $('tpBtns'), alt = $('tpAlt');
+  if (noFunds) {
+    btns.innerHTML = `<button class="tbtn wide" onclick="openDeposit()">${ico('ic-wallet')}${t('depositToTrade')}</button>`;
+    alt.classList.remove('hidden');
+    alt.textContent = hasDemo() ? t('switchDemo') : t('orDemo');
+  } else {
+    btns.innerHTML = `<button class="tbtn up" onclick="placeOrder('CALL')">${ico('ic-arrow-up')}${t('up')}</button>
+                      <button class="tbtn down" onclick="placeOrder('PUT')">${ico('ic-arrow-down')}${t('down')}</button>`;
+    alt.classList.add('hidden');
+  }
+}
+function toggleExp() { $('expPop').classList.toggle('on'); }
+function setDur(d) { durationSec = d; $('expPop').classList.remove('on'); renderTradePanel(); }
+const STEPS = [1, 2, 5, 10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 750, 1000, 2500, 5000];
+function adjAmt(dir) {
+  let i = STEPS.findIndex(s => s >= amount);
+  if (i < 0) i = STEPS.length - 1;
+  if (dir > 0) amount = STEPS.find(s => s > amount) || amount;
+  else amount = [...STEPS].reverse().find(s => s < amount) || 1;
+  $('amtInput').value = amount;
+  renderTradePanel();
+}
+function onAmtInput() {
+  const v = parseFloat($('amtInput').value.replace(',', '.'));
+  amount = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+  renderTradePanel();
+}
+
+/* =====================================================================
+   TRADES
+   ===================================================================== */
+function placeOrder(direction) {
+  if (!(amount >= 1)) return toast('bad', t('tMin'));
+  if (bal() < amount) return toast('bad', t('tInsufficient'), t('tInsufficientS'));
+  ws.send(JSON.stringify({ type: 'OPEN_TRADE', userId: user.id, symbol: selected, direction, amount, durationSec, accountType }));
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+
+function posHTML(o) {
+  const a = assets[o.symbol];
+  const total = o.expiresAt - o.openedAt;
+  const left = Math.max(0, o.expiresAt - Date.now());
+  const frac = total ? left / total : 0;
+  const C = 2 * Math.PI * 16;
+  const winning = a ? (o.direction === 'CALL' ? a.price > o.entryPrice : a.price < o.entryPrice) : false;
+  const col = winning ? 'var(--green)' : 'var(--red)';
+  const potential = winning ? '+' + money(o.amount * o.payout / 100) : '-' + money(o.amount);
+  return `<button class="pos" data-id="${o.id}" onclick="openDetail('${o.symbol}')">
+    ${assetIcon(o.symbol)}
+    <div class="meta">
+      <b>${o.symbol} <span class="dir ${o.direction === 'CALL' ? 'u' : 'd'}">${ico(o.direction === 'CALL' ? 'ic-arrow-up' : 'ic-arrow-down')}${t(o.direction === 'CALL' ? 'up' : 'down')}</span></b>
+      <span><span class="acct ${o.accountType}">${t(o.accountType)}</span>${t('entry')} ${fmtPx(o.symbol, o.entryPrice)} · ${money(o.amount)}</span>
+    </div>
+    <div class="vals" style="margin-right:4px"><b style="color:${col}">${potential}</b><span class="mono">${a ? fmtPx(o.symbol, a.price) : ''}</span></div>
+    <div class="ring"><svg viewBox="0 0 38 38"><circle class="bg" cx="19" cy="19" r="16"/><circle class="fg" cx="19" cy="19" r="16" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg><span>${Math.ceil(left / 1000)}</span></div>
+  </button>`;
+}
+function closedHTML(x) {
+  const res = x.result === 'WIN' ? 'up' : x.result === 'LOSS' ? 'down' : 'muted';
+  const net = x.payoutReturn - x.amount;
+  const time = new Date(x.closedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `<button class="pos" onclick="openDetail('${x.symbol}')">
+    ${assetIcon(x.symbol)}
+    <div class="meta">
+      <b>${x.symbol} <span class="dir ${x.direction === 'CALL' ? 'u' : 'd'}">${ico(x.direction === 'CALL' ? 'ic-arrow-up' : 'ic-arrow-down')}${t(x.direction === 'CALL' ? 'up' : 'down')}</span></b>
+      <span><span class="acct ${x.accountType}">${t(x.accountType)}</span>${fmtPx(x.symbol, x.entryPrice)} → ${fmtPx(x.symbol, x.closePrice)} · ${time}</span>
+    </div>
+    <div class="vals"><b class="${res}">${x.result === 'DRAW' ? money(0) : money(net, true)}</b><span>${t(x.result === 'WIN' ? 'won' : x.result === 'LOSS' ? 'lost' : 'draw')} · ${money(x.amount)}</span></div>
+  </button>`;
+}
+function setTradesTab(x) {
+  tradesTab = x;
+  $('segOpen').classList.toggle('on', x === 'open');
+  $('segClosed').classList.toggle('on', x === 'closed');
+  renderTrades();
+}
+function renderTrades() {
+  const list = tradesTab === 'open' ? openTrades : closedTrades;
+  $('tradesList').innerHTML = list.length
+    ? list.map(tradesTab === 'open' ? posHTML : closedHTML).join('')
+    : `<div class="empty"><div class="eic">${ico(tradesTab === 'open' ? 'ic-candles' : 'ic-trophy')}</div>${t(tradesTab === 'open' ? 'noOpen' : 'noClosed')}</div>`;
+  const mine = closedTrades.filter(x => x.accountType === accountType);
+  const wins = mine.filter(x => x.result === 'WIN').length;
+  const pnl = mine.reduce((s, x) => s + (x.payoutReturn - x.amount), 0);
+  $('stWin').textContent = mine.length ? Math.round(wins / mine.length * 100) + '%' : '0%';
+  $('stCount').textContent = mine.length;
+  $('stPnl').textContent = money(pnl, true);
+  $('stPnl').className = pnl > 0 ? 'up' : pnl < 0 ? 'down' : '';
+  const b = $('openBadge');
+  b.textContent = openTrades.length; b.classList.toggle('hidden', !openTrades.length);
+}
+
+/* =====================================================================
+   PROFILE
+   ===================================================================== */
+function renderProfile() {
+  $('profName').textContent = user.name || '';
+  $('profEmail').textContent = user.email || '';
+  $('profReal').textContent = money(user.wallets.real);
+  $('profDemoSub').textContent = hasDemo() ? `${money(user.wallets.demo)} · ${t('demoReady')}` : t('demoNone');
+  const b = $('profDemoBtn');
+  b.className = 'pill-btn' + (hasDemo() ? '' : ' orange');
+  b.textContent = hasDemo() ? t('refill') : t('generateShort');
+  b.onclick = hasDemo() ? refillDemo : createDemo;
+  $('promoStatus').textContent = user.firstDepositAt ? t('promoUsed') : t('promoActive');
+}
+function logout() { localStorage.removeItem('maxbroker_user'); location.href = '/'; }
+
+/* =====================================================================
+   DEPOSIT
+   ===================================================================== */
+function renderDeposit() {
+  $('methods').innerHTML = METHODS.map(m => `<button class="method ${m.id === depMethod ? 'on' : ''}" onclick="depMethod='${m.id}'; renderDeposit()">
+    <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'card' || m.name === 'bank' ? t(m.name) : m.name}<small>${m.net}</small></button>`).join('');
+  $('quick').innerHTML = [50, 100, 250, 500, 1000].map(v => `<button onclick="$('depAmt').value=${v}; renderDepSummary()">$${v}</button>`).join('');
+  $('promoRow').classList.toggle('hidden', !!user.firstDepositAt);
+  $('promoTg').classList.toggle('off', !promoOn);
+  renderDepSummary();
+}
+function togglePromo() { promoOn = !promoOn; renderDeposit(); }
+function renderDepSummary() {
+  const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
+  const bonus = promoOn && !user.firstDepositAt ? v : 0;
+  $('depSummary').innerHTML = `<div><span>${t('youPay')}</span><b>${money(v)}</b></div>
+    <div><span>${t('bonus')} MAX100</span><b class="up">+${money(bonus)}</b></div>
+    <div class="tot"><span>${t('youGet')}</span><b>${money(v + bonus)}</b></div>`;
+}
+function openDeposit() { renderDeposit(); $('sheetBg').classList.add('on'); $('depSheet').classList.add('on'); }
+function closeDeposit() { $('sheetBg').classList.remove('on'); $('depSheet').classList.remove('on'); }
+async function confirmDeposit() {
+  const v = parseFloat(($('depAmt').value || '0').replace(',', '.'));
+  if (!(v >= 10)) { $('depAmt').focus(); return; }
+  const r = await fetch('/api/wallet/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id, amount: v, applyBonus: promoOn, method: depMethod }) });
+  const d = await r.json();
+  if (d.wallets) {
+    user.wallets = d.wallets;
+    if (d.bonusApplied || !user.firstDepositAt) user.firstDepositAt = new Date().toISOString();
+    persistUser();
+    accountType = 'real';
+    closeDeposit(); renderAccount(); renderProfile();
+    toast('ok', t('tDepositDone'), '+' + money(d.credited));
+  }
+}
+
+/* =====================================================================
+   CHART
+   ===================================================================== */
+const cv = $('chart'), cx = cv.getContext('2d');
+let dpr = 1, cw = 0, ch = 0;
+function resizeChart() {
+  const r = $('chartWrap').getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = r.width; ch = r.height;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', () => { resizeChart(); renderAccount(); });
+
+document.querySelectorAll('.tf').forEach(b => b.onclick = () => {
+  tf = Number(b.dataset.tf);
+  document.querySelectorAll('.tf').forEach(x => x.classList.toggle('on', x === b));
+});
+function setChartType(x) { chartType = x; $('ctLine').classList.toggle('on', x === 'line'); $('ctCandle').classList.toggle('on', x === 'candle'); }
+
+function aggregate(c5, sec) {
+  if (sec === 5) return c5;
+  const ms = sec * 1000, out = [];
+  for (const c of c5) {
+    const b = Math.floor(c.time / ms) * ms;
+    const last = out[out.length - 1];
+    if (last && last.time === b) { last.high = Math.max(last.high, c.high); last.low = Math.min(last.low, c.low); last.close = c.close; }
+    else out.push({ time: b, open: c.open, high: c.high, low: c.low, close: c.close });
+  }
+  return out;
+}
+
+function drawChart() {
+  requestAnimationFrame(drawChart);
+  const visibleDetail = window.innerWidth >= 1024 || $('detail').classList.contains('open');
+  if (!visibleDetail || !selected || !cw) return;
+  const a = assets[selected], src = history[selected];
+  if (!a || !src || !src.length) return;
+
+  cx.clearRect(0, 0, cw, ch);
+  const axisW = 74, timeH = 26, plotW = cw - axisW, plotH = ch - timeH;
+  const slot = chartType === 'candle' ? 11 : 6;
+  const n = Math.max(12, Math.floor(plotW / slot));
+  const data = aggregate(src, tf).slice(-n);
+
+  let mn = Infinity, mx = -Infinity;
+  data.forEach(c => { mn = Math.min(mn, chartType === 'candle' ? c.low : c.close); mx = Math.max(mx, chartType === 'candle' ? c.high : c.close); });
+  openTrades.filter(o => o.symbol === selected).forEach(o => { mn = Math.min(mn, o.entryPrice); mx = Math.max(mx, o.entryPrice); });
+  const pad = (mx - mn) * 0.14 || a.price * 0.0005;
+  mn -= pad; mx += pad;
+  const Y = p => 12 + (1 - (p - mn) / (mx - mn)) * (plotH - 24);
+  const step = plotW / n;
+  const X = i => (n - data.length) * step + i * step + step / 2;
+
+  // dotted grid
+  cx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let gx = 18; gx < plotW; gx += 22) for (let gy = 14; gy < plotH; gy += 22) cx.fillRect(gx, gy, 1, 1);
+
+  // price labels
+  cx.font = '600 12px "JetBrains Mono", monospace';
+  cx.textBaseline = 'middle';
+  const ticks = 5;
+  for (let i = 0; i <= ticks; i++) {
+    const p = mn + (mx - mn) * (i / ticks);
+    const y = Y(p);
+    if (y < 10 || y > plotH - 6) continue;
+    cx.fillStyle = '#5B6680';
+    cx.fillText(fmtPx(selected, p), plotW + 8, y);
   }
 
-  function openDeposit() { document.getElementById('depositModal').style.display = 'flex'; }
-  function closeDeposit() { document.getElementById('depositModal').style.display = 'none'; }
+  // time labels
+  cx.fillStyle = '#5B6680';
+  cx.textBaseline = 'alphabetic';
+  const every = Math.ceil(90 / step);
+  data.forEach((c, i) => {
+    if ((data.length - 1 - i) % every !== 0 || i === data.length - 1) return;
+    const d = new Date(c.time);
+    const lbl = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: tf < 60 ? '2-digit' : undefined, hour12: false });
+    const w = cx.measureText(lbl).width;
+    const x = X(i) - w / 2;
+    if (x > 0 && x + w < plotW) cx.fillText(lbl, x, ch - 7);
+  });
 
-  async function confirmDeposit() {
-    const val = Number(document.getElementById('depAmount').value);
-    const res = await fetch('/api/wallet/deposit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id, amount: val, applyBonus: true })
+  const lastUp = data.length > 1 ? a.price >= data[data.length - 2].close : true;
+  const col = lastUp ? '#00E676' : '#FF3B69';
+
+  if (chartType === 'candle') {
+    const bw = Math.max(3, step * 0.62);
+    data.forEach((c, i) => {
+      const x = X(i), up = c.close >= c.open, cc = up ? '#00E676' : '#FF3B69';
+      cx.strokeStyle = cc; cx.lineWidth = 1.3;
+      cx.beginPath(); cx.moveTo(Math.round(x) + .5, Y(c.high)); cx.lineTo(Math.round(x) + .5, Y(c.low)); cx.stroke();
+      const top = Math.min(Y(c.open), Y(c.close)), h = Math.max(1.5, Math.abs(Y(c.close) - Y(c.open)));
+      cx.fillStyle = cc;
+      cx.beginPath(); cx.roundRect ? cx.roundRect(x - bw / 2, top, bw, h, 1.5) : cx.rect(x - bw / 2, top, bw, h); cx.fill();
     });
-    const data = await res.json();
-    if (data.wallets) {
-      user.wallets = data.wallets;
-      localStorage.setItem('maxbroker_user', JSON.stringify(user));
-      accountType = 'real';
-      updateWalletUI();
-      closeDeposit();
-      showToast(`Deposited $${val} + 100% Bonus = +$${data.credited.toFixed(2)}!`);
-    }
+  } else {
+    cx.beginPath();
+    data.forEach((c, i) => i ? cx.lineTo(X(i), Y(c.close)) : cx.moveTo(X(i), Y(c.close)));
+    cx.strokeStyle = col; cx.lineWidth = 2.4; cx.lineJoin = 'round'; cx.stroke();
+    cx.lineTo(X(data.length - 1), plotH); cx.lineTo(X(0), plotH); cx.closePath();
+    const g = cx.createLinearGradient(0, 0, 0, plotH);
+    g.addColorStop(0, lastUp ? 'rgba(0,230,118,.22)' : 'rgba(255,59,105,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fill();
+    const lx = X(data.length - 1), ly = Y(a.price);
+    cx.fillStyle = col; cx.beginPath(); cx.arc(lx, ly, 4, 0, Math.PI * 2); cx.fill();
+    cx.globalAlpha = .25 + .2 * Math.sin(Date.now() / 250); cx.beginPath(); cx.arc(lx, ly, 9, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = 1;
   }
 
-  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${wsProto}//${location.host}`);
+  // open trade markers
+  openTrades.filter(o => o.symbol === selected).forEach(o => {
+    const y = Y(o.entryPrice), up = o.direction === 'CALL', oc = up ? '#00E676' : '#FF3B69';
+    cx.strokeStyle = oc; cx.globalAlpha = .75; cx.setLineDash([5, 4]); cx.lineWidth = 1.2;
+    cx.beginPath(); cx.moveTo(0, y); cx.lineTo(plotW, y); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
+    const left = Math.max(0, Math.ceil((o.expiresAt - Date.now()) / 1000));
+    const lbl = `$${o.amount}  ${fmtDur(left)}`;
+    cx.font = '700 11px "JetBrains Mono", monospace';
+    const w = cx.measureText(lbl).width + 30;
+    cx.fillStyle = oc; cx.beginPath(); cx.roundRect ? cx.roundRect(8, y - 10, w, 20, 6) : cx.rect(8, y - 10, w, 20); cx.fill();
+    const fg = up ? '#04130A' : '#FFF';
+    cx.fillStyle = fg; cx.beginPath();
+    if (up) { cx.moveTo(15, y + 3.5); cx.lineTo(19.5, y - 3.5); cx.lineTo(24, y + 3.5); }
+    else { cx.moveTo(15, y - 3.5); cx.lineTo(19.5, y + 3.5); cx.lineTo(24, y - 3.5); }
+    cx.closePath(); cx.fill();
+    cx.textBaseline = 'middle'; cx.fillText(lbl, 30, y + .5);
+  });
 
-  ws.onmessage = (e) => {
-    const msg = JSON.parse(e.data);
-    if (msg.type === 'INIT' || msg.type === 'ASSETS_UPDATED') {
-      assets = msg.assets;
-      if (msg.history) history = msg.history;
-      renderAssetTabs();
-      updatePayoutUI();
-    }
-    if (msg.type === 'TICK') {
-      for (const [sym, upd] of Object.entries(msg.data)) {
-        if (assets[sym]) assets[sym].price = upd.price;
-        if (history[sym]) {
-          const arr = history[sym];
-          const last = arr[arr.length - 1];
-          if (last && last.time === upd.candle.time) arr[arr.length - 1] = upd.candle;
-          else { arr.push(upd.candle); if (arr.length > 150) arr.shift(); }
+  // current price line + tag
+  const py = Y(a.price);
+  cx.strokeStyle = col; cx.globalAlpha = .9; cx.setLineDash([4, 4]); cx.lineWidth = 1;
+  cx.beginPath(); cx.moveTo(0, Math.round(py) + .5); cx.lineTo(plotW, Math.round(py) + .5); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
+  cx.font = '700 12.5px "JetBrains Mono", monospace';
+  const tag = fmtPx(selected, a.price);
+  const tw = Math.max(axisW - 4, cx.measureText(tag).width + 14);
+  cx.fillStyle = col;
+  cx.beginPath(); cx.roundRect ? cx.roundRect(cw - tw - 2, py - 12, tw, 24, 7) : cx.rect(cw - tw - 2, py - 12, tw, 24); cx.fill();
+  cx.fillStyle = lastUp ? '#04130A' : '#FFF'; cx.textBaseline = 'middle';
+  cx.fillText(tag, cw - tw + 5, py + .5);
+}
+
+/* =====================================================================
+   WEBSOCKET
+   ===================================================================== */
+let ws, reconnectTimer, lastListRender = 0;
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'HELLO', userId: user.id }));
+    if (selected) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: selected }));
+  };
+  ws.onclose = () => { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 1500); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    switch (m.type) {
+      case 'INIT':
+      case 'ASSETS_UPDATED':
+        assets = m.assets;
+        if (m.history) for (const [s, h] of Object.entries(m.history)) { if (!history[s] || history[s].length <= h.length) history[s] = h; }
+        if (!selected || !assets[selected]) selected = assets['BTC/USDC'] ? 'BTC/USDC' : Object.keys(assets)[0];
+        renderList(); renderMovers(); renderDetail(); renderTradePanel();
+        break;
+      case 'HISTORY':
+        history[m.symbol] = m.candles;
+        break;
+      case 'TICK':
+        for (const [s, u] of Object.entries(m.data)) {
+          if (!assets[s]) continue;
+          assets[s].price = u.price; assets[s].dayOpen = u.dayOpen;
+          const h = history[s] || (history[s] = []);
+          const last = h[h.length - 1];
+          if (last && last.time === u.candle.time) h[h.length - 1] = u.candle;
+          else { h.push(u.candle); if (h.length > 720) h.shift(); }
         }
+        updateDetailPrice();
+        if (Date.now() - lastListRender > 600) { lastListRender = Date.now(); updateListPrices(); renderMovers(); }
+        break;
+      case 'SESSION':
+        user.wallets = m.wallets; persistUser();
+        openTrades = m.openTrades || []; closedTrades = m.closedTrades || [];
+        renderAccount(); renderProfile(); renderTrades(); renderDetailOpen();
+        break;
+      case 'SESSION_INVALID':
+        logout();
+        break;
+      case 'TRADE_OPENED':
+        openTrades.unshift(m.trade);
+        if (m.wallets) { user.wallets = m.wallets; persistUser(); }
+        renderAccount(); renderTrades(); renderDetail();
+        toast('info', t('tOpened'), `${m.trade.symbol} · ${t(m.trade.direction === 'CALL' ? 'up' : 'down')} · ${money(m.trade.amount)} · ${fmtDurShort((m.trade.expiresAt - m.trade.openedAt) / 1000)}`);
+        break;
+      case 'TRADE_ERROR': {
+        const map = { INSUFFICIENT: ['tInsufficient', 'tInsufficientS'], NO_DEMO: ['tNoDemo', ''], MIN_AMOUNT: ['tMin', ''], MARKET_CLOSED: ['tMarketClosed', ''] };
+        const [a, b] = map[m.code] || ['tMarketClosed', ''];
+        toast('bad', t(a), b ? t(b) : '');
+        break;
       }
-      const cur = assets[selectedSymbol];
-      if (cur) {
-        document.getElementById('hudSym').textContent = selectedSymbol;
-        document.getElementById('hudPrice').textContent = cur.price.toFixed(cur.decimals);
+      case 'TRADE_RESULT': {
+        const x = m.trade;
+        openTrades = openTrades.filter(o => o.id !== x.id);
+        closedTrades.unshift(x); closedTrades = closedTrades.slice(0, 100);
+        if (m.wallets) { user.wallets = m.wallets; persistUser(); }
+        renderAccount(); renderProfile(); renderTrades(); renderDetail();
+        if (x.result === 'WIN') toast('ok', `${t('tWin')} ${money(x.payoutReturn - x.amount, true)}`, `${x.symbol} · ${fmtPx(x.symbol, x.entryPrice)} → ${fmtPx(x.symbol, x.closePrice)}`);
+        else if (x.result === 'LOSS') toast('bad', `${t('tLoss')} -${money(x.amount)}`, `${x.symbol} · ${fmtPx(x.symbol, x.entryPrice)} → ${fmtPx(x.symbol, x.closePrice)}`);
+        else toast('info', t('tDraw'), money(x.amount));
+        break;
       }
-    }
-    if (msg.type === 'TRADE_OPENED') {
-      openOrders.push(msg.trade);
-      if (msg.wallets) {
-        user.wallets = msg.wallets;
-        localStorage.setItem('maxbroker_user', JSON.stringify(user));
-        updateWalletUI();
-      }
-      renderFeed();
-    }
-    if (msg.type === 'TRADE_RESULT') {
-      const t = msg.trade;
-      openOrders = openOrders.filter(o => o.id !== t.id);
-      if (msg.wallets) {
-        user.wallets = msg.wallets;
-        localStorage.setItem('maxbroker_user', JSON.stringify(user));
-        updateWalletUI();
-      }
-      showToast(t.result === 'WIN' ? `WIN! +$${t.payoutReturn.toFixed(2)}` : `${t.result} (-$${t.amount})`);
-      prependClosed(t);
-      renderFeed();
     }
   };
+}
 
-  function renderAssetTabs() {
-    const wrap = document.getElementById('assetTabs');
-    wrap.innerHTML = '';
-    Object.entries(assets).forEach(([sym, info]) => {
-      if (!info.active) return;
-      const btn = document.createElement('button');
-      btn.className = `asset-tab ${sym === selectedSymbol ? 'active' : ''}`;
-      btn.innerHTML = `${sym} <span>${info.payout}%</span>`;
-      btn.onclick = () => { selectedSymbol = sym; renderAssetTabs(); updatePayoutUI(); };
-      wrap.appendChild(btn);
-    });
-  }
+// live countdowns
+setInterval(() => {
+  if (!openTrades.length) return;
+  if ($('v-trades').classList.contains('on') && tradesTab === 'open') renderTrades();
+  if (dTab === 'open') renderDetailOpen();
+}, 1000);
 
-  function adjTime(d) {
-    durationSec = Math.max(5, Math.min(300, durationSec + d));
-    const m = String(Math.floor(durationSec / 60)).padStart(2, '0');
-    const s = String(durationSec % 60).padStart(2, '0');
-    document.getElementById('timeVal').textContent = `${m}:${s}`;
-  }
-
-  function adjAmt(d) {
-    amount = Math.max(5, amount + d);
-    document.getElementById('amtVal').textContent = `$${amount}`;
-    updatePayoutUI();
-  }
-
-  function updatePayoutUI() {
-    const p = assets[selectedSymbol] ? assets[selectedSymbol].payout : 91;
-    document.getElementById('payPct').textContent = `${p}%`;
-    document.getElementById('payRet').textContent = `+$${(amount * (1 + p / 100)).toFixed(2)}`;
-  }
-
-  function placeOrder(direction) {
-    if (user.wallets[accountType] < amount) {
-      showToast('Insufficient balance');
-      return;
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+(async function boot() {
+  try {
+    const r = await fetch('/api/me/' + encodeURIComponent(user.id));
+    if (r.status === 404) return logout();
+    const d = await r.json();
+    if (d.user) {
+      user = Object.assign(user, d.user);
+      if (Array.isArray(d.user.favorites)) favorites = d.user.favorites;
+      persistUser();
     }
-    ws.send(JSON.stringify({
-      type: 'OPEN_TRADE',
-      userId: user.id,
-      symbol: selectedSymbol,
-      direction,
-      amount,
-      durationSec,
-      accountType
-    }));
-  }
-
-  function renderFeed() {
-    const feed = document.getElementById('tradesFeed');
-    const closed = Array.from(feed.querySelectorAll('.closed-row')).map(el => el.outerHTML).join('');
-    const open = openOrders.map(o => {
-      const left = Math.max(0, Math.ceil((o.expiresAt - Date.now()) / 1000));
-      return `
-        <div class="trade-row">
-          <div><strong>${o.symbol}</strong> • <span style="color:${o.direction === 'CALL' ? '#00E676' : '#FF3B69'}">${o.direction}</span> • $${o.amount}</div>
-          <span style="color:var(--text-secondary);">Pending (${left}s)</span>
-        </div>
-      `;
-    }).join('');
-    feed.innerHTML = open + closed;
-  }
-
-  function prependClosed(t) {
-    const feed = document.getElementById('tradesFeed');
-    const div = document.createElement('div');
-    div.className = 'trade-row closed-row';
-    div.innerHTML = `
-      <div><strong>${t.symbol}</strong> • <span style="color:${t.direction === 'CALL' ? '#00E676' : '#FF3B69'}">${t.direction}</span> • $${t.amount}</div>
-      <div style="color:${t.result === 'WIN' ? '#00E676' : '#FF3B69'}; font-weight:700;">${t.result === 'WIN' ? '+$' + t.payoutReturn.toFixed(2) : '-$' + t.amount} ${t.result}</div>
-    `;
-    feed.prepend(div);
-  }
-
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.style.display = 'block';
-    clearTimeout(window._tt);
-    window._tt = setTimeout(() => el.style.display = 'none', 3000);
-  }
-
-  setInterval(() => {
-    renderFeed();
-    document.getElementById('clockTxt').textContent = 'Local Time: ' + new Date().toLocaleTimeString();
-  }, 1000);
-
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
-  function resize() {
-    const w = document.getElementById('chartWrap');
-    canvas.width = w.clientWidth;
-    canvas.height = w.clientHeight;
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  function draw() {
-    requestAnimationFrame(draw);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const candles = history[selectedSymbol];
-    const asset = assets[selectedSymbol];
-    if (!candles || !candles.length || !asset) return;
-
-    const visible = candles.slice(-65);
-    let min = Infinity, max = -Infinity;
-    visible.forEach(c => { if (c.low < min) min = c.low; if (c.high > max) max = c.high; });
-    openOrders.filter(o => o.symbol === selectedSymbol).forEach(o => {
-      if (o.entryPrice < min) min = o.entryPrice;
-      if (o.entryPrice > max) max = o.entryPrice;
-    });
-
-    const pad = (max - min) * 0.22 || 0.001;
-    min -= pad; max += pad;
-    const chartH = canvas.height - 60;
-    const toY = p => chartH - ((p - min) / (max - min)) * (chartH - 50) - 25;
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
-    ctx.lineWidth = 1;
-    for (let i = 1; i <= 5; i++) {
-      const y = (chartH / 6) * i;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width - 80, y); ctx.stroke();
-      const priceVal = max - ((max - min) * (y / chartH));
-      ctx.fillStyle = '#8A96AD';
-      ctx.font = '11px JetBrains Mono';
-      ctx.fillText(priceVal.toFixed(asset.decimals), canvas.width - 72, y + 4);
-    }
-
-    const w = canvas.width - 95;
-    const step = w / visible.length;
-    const cw = Math.max(4, step * 0.6);
-
-    visible.forEach((c, i) => {
-      const x = i * step + step / 2;
-      const bull = c.close >= c.open;
-      const volH = Math.min(45, Math.abs(c.high - c.low) / (asset.volatility * 3) * 32 + 6);
-      ctx.fillStyle = bull ? 'rgba(0, 230, 118, 0.22)' : 'rgba(255, 59, 105, 0.22)';
-      ctx.fillRect(x - cw / 2, canvas.height - volH - 10, cw, volH);
-    });
-
-    ctx.beginPath();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-    ctx.lineWidth = 1.5;
-    visible.forEach((c, i) => {
-      const slice = visible.slice(Math.max(0, i - 6), i + 1);
-      const avg = slice.reduce((acc, v) => acc + v.close, 0) / slice.length;
-      const x = i * step + step / 2;
-      const y = toY(avg);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    visible.forEach((c, i) => {
-      const x = i * step + step / 2;
-      const bull = c.close >= c.open;
-      const col = bull ? '#00E676' : '#FF3B69';
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-
-      ctx.fillStyle = col;
-      const top = Math.min(toY(c.open), toY(c.close));
-      const h = Math.max(2, Math.abs(toY(c.close) - toY(c.open)));
-      ctx.fillRect(x - cw / 2, top, cw, h);
-    });
-
-    openOrders.filter(o => o.symbol === selectedSymbol).forEach(o => {
-      const y = toY(o.entryPrice);
-      const col = o.direction === 'CALL' ? '#00E676' : '#FF3B69';
-      ctx.strokeStyle = col;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width - 80, y); ctx.stroke();
-      ctx.setLineDash([]);
-    });
-
-    const cy = toY(asset.price);
-    ctx.strokeStyle = 'rgba(0, 230, 118, 0.5)';
-    ctx.setLineDash([2, 3]);
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width - 80, cy); ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = '#00E676';
-    ctx.fillRect(canvas.width - 78, cy - 11, 72, 22);
-    ctx.fillStyle = '#05140B';
-    ctx.font = 'bold 11px JetBrains Mono';
-    ctx.fillText(asset.price.toFixed(asset.decimals), canvas.width - 73, cy + 4);
-  }
-
-  draw();
+  } catch (_) {}
+  accountType = 'real';
+  applyLang();
+  setTab('mkt');
+  resizeChart();
+  connect();
+  drawChart();
+})();
+applyLang();
 </script>
 </body>
 </html>
