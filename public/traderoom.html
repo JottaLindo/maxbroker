@@ -409,7 +409,23 @@
     .method { background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--text-2); transition: all .2s; }
     .method .aico { width: 34px; height: 34px; }
     .method.on { border-color: var(--green); color: #FFF; background: var(--green-dim); }
-    .method small { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+    .method small { font-size: 10.5px; color: var(--text-3); font-weight: 600; text-align: center; }
+    .methods.m4 { grid-template-columns: repeat(2, 1fr); }
+    .methods.m4 .method { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 12px; text-align: left; font-size: 14px; }
+    .methods.m4 .method small { display: block; text-align: left; margin-top: 1px; }
+    .methods.m4 .method { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
+    .methods.m4 .method .aico { grid-row: 1 / 3; }
+    .seg-x { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-x button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 11px; background: var(--input); border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text-2); }
+    .seg-x button .aico { width: 20px; height: 20px; }
+    .seg-x button.on { border-color: var(--green); color: #FFF; background: var(--green-dim); }
+    .pre-in { display: flex; align-items: center; gap: 8px; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding-left: 12px; }
+    .pre-in span { font-weight: 700; font-size: 15px; color: var(--text-2); white-space: nowrap; }
+    .pre-in .wd-input { border: none; background: none; padding-left: 0; margin: 0; }
+    .lbl .opt { text-transform: none; font-weight: 500; color: var(--text-3); }
+    .wd-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,176,32,.08); border: 1px solid rgba(255,176,32,.25); color: #FFC44D; font-size: 12.5px; line-height: 1.45; }
+    .wd-warn svg.i { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+    .wd-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--text-3); line-height: 1.5; }
     .amt-big { display: flex; align-items: center; background: var(--input); border: 1px solid var(--border); border-radius: 16px; padding: 4px 16px; }
     .amt-big span { font-size: 28px; font-weight: 800; color: var(--text-3); }
     .amt-big input { flex: 1; background: none; border: none; outline: none; font-size: 30px; font-weight: 800; padding: 10px 8px; font-family: 'Inter', sans-serif; min-width: 0; }
@@ -1293,7 +1309,7 @@ const T2 = {
     wdPendingKyc: 'Your verification is under review. Withdrawals open as soon as it is approved.',
     wdDest: 'Wallet address or IBAN', available: 'Available', max: 'Max', wdMin: 'Minimum withdrawal is $10',
     wdSent: 'Withdrawal requested', wdSentS: 'Pending review', wdHistory: 'Recent withdrawals', wdpending: 'Pending', wdpaid: 'Paid', wdrejected: 'Rejected',
-    wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
+    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
   },
   pt: {
     now: 'Agora', realChip: 'Conta real', demoChip: 'Conta demo', withdraw: 'Levantar', withdrawSub: 'Enviar fundos para a sua carteira ou banco',
@@ -1316,7 +1332,7 @@ const T2 = {
     wdPendingKyc: 'A sua verificação está em análise. Os levantamentos ficam disponíveis assim que for aprovada.',
     wdDest: 'Endereço da carteira ou IBAN', available: 'Disponível', max: 'Máx.', wdMin: 'O levantamento mínimo é $10',
     wdSent: 'Levantamento pedido', wdSentS: 'A aguardar análise', wdHistory: 'Levantamentos recentes', wdpending: 'Pendente', wdpaid: 'Pago', wdrejected: 'Rejeitado',
-    wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
+    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
   },
   es: {
     now: 'Ahora', realChip: 'Cuenta real', demoChip: 'Cuenta demo', withdraw: 'Retirar', withdrawSub: 'Envía fondos a tu monedero o banco',
@@ -1339,7 +1355,7 @@ const T2 = {
     wdPendingKyc: 'Tu verificación está en revisión. Los retiros se activan en cuanto se apruebe.',
     wdDest: 'Dirección del monedero o IBAN', available: 'Disponible', max: 'Máx.', wdMin: 'El retiro mínimo es $10',
     wdSent: 'Retiro solicitado', wdSentS: 'Pendiente de revisión', wdHistory: 'Retiros recientes', wdpending: 'Pendiente', wdpaid: 'Pagado', wdrejected: 'Rechazado',
-    wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
+    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
   },
   fr: {
     now: 'Maintenant', realChip: 'Compte réel', demoChip: 'Compte démo', withdraw: 'Retirer', withdrawSub: 'Envoyer des fonds vers votre portefeuille ou banque',
@@ -1362,7 +1378,7 @@ const T2 = {
     wdPendingKyc: 'Votre vérification est en cours. Les retraits seront disponibles dès son approbation.',
     wdDest: 'Adresse du portefeuille ou IBAN', available: 'Disponible', max: 'Max', wdMin: 'Le retrait minimum est de 10 $',
     wdSent: 'Retrait demandé', wdSentS: 'En attente de vérification', wdHistory: 'Retraits récents', wdpending: 'En attente', wdpaid: 'Payé', wdrejected: 'Refusé',
-    wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
+    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
   }
 };
 const T3 = {
@@ -1523,6 +1539,9 @@ const PAY_ICONS = {
   BTC: () => ICONS['BTC/USDC'](),
   ETH: () => ICONS['ETH/USDC'](),
   CARD: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><rect x="9" y="12.5" width="22" height="15" rx="2.5" fill="none" stroke="#F8FAFC" stroke-width="1.8"/><path d="M9 17h22" stroke="#F8FAFC" stroke-width="2.6"/><path d="M12.5 23.5h5" stroke="#00E676" stroke-width="1.8" stroke-linecap="round"/>',
+  SKRILL: () => '<rect width="40" height="40" rx="11" fill="#862165"/><text x="20" y="24" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10.5" fill="#FFF" letter-spacing="-.3">Skrill</text>',
+  MBWAY: () => '<rect width="40" height="40" rx="11" fill="#FFF"/><text x="20" y="18.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="10" fill="#D6001C">MB</text><text x="20" y="28.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="8" fill="#111">WAY</text>',
+  CRYPTO: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><circle cx="16" cy="20" r="8.5" fill="#F7931A"/><text x="16" y="23.6" text-anchor="middle" font-family="Inter" font-weight="900" font-size="10" fill="#FFF">₿</text><circle cx="25.5" cy="20" r="8.5" fill="#26A17B" stroke="#1E2536" stroke-width="1.6"/><path d="M21.5 16.5h8v1.9h-3v6.6h-2V18.4h-3z" fill="#FFF"/>',
   BANK: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><path d="M10 16.5L20 10.5l10 6zM11.5 28.5h17M13 18.5v7.5M18 18.5v7.5M22 18.5v7.5M27 18.5v7.5" stroke="#F8FAFC" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'
 };
 const METHODS = [
@@ -2773,11 +2792,24 @@ function pickImg(key, input) {
 /* =====================================================================
    WITHDRAW
    ===================================================================== */
-var wdMethod = 'USDC', wdList = [];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+var wdMethod = 'SKRILL', wdList = [], wdCoin = 'USDT', wdNet = 'TRC20';
+const WD_METHODS = [
+  { id: 'SKRILL', name: 'Skrill', sub: 'wdInstantish' },
+  { id: 'MBWAY', name: 'MB WAY', sub: 'wdPtOnly' },
+  { id: 'BANK', name: 'bank', sub: 'SEPA' },
+  { id: 'CRYPTO', name: 'Crypto', sub: 'USDT · BTC · ETH' }
+];
+const WD_COINS = { USDT: ['TRC20', 'ERC20'], USDC: ['ERC20', 'SOL', 'POLYGON'], BTC: ['BTC'], ETH: ['ERC20'] };
+const NET_NAME = { TRC20: 'Tron (TRC-20)', ERC20: 'Ethereum (ERC-20)', SOL: 'Solana', POLYGON: 'Polygon', BTC: 'Bitcoin' };
+const wdVals = {};
 async function openWithdraw() {
   renderWithdraw(); openSheet('wdSheet');
   try { const r = await fetch('/api/withdrawals'); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
 }
+function keepWd() { document.querySelectorAll('#wdBody [data-k]').forEach(i => wdVals[i.dataset.k] = i.value); }
+function setWd(k, v) { keepWd(); if (k === 'm') wdMethod = v; if (k === 'c') { wdCoin = v; wdNet = WD_COINS[v][0]; } if (k === 'n') wdNet = v; renderWithdraw(); }
+const wdInp = (k, ph, extra = '') => `<input class="wd-input" data-k="${k}" id="wd_${k}" autocomplete="off" placeholder="${ph}" value="${esc(wdVals[k] || '')}" ${extra}>`;
 function renderWithdraw() {
   const st = kycStatus(), b = $('wdBody');
   if (st !== 'approved') {
@@ -2787,31 +2819,49 @@ function renderWithdraw() {
       ${pending ? '' : `<button class="btn-main" style="width:100%;margin-top:12px" onclick="closeSheets(); openKyc()">${ico('ic-shield')}${t(st === 'rejected' ? 'resubmit' : 'startKyc')}</button>`}`;
     return;
   }
-  const methods = METHODS.filter(m => m.id !== 'CARD');
+  let fields = '';
+  if (wdMethod === 'SKRILL') fields = `<div class="lbl">${t('wdSkrillEmail')}</div>${wdInp('email', 'name@email.com', 'type="email" inputmode="email"')}`;
+  else if (wdMethod === 'MBWAY') fields = `<div class="lbl">${t('wdPhone')}</div><div class="pre-in"><span>+351</span>${wdInp('phone', '912 345 678', 'inputmode="tel"')}</div>`;
+  else if (wdMethod === 'BANK') fields = `<div class="lbl">${t('wdHolder')}</div>${wdInp('holder', user.name || '')}<div class="lbl">IBAN</div>${wdInp('iban', 'PT50 0000 0000 0000 0000 0000 0')}<div class="lbl">BIC / SWIFT <span class="opt">(${t('optional')})</span></div>${wdInp('bic', 'XXXXPTPL')}`;
+  else fields = `<div class="lbl">${t('wdCoin')}</div><div class="seg-x">${Object.keys(WD_COINS).map(c => `<button class="${c === wdCoin ? 'on' : ''}" onclick="setWd('c','${c}')"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[c]()}</svg>${c}</button>`).join('')}</div>
+    <div class="lbl">${t('wdNetwork')}</div><div class="seg-x">${WD_COINS[wdCoin].map(n => `<button class="${n === wdNet ? 'on' : ''}" onclick="setWd('n','${n}')">${NET_NAME[n]}</button>`).join('')}</div>
+    <div class="lbl">${t('wdAddress')} (${NET_NAME[wdNet]})</div>${wdInp('address', wdNet === 'TRC20' ? 'T…' : wdNet === 'BTC' ? 'bc1…' : wdNet === 'SOL' ? '…' : '0x…')}
+    <div class="wd-warn">${ico('ic-shield')}${t('wdNetWarn').replace('{n}', NET_NAME[wdNet]).replace('{c}', wdCoin)}</div>`;
   b.innerHTML = `<div class="lbl">${t('method')}</div>
-    <div class="methods">${methods.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="wdMethod='${m.id}'; renderWithdraw()"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.net}</small></button>`).join('')}</div>
+    <div class="methods m4">${WD_METHODS.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="setWd('m','${m.id}')"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.sub.startsWith('wd') ? t(m.sub) : m.sub}</small></button>`).join('')}</div>
     <div class="lbl">${t('amount')} · ${t('available')} ${money(user.wallets.real)}</div>
-    <div class="amt-big"><span>$</span><input id="wdAmt" inputmode="decimal" value=""><button class="pill-btn" onclick="$('wdAmt').value=(user.wallets.real||0).toFixed(2)">${t('max')}</button></div>
-    <div class="lbl">${t('wdDest')}</div>
-    <input class="wd-input" id="wdDest" autocomplete="off" placeholder="${wdMethod === 'BANK' ? 'PT50 0000 0000 0000 0000 0000 0' : '0x… / bc1… / T…'}">
+    <div class="amt-big"><span>$</span><input id="wdAmt" data-k="amt" inputmode="decimal" value="${wdVals.amt || ''}"><button class="pill-btn" onclick="$('wdAmt').value=(user.wallets.real||0).toFixed(2)">${t('max')}</button></div>
+    ${fields}
     <button class="btn-main" style="width:100%;margin-top:16px" onclick="submitWithdraw()">${ico('ic-arrow-down')}${t('wdSubmit')}</button>
-    ${wdList.length ? `<div class="lbl">${t('wdHistory')}</div><div>${wdList.slice(0, 5).map(w => `<div class="wd-row"><div><b>${money(w.amount)}</b> · ${w.method}<span>${new Date(w.createdAt).toLocaleString()}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div>` : ''}`;
+    <p class="wd-note">${t('wdReview')}</p>
+    ${wdList.length ? `<div class="lbl">${t('wdHistory')}</div><div>${wdList.slice(0, 5).map(w => `<div class="wd-row"><div><b>${money(w.amount)}</b> · ${esc(w.method)}<span>${new Date(w.createdAt).toLocaleString()}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div>` : ''}`;
+}
+function ibanValid(iban) {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
+  const r = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+  let m = 0; for (const ch of r) m = (m * 10 + Number(ch)) % 97;
+  return m === 1;
 }
 async function submitWithdraw() {
-  const amt = parseFloat(($('wdAmt').value || '').replace(',', '.'));
-  const dest = $('wdDest').value.trim();
+  keepWd();
+  const amt = parseFloat((wdVals.amt || '').replace(',', '.'));
   if (!(amt >= 10)) return toast('bad', t('wdMin'));
   if (amt > (user.wallets.real || 0)) return toast('bad', t('tInsufficient'));
-  if (dest.length < 8) return toast('bad', t('wdBadDest'));
+  let details = {};
+  if (wdMethod === 'SKRILL') { details.email = (wdVals.email || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.email)) return toast('bad', t('wdBadEmail')); }
+  if (wdMethod === 'MBWAY') { details.phone = (wdVals.phone || '').replace(/[\s-]/g, '').replace(/^(\+351|00351)/, ''); if (!/^9[1236]\d{7}$/.test(details.phone)) return toast('bad', t('wdBadPhone')); }
+  if (wdMethod === 'BANK') { details = { holder: (wdVals.holder || '').trim(), iban: (wdVals.iban || '').replace(/\s/g, '').toUpperCase(), bic: (wdVals.bic || '').trim() }; if (details.holder.length < 3) return toast('bad', t('wdBadHolder')); if (!ibanValid(details.iban)) return toast('bad', t('wdBadIban')); }
+  if (wdMethod === 'CRYPTO') { details = { coin: wdCoin, network: wdNet, address: (wdVals.address || '').trim() }; if (details.address.length < 20) return toast('bad', t('wdBadDest')); }
   try {
-    const r = await fetch('/api/withdrawals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id, amount: amt, method: wdMethod, destination: dest }) });
+    const r = await fetch('/api/withdrawals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: amt, method: wdMethod, details }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error);
     user.wallets = d.wallets; persistUser();
     wdList.unshift(d.withdrawal);
+    for (const k in wdVals) delete wdVals[k];
     renderAccount(); renderProfile(); renderWithdraw();
     toast('ok', t('wdSent'), `${money(amt)} · ${t('wdSentS')}`);
-  } catch (e) { toast('bad', t('wdErr')); }
+  } catch (e) { toast('bad', e.message === 'BAD_DESTINATION' ? t('wdBadDest') : t('wdErr')); }
 }
 
 /* =====================================================================

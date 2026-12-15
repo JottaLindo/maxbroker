@@ -972,21 +972,53 @@ app.post('/api/kyc/submit', requireUser, async (req, res) => {
 });
 
 // ==================== WITHDRAWALS ====================
+function ibanOk(iban) {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
+  const r = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+  let m = 0; for (const ch of r) m = (m * 10 + Number(ch)) % 97;
+  return m === 1;
+}
+function cryptoAddrOk(net, a) {
+  if (net === 'ERC20' || net === 'POLYGON') return /^0x[0-9a-fA-F]{40}$/.test(a);
+  if (net === 'TRC20') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
+  if (net === 'SOL') return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+  if (net === 'BTC') return /^(bc1[0-9a-z]{25,62}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(a);
+  return false;
+}
 app.post('/api/withdrawals', requireUser, (req, res) => {
-  const { amount, method, destination } = req.body || {};
+  const b = req.body || {};
   const user = req.user;
   if (!user.kyc || user.kyc.status !== 'approved') return res.status(403).json({ error: 'KYC_REQUIRED' });
-  const amt = round(Number(amount), 2);
+  const amt = round(Number(b.amount), 2);
   if (!(amt >= 10)) return res.status(400).json({ error: 'MIN_WITHDRAWAL' });
-  if (!['USDC', 'USDT', 'BTC', 'ETH', 'BANK'].includes(method)) return res.status(400).json({ error: 'BAD_METHOD' });
-  if (!destination || String(destination).trim().length < 8) return res.status(400).json({ error: 'BAD_DESTINATION' });
+  const d = b.details || {};
+  const str = (v, n = 120) => String(v == null ? '' : v).trim().slice(0, n);
+  let method, destination, details;
+  if (b.method === 'SKRILL') {
+    const email = str(d.email).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'BAD_DESTINATION' });
+    method = 'Skrill'; destination = email; details = { email };
+  } else if (b.method === 'MBWAY') {
+    const phone = str(d.phone).replace(/[\s-]/g, '').replace(/^(\+351|00351)/, '');
+    if (!/^9[1236]\d{7}$/.test(phone)) return res.status(400).json({ error: 'BAD_DESTINATION' });
+    method = 'MB WAY'; destination = '+351 ' + phone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3'); details = { phone: '+351' + phone };
+  } else if (b.method === 'BANK') {
+    const iban = str(d.iban, 40).replace(/\s/g, '').toUpperCase(), holder = str(d.holder, 80), bic = str(d.bic, 11).toUpperCase();
+    if (!ibanOk(iban) || holder.length < 3) return res.status(400).json({ error: 'BAD_DESTINATION' });
+    method = 'Bank transfer'; destination = `${iban.replace(/(.{4})/g, '$1 ').trim()} · ${holder}${bic ? ' · ' + bic : ''}`; details = { iban, holder, bic };
+  } else if (b.method === 'CRYPTO') {
+    const NETS = { USDC: ['ERC20', 'SOL', 'POLYGON'], USDT: ['TRC20', 'ERC20'], BTC: ['BTC'], ETH: ['ERC20'] };
+    const coinId = str(d.coin, 8).toUpperCase(), net = str(d.network, 10).toUpperCase(), addr = str(d.address, 120);
+    if (!NETS[coinId] || !NETS[coinId].includes(net) || !cryptoAddrOk(net, addr)) return res.status(400).json({ error: 'BAD_DESTINATION' });
+    method = `${coinId} · ${net}`; destination = addr; details = { coin: coinId, network: net, address: addr };
+  } else return res.status(400).json({ error: 'BAD_METHOD' });
   if (user.wallets.real < amt) return res.status(400).json({ error: 'INSUFFICIENT' });
 
   user.wallets.real = round(user.wallets.real - amt, 2);   // held until reviewed
   db.withdrawals = db.withdrawals || [];
   const w = {
-    id: 'wd_' + Date.now(), userId: user.id, amount: amt, method,
-    destination: String(destination).trim(), status: 'pending', createdAt: new Date().toISOString()
+    id: 'wd_' + Date.now(), userId: user.id, amount: amt, method, type: b.method, details,
+    destination, status: 'pending', createdAt: new Date().toISOString()
   };
   db.withdrawals.push(w);
   saveDB();
