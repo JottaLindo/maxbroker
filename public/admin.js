@@ -456,7 +456,8 @@ function rowMenu(e, id) {
   m.className = 'menu'; m.dataset.float = '1';
   m.style.cssText = `position:fixed;top:${Math.min(e.clientY + 8, window.innerHeight - 190)}px;left:${Math.max(10, e.clientX - 200)}px;right:auto`;
   m.innerHTML = `<button class="mi" onclick="openUser('${id}')">${ico('i-eye')}Ver detalhes</button>
-    ${u.kyc ? `<button class="mi" onclick="openKyc('${id}')">${ico('i-shield')}Ver verificação</button>` : ''}
+    ${u.kyc && !u.kyc.manual ? `<button class="mi" onclick="openKyc('${id}')">${ico('i-shield')}Ver verificação</button>` : ''}
+    ${can() && (!u.kyc || u.kyc.status !== 'approved') ? `<button class="mi" onclick="manualKyc('${id}','approve')">${ico('i-check')}Verificar manualmente</button>` : ''}
     <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button>${can() ? `<hr>
     <button class="mi" style="color:${u.blocked ? 'var(--green)' : '#FB7185'}" onclick="toggleBlock('${id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear' : 'Bloquear conta'}</button>` : ''}`;
   document.body.appendChild(m);
@@ -492,13 +493,24 @@ function openUser(id) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
     ${can() ? `<button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>` : ''}
     <div class="sec">Verificação</div>
-    ${u.kyc ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${esc(u.kyc.personal.age)} anos</div></div><button class="btn btn-o btn-full" onclick="openKyc('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="dim">Ainda não submeteu verificação.</div>'}
+    ${u.kyc && u.kyc.manual ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Tipo</div><div>Aprovação manual (sem documentos)</div><div>Aprovado por</div><div>${esc(u.kyc.reviewedBy || '—')} · ${dt(u.kyc.reviewedAt)}</div></div>${can() ? `<button class="btn btn-gh btn-full" onclick="manualKyc('${u.id}','remove')">${ico('i-x')}Remover verificação manual</button>` : ''}`
+      : u.kyc ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${esc(u.kyc.personal.age)} anos</div></div><button class="btn btn-o btn-full" onclick="openKyc('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="dim">Ainda não submeteu verificação.</div>'}
+    ${can() && (!u.kyc || u.kyc.status !== 'approved') ? `<button class="btn btn-g btn-full" onclick="manualKyc('${u.id}','approve')">${ico('i-check')}Verificar manualmente</button>` : ''}
     <div class="sec">Depósitos</div>${deps.length ? deps.map(p => `<div class="feed-i"><div class="ft"><b>${cur(p.amount, p.currency)}</b><span>${dt(p.createdAt)}</span></div>${stPill(p.status)}</div>`).join('') : '<div class="dim">Sem depósitos.</div>'}
     <div class="sec">Levantamentos</div>${wds.length ? wds.map(w => `<div class="feed-i"><div class="ft"><b>${usd(w.amount)} · ${esc(w.method)}</b><span class="mono">${esc(w.destination)}</span></div>${stPill(w.status)}</div>`).join('') : '<div class="dim">Sem levantamentos.</div>'}
     <div class="sec">Últimas operações</div>${trades.length ? trades.map(t => `<div class="feed-i"><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${dt(t.closedAt)} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span></div><span class="fv ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span></div>`).join('') : '<div class="dim">Sem operações.</div>'}
     ${can() ? `<div class="sec">Acesso</div>
     <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>` : ''}`);
   if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
+}
+async function manualKyc(id, action) {
+  closeMenus();
+  const u = userById(id);
+  const msg = action === 'remove' ? 'Remover a verificação manual desta conta? Os levantamentos voltam a ficar bloqueados.'
+    : `Verificar ${u ? u.email : 'esta conta'} sem documentos?\n\nOs levantamentos ficam desbloqueados. Fica registado no histórico com o seu nome. Use apenas em contas de teste ou de clientes que verificou por outra via.`;
+  if (!confirm(msg)) return;
+  try { await api(`/api/admin/kyc/${id}/manual`, { method: 'POST', body: { action } }); toast(action === 'remove' ? 'Verificação removida' : 'Conta verificada'); await refresh(); if ($('drawer').classList.contains('on')) openUser(id); }
+  catch (e) { toast(e.message, 'bad'); }
 }
 async function saveBalances(id) {
   const real = parseFloat($('edReal').value.replace(',', '.')), demoRaw = $('edDemo').value.trim();
@@ -517,7 +529,7 @@ async function toggleBlock(id, blocked) {
 
 /* ================= KYC ================= */
 function vKyc() {
-  const tab = sub.kyc || 'pending', all = D.users.filter(u => u.kyc).sort((a, b) => new Date(b.kyc.submittedAt) - new Date(a.kyc.submittedAt));
+  const tab = sub.kyc || 'pending', all = D.users.filter(u => u.kyc && !u.kyc.manual).sort((a, b) => new Date(b.kyc.submittedAt) - new Date(a.kyc.submittedAt));
   const list = tab === 'all' ? all : all.filter(u => u.kyc.status === tab), n = s => all.filter(u => u.kyc.status === s).length;
   return `<div class="page">${crumbs('Painel', 'Verificações')}
   <div class="ph"><div><h1>Verificações de identidade</h1><p>Rever documentos, confirmar maioridade e libertar levantamentos</p></div></div>

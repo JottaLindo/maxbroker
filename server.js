@@ -1340,6 +1340,32 @@ app.get('/api/admin/kyc/:userId/file/:which', async (req, res) => {
   res.sendFile(full);
 });
 
+// Approve (or remove) verification by hand, without documents. Owner/admin only, always logged.
+app.post('/api/admin/kyc/:userId/manual', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.userId);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  const action = (req.body && req.body.action) || 'approve';
+  if (action === 'remove') {
+    if (!user.kyc || !user.kyc.manual) return res.status(400).json({ error: 'Only manual verifications can be removed' });
+    user.kyc = null;
+    logAdmin(req, 'kyc_manual_removed', user.email);
+  } else {
+    if (user.kyc && user.kyc.status === 'approved') return res.status(400).json({ error: 'Already verified' });
+    const parts = String(user.name || '').trim().split(/\s+/);
+    const now = new Date().toISOString();
+    user.kyc = {
+      status: 'approved', manual: true, submittedAt: now, reviewedAt: now, reviewedBy: req.admin.username, rejectionReason: null,
+      personal: { firstName: parts[0] || '', lastName: parts.slice(1).join(' '), dob: '', age: '', nationality: '', country: '', address: '', postalCode: '', city: '', phone: '' },
+      document: { type: 'manual', number: '', expiry: '' },
+      files: {}
+    };
+    logAdmin(req, 'kyc_manual_approved', user.email);
+  }
+  saveDB();
+  sendToUser(user.id, { type: 'KYC_UPDATED', kyc: user.kyc ? safeUser(user).kyc : null });
+  res.json({ success: true });
+});
+
 app.post('/api/admin/kyc/:userId', (req, res) => {
   const { status, reason } = req.body || {};
   const user = db.users.find(u => u.id === req.params.userId);
