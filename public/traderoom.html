@@ -2047,8 +2047,8 @@ function renderDeposit() {
     <div class="lbl">${t('method')}</div>
     <div class="sumup-card">
       <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS.CARD()}</svg>
-      <div><b>${t('cardPay')}</b><span>${depCfg.provider === 'skrill' ? 'Visa · Mastercard · Skrill · Rapid Transfer' : 'Visa · Mastercard · Apple Pay · Google Pay'}</span></div>
-      <span class="kyc-badge approved">${depCfg.provider === 'skrill' ? 'Skrill' : 'SumUp'}</span>
+      <div><b>${t('cardPay')}</b><span>${depCfg.provider === 'skrill' ? 'Visa · Mastercard · Skrill · Rapid Transfer' : depCfg.provider === 'stripe' ? 'Visa · Mastercard · Apple Pay · Google Pay' : 'Visa · Mastercard · Apple Pay · Google Pay'}</span></div>
+      <span class="kyc-badge approved">${({ stripe: 'Stripe', skrill: 'Skrill' })[depCfg.provider] || 'SumUp'}</span>
     </div>
     <div class="lbl">${t('amount')} (${depCfg.currency})</div>
     <div class="amt-big"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
@@ -2090,7 +2090,7 @@ async function confirmDeposit() {
     if (!r.ok || !d.url) throw new Error(d.error || 'ERR');
     location.href = d.url;   // SumUp secure payment page
   } catch (e) {
-    toast('bad', t('depErr'), e.message === 'RATE_UNAVAILABLE' ? 'FX' : e.message === 'PROVIDER_ERROR' ? (depCfg.provider === 'skrill' ? 'Skrill' : 'SumUp') : '');
+    toast('bad', t('depErr'), e.message === 'RATE_UNAVAILABLE' ? 'FX' : e.message === 'PROVIDER_ERROR' ? (({ stripe: 'Stripe', skrill: 'Skrill' })[depCfg.provider] || 'SumUp') : '');
     btn.disabled = false; btn.style.opacity = 1;
   }
 }

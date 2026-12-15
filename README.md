@@ -47,3 +47,10 @@ Set in Render → Environment:
 
 When Skrill is configured it is used instead of SumUp. Skrill posts results to `/api/skrill/status`;
 the server checks `md5sig`, the payee email, reference, amount and currency before crediting.
+
+## Stripe deposits (Checkout)
+Render → Environment:
+- `STRIPE_SECRET_KEY` – `sk_live_…` (or `sk_test_…` for testing)
+- `STRIPE_WEBHOOK_SECRET` – `whsec_…` from the webhook endpoint `https://<site>/api/stripe/webhook` (event `checkout.session.completed`)
+- `STRIPE_CURRENCY` – optional, default `EUR`
+- `DEPOSIT_PROVIDER` – optional: `stripe`, `skrill` or `sumup` to force one when several are configured (default order: Stripe, Skrill, SumUp)

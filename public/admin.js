@@ -649,8 +649,12 @@ function vSettings() {
       <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p>
       ${can() ? `<button class="btn btn-w btn-full" id="sumupTestBtn" onclick="testSumup()">${ico('i-activity')}Testar ligação à SumUp</button>` : ''}
       <div id="sumupTest"></div></div>
+    <div class="card"><div class="ch"><div><b>Stripe · Depósitos</b><span>Cartões, Apple Pay e Google Pay</span></div>${D.stripe && D.stripe.enabled ? `<span class="pill g">Ligado${D.stripe.live ? '' : ' · teste'}</span>` : '<span class="pill r">Por configurar</span>'}</div>
+      <div class="kv">${row('Moeda', esc((D.stripe && D.stripe.currency) || 'EUR'))}${row('Webhook', `<span class="mono" style="font-size:11px">${esc(location.origin + '/api/stripe/webhook')}</span>`)}${row('Assinatura', D.stripe && D.stripe.webhook ? 'Configurada' : 'Por configurar')}</div>
+      ${can() ? `<button class="btn btn-w btn-full" id="stripeTestBtn" onclick="testProvider('stripe')">${ico('i-activity')}Testar ligação à Stripe</button>` : ''}
+      <div id="stripeTest"></div></div>
     <div class="card"><div class="ch"><div><b>Skrill · Depósitos</b><span>Cartões, Skrill e transferência instantânea</span></div>${D.skrill && D.skrill.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill r">Por configurar</span>'}</div>
-      <div class="kv">${row('Conta', esc((D.skrill && D.skrill.email) || '—'))}${row('Moeda', esc((D.skrill && D.skrill.currency) || 'EUR'))}${row('Status URL', `<span class="mono" style="font-size:11px">${esc(location.origin + '/api/skrill/status')}</span>`)}${row('Em uso', esc(D.provider === 'skrill' ? 'Skrill' : D.provider === 'sumup' ? 'SumUp' : '—'))}</div>
+      <div class="kv">${row('Conta', esc((D.skrill && D.skrill.email) || '—'))}${row('Moeda', esc((D.skrill && D.skrill.currency) || 'EUR'))}${row('Status URL', `<span class="mono" style="font-size:11px">${esc(location.origin + '/api/skrill/status')}</span>`)}${row('Em uso', esc(({ stripe: 'Stripe', skrill: 'Skrill', sumup: 'SumUp' })[D.provider] || '—'))}</div>
       ${can() ? `<button class="btn btn-w btn-full" id="skrillTestBtn" onclick="testSkrill()">${ico('i-activity')}Testar ligação à Skrill</button>` : ''}
       <div id="skrillTest"></div></div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
@@ -764,4 +768,13 @@ async function testSkrill() {
     $('skrillTest').innerHTML = `<div class="sec">Resultado</div>` + r.steps.map(x => `<div class="feed-i"><span class="fi" style="color:${x.ok ? 'var(--green)' : 'var(--red)'}">${ico(x.ok ? 'i-check' : 'i-x')}</span><div class="ft"><b>${esc(x.name)}</b><span>${esc(x.info)}</span></div></div>`).join('');
   } catch (e) { $('skrillTest').innerHTML = `<div class="feed-i"><div class="ft"><b>Erro</b><span>${esc(e.message)}</span></div></div>`; }
   b.disabled = false; b.innerHTML = ico('i-activity') + 'Testar ligação à Skrill';
+}
+
+async function testProvider(k) {
+  const name = { stripe: 'Stripe', skrill: 'Skrill' }[k], b = $(k + 'TestBtn'); b.disabled = true; b.innerHTML = 'A testar…';
+  try {
+    const r = await (await api(`/api/admin/${k}/test`, { method: 'POST' })).json();
+    $(k + 'Test').innerHTML = `<div class="sec">Resultado</div>` + r.steps.map(x => `<div class="feed-i"><span class="fi" style="color:${x.ok ? 'var(--green)' : 'var(--red)'}">${ico(x.ok ? 'i-check' : 'i-x')}</span><div class="ft"><b>${esc(x.name)}</b><span>${esc(x.info)}</span></div></div>`).join('');
+  } catch (e) { $(k + 'Test').innerHTML = `<div class="feed-i"><div class="ft"><b>Erro</b><span>${esc(e.message)}</span></div></div>`; }
+  b.disabled = false; b.innerHTML = ico('i-activity') + 'Testar ligação à ' + name;
 }

@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const app = express();
 app.set('trust proxy', 1);
 app.use(cors());
-app.use(express.json({ limit: '25mb' }));
+app.use(express.json({ limit: '25mb', verify: (req, res, buf) => { if (req.originalUrl === '/api/stripe/webhook') req.rawBody = buf; } }));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 // Pages, scripts and styles are always revalidated so updates show up immediately.
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -520,8 +520,39 @@ function skrillSigOk(b) {
   const got = String(b.md5sig || '').toUpperCase();
   return got.length === 32 && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expect));
 }
-const activeProvider = () => skrillReady() ? 'skrill' : (sumupReady() ? 'sumup' : null);
-const providerCurrency = () => activeProvider() === 'skrill' ? SKRILL.currency : SUMUP.currency;
+// ==================== STRIPE DEPOSITS ====================
+const STRIPE = {
+  key: (process.env.STRIPE_SECRET_KEY || '').trim(),
+  whsec: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
+  currency: (process.env.STRIPE_CURRENCY || 'EUR').trim().toUpperCase()
+};
+const stripeReady = () => !!STRIPE.key;
+let lastStripeError = null;
+function noteStripeError(stage, e) { lastStripeError = { stage, message: String(e && e.message || e).slice(0, 300), at: new Date().toISOString() }; console.error('Stripe', stage, lastStripeError.message); }
+async function stripe(method, path, form) {
+  if (form) form = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  const r = await fetch('https://api.stripe.com' + path, { method, headers: { Authorization: 'Bearer ' + STRIPE.key, 'Content-Type': 'application/x-www-form-urlencoded' }, body: form ? new URLSearchParams(form).toString() : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.error && [j.error.message, j.error.code].filter(Boolean).join(' · ')) || ('Stripe HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function stripeSigOk(raw, header) {
+  if (!STRIPE.whsec || !raw || !header) return false;
+  const parts = Object.fromEntries(String(header).split(',').map(x => x.split('=')).filter(x => x.length === 2).map(([k, v]) => [k, v]));
+  const sigs = String(header).split(',').filter(x => x.startsWith('v1=')).map(x => x.slice(3));
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 600) return false;
+  const expect = crypto.createHmac('sha256', STRIPE.whsec).update(`${t}.${raw.toString('utf8')}`).digest('hex');
+  return sigs.some(v => v.length === expect.length && crypto.timingSafeEqual(Buffer.from(v), Buffer.from(expect)));
+}
+
+const PROVIDERS = { stripe: stripeReady, skrill: skrillReady, sumup: sumupReady };
+const activeProvider = () => {
+  const pref = (process.env.DEPOSIT_PROVIDER || '').trim().toLowerCase();
+  if (PROVIDERS[pref] && PROVIDERS[pref]()) return pref;
+  return ['stripe', 'skrill', 'sumup'].find(k => PROVIDERS[k]()) || null;
+};
+const providerCurrency = () => ({ stripe: STRIPE.currency, skrill: SKRILL.currency }[activeProvider()] || SUMUP.currency);
 
 app.get('/api/deposits/config', (req, res) => {
   const prov = activeProvider();
@@ -540,6 +571,28 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
 
   const ref = 'dep_' + crypto.randomBytes(10).toString('hex');
   const base = publicBase(req);
+  if (prov === 'stripe') {
+    try {
+      const sess = await stripe('POST', '/v1/checkout/sessions', {
+        mode: 'payment',
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': cur.toLowerCase(),
+        'line_items[0][price_data][unit_amount]': String(Math.round(amount * 100)),
+        'line_items[0][price_data][product_data][name]': 'MAX BROKER account deposit',
+        client_reference_id: ref, 'metadata[ref]': ref, 'metadata[user]': user.id,
+        customer_email: user.email || undefined,
+        locale: { pt: 'pt', es: 'es', fr: 'fr' }[req.body && req.body.lang] || 'en',
+        success_url: `${base}/traderoom.html?deposit=${ref}`, cancel_url: `${base}/traderoom.html`
+      });
+      db.payments = db.payments || [];
+      db.payments.push({ id: ref, provider: 'stripe', checkoutId: sess.id, userId: user.id, amount, currency: cur, rate, applyBonus: !!(req.body && req.body.applyBonus), status: 'pending', createdAt: new Date().toISOString() });
+      saveDB();
+      return res.json({ ref, url: sess.url, provider: 'stripe' });
+    } catch (e) {
+      noteStripeError('create_session', e);
+      return res.status(502).json({ error: 'PROVIDER_ERROR', provider: 'stripe' });
+    }
+  }
   if (prov === 'skrill') {
     try {
       const sid = await skrillSession({
@@ -603,6 +656,16 @@ const settling = new Set();
 async function settlePayment(p) {
   if (p.status !== 'pending' || p.provider === 'skrill' || settling.has(p.id)) return p;
   settling.add(p.id);
+  if (p.provider === 'stripe') {
+    try {
+      const sess = await stripe('GET', `/v1/checkout/sessions/${encodeURIComponent(p.checkoutId)}`);
+      if (p.status !== 'pending') return p;
+      if (sess.payment_status === 'paid' && sess.client_reference_id === p.id && sess.amount_total === Math.round(p.amount * 100) && String(sess.currency).toUpperCase() === p.currency) creditPayment(p, 'Stripe', { providerTxn: sess.payment_intent || '' });
+      else if (sess.status === 'expired') { p.status = 'expired'; saveDB(); }
+    } catch (e) { noteStripeError('check_status', e); }
+    finally { settling.delete(p.id); }
+    return p;
+  }
   try {
     const co = await sumup('GET', `/v0.1/checkouts/${encodeURIComponent(p.checkoutId)}`);
     if (p.status !== 'pending') return p;
@@ -623,7 +686,7 @@ async function settlePayment(p) {
 app.post('/api/deposits/:ref/verify', requireUser, async (req, res) => {
   const p = (db.payments || []).find(x => x.id === req.params.ref && x.userId === req.user.id);
   if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
-  if (sumupReady()) await settlePayment(p);
+  if ((p.provider === 'stripe' && stripeReady()) || (!p.provider && sumupReady())) await settlePayment(p);
   res.json({ status: p.status, amount: p.amount, currency: p.currency, credited: p.creditedUsd || 0, wallets: req.user.wallets });
 });
 
@@ -633,6 +696,18 @@ app.post('/api/sumup/webhook', async (req, res) => {
   const p = id && (db.payments || []).find(x => x.checkoutId === id);
   if (p && sumupReady()) await settlePayment(p);
   res.json({ ok: true });
+});
+
+// Stripe webhook: signature checked, then we re-read the session from Stripe before crediting.
+app.post('/api/stripe/webhook', async (req, res) => {
+  if (!stripeReady() || !stripeSigOk(req.rawBody, req.headers['stripe-signature'])) { noteStripeError('webhook_signature', new Error('Invalid Stripe-Signature')); return res.status(400).send('bad signature'); }
+  const ev = req.body || {};
+  const obj = ev.data && ev.data.object;
+  if (obj && /^checkout\.session\./.test(ev.type || '')) {
+    const p = (db.payments || []).find(x => x.provider === 'stripe' && x.checkoutId === obj.id);
+    if (p) await settlePayment(p);
+  }
+  res.json({ received: true });
 });
 
 // Skrill posts the payment result here. Only trusted if md5sig matches our secret word
@@ -660,9 +735,9 @@ app.post('/api/skrill/status', express.urlencoded({ extended: false, limit: '20k
 
 // Safety net: re-check pending payments from the last 24h every minute.
 setInterval(() => {
-  if (!sumupReady()) return;
+  if (!sumupReady() && !stripeReady()) return;
   const since = Date.now() - 86400000;
-  (db.payments || []).filter(p => p.provider !== 'skrill' && p.status === 'pending' && new Date(p.createdAt).getTime() > since).forEach(settlePayment);
+  (db.payments || []).filter(p => p.provider !== 'skrill' && (p.provider === 'stripe' ? stripeReady() : sumupReady()) && p.status === 'pending' && new Date(p.createdAt).getTime() > since).forEach(settlePayment);
 }, 60000);
 
 // ==================== PROFILE ====================
@@ -958,6 +1033,7 @@ app.get('/api/admin/data', (req, res) => {
     now: new Date().toISOString(),
     sumup: { enabled: sumupReady(), currency: SUMUP.currency },
     skrill: { enabled: skrillReady(), currency: SKRILL.currency, email: SKRILL.email ? SKRILL.email.replace(/^(.).*(@.*)$/, '$1•••$2') : null },
+    stripe: { enabled: stripeReady(), currency: STRIPE.currency, webhook: !!STRIPE.whsec, live: STRIPE.key.startsWith('sk_live_') || STRIPE.key.startsWith('rk_live_') },
     provider: activeProvider(),
     assets: db.assets,
     users: db.users.map(u => Object.assign(safeUser(u), { deposits: u.deposits || [] })),
@@ -1051,6 +1127,24 @@ DATA (JSON): ${JSON.stringify(platformSnapshot())}`;
 
 app.get('/api/admin/assistant/status', (req, res) => res.json({ enabled: !!process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }));
 
+app.post('/api/admin/stripe/test', FULL, async (req, res) => {
+  const steps = [];
+  if (!stripeReady()) { steps.push({ name: 'Configuração', ok: false, info: 'Falta STRIPE_SECRET_KEY no Render.' }); return res.json({ ok: false, steps }); }
+  try {
+    const acc = await stripe('GET', '/v1/account');
+    steps.push({ name: 'Chave API', ok: true, info: `Aceite · ${STRIPE.key.includes('_live_') ? 'modo real' : 'modo de teste'} · ${acc.id}` });
+    steps.push({ name: 'Pagamentos ativos', ok: !!acc.charges_enabled, info: acc.charges_enabled ? 'A conta pode receber pagamentos' : 'A Stripe ainda não ativou pagamentos nesta conta' });
+  } catch (e) { steps.push({ name: 'Chave API', ok: false, info: `${e.status || ''} ${e.message}`.trim() }); return res.json({ ok: false, steps }); }
+  steps.push({ name: 'Webhook', ok: !!STRIPE.whsec, info: STRIPE.whsec ? 'Assinatura configurada' : 'Falta STRIPE_WEBHOOK_SECRET (o saldo também é confirmado quando o cliente volta)' });
+  const rate = await rateToUsd(STRIPE.currency);
+  steps.push({ name: 'Câmbio ' + STRIPE.currency + '→USD', ok: !!rate, info: rate ? String(rate) : 'Sem acesso aos serviços de câmbio' });
+  try {
+    const sess = await stripe('POST', '/v1/checkout/sessions', { mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': STRIPE.currency.toLowerCase(), 'line_items[0][price_data][unit_amount]': '1000', 'line_items[0][price_data][product_data][name]': 'MAX BROKER connection test', success_url: `${publicBase(req)}/traderoom.html`, cancel_url: `${publicBase(req)}/traderoom.html` });
+    try { await stripe('POST', `/v1/checkout/sessions/${sess.id}/expire`); } catch (_) {}
+    steps.push({ name: 'Criar pagamento', ok: true, info: 'Aceite pela Stripe (nada foi cobrado)' });
+  } catch (e) { steps.push({ name: 'Criar pagamento', ok: false, info: `${e.status || ''} ${e.message}`.trim() }); }
+  res.json({ ok: steps.filter(x => x.name !== 'Webhook').every(x => x.ok), steps });
+});
 app.get('/api/admin/skrill/status', (req, res) => res.json({ enabled: skrillReady(), currency: SKRILL.currency, lastError: lastSkrillError }));
 app.post('/api/admin/skrill/test', FULL, async (req, res) => {
   const steps = [];
