@@ -654,6 +654,13 @@
     .btn-save:disabled { background: transparent; color: var(--text-3); border: 1px solid var(--border-hi); }
     .nav button .nav-av { width: 30px; height: 30px; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid currentColor; }
 
+    .sumup-card { display: flex; align-items: center; gap: 12px; background: var(--input); border: 1px solid var(--green); border-radius: 14px; padding: 13px; }
+    .sumup-card .aico { width: 38px; height: 38px; }
+    .sumup-card div { flex: 1; }
+    .sumup-card b { display: block; font-size: 15px; }
+    .sumup-card span { font-size: 12px; color: var(--text-2); }
+    .dep-note { font-size: 12px; color: var(--text-3); line-height: 1.5; text-align: center; margin-top: 12px; }
+
     /* ================= ASSET ICON ================= */
     .aico { display: block; flex-shrink: 0; border-radius: 50%; }
 
@@ -949,18 +956,7 @@
 <div class="sheet" id="depSheet">
   <div class="grab"></div>
   <h3><span data-t="depositTitle"></span><button onclick="closeDeposit()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
-  <div class="lbl" data-t="method"></div>
-  <div class="methods" id="methods"></div>
-  <div class="lbl" data-t="amount"></div>
-  <div class="amt-big"><span>$</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
-  <div class="quick" id="quick"></div>
-  <div class="promo-row" id="promoRow">
-    <svg class="i ic"><use href="#ic-gift"/></svg>
-    <div><b>MAX100</b><span data-t="firstBonus"></span></div>
-    <button class="tg" id="promoTg" onclick="togglePromo()" aria-label="MAX100"></button>
-  </div>
-  <div class="summary" id="depSummary"></div>
-  <button class="btn-main" onclick="confirmDeposit()"><span data-t="confirmDeposit"></span><svg class="i"><use href="#ic-arrow-up"/></svg></button>
+  <div id="depBody"></div>
 </div>
 
 <!-- ================= ACCOUNT SHEET ================= -->
@@ -1051,7 +1047,15 @@
    SESSION
    ===================================================================== */
 const raw = localStorage.getItem('maxbroker_user');
-if (!raw) location.replace('/');
+const TOKEN = localStorage.getItem('maxbroker_token');
+if (!raw || !TOKEN) { localStorage.removeItem('maxbroker_user'); location.replace('/'); }
+// Every call to our API carries the session token; an expired session goes back to the login screen.
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => {
+  const ours = typeof url === 'string' && url.startsWith('/api/');
+  if (ours) opts.headers = Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + TOKEN });
+  return _fetch(url, opts).then(r => { if (ours && r.status === 401 && !url.startsWith('/api/logout')) logout(); return r; });
+};
 let user = raw ? JSON.parse(raw) : { wallets: { real: 0, demo: null } };
 if (!user.wallets) user.wallets = { real: 0, demo: null };
 let accountType = 'real';            // always start on the primary (real) account
@@ -1302,7 +1306,25 @@ const T3 = {
         cashBalance: 'Solde disponible', tradesStat: 'trades', joined: 'Inscrit en', winStat: 'de réussite', profileSaved: 'Profil enregistré', usernameTaken: "Ce nom d'utilisateur est pris",
         badUsername: 'Utilisez 3 à 20 lettres, chiffres, _ ou .', badImage: 'Image trop lourde', depositAct: 'Dépôt', withdrawAct: 'Retrait', noActivity: "Pas encore d'activité.", addBio: 'Ajoutez une bio dans Modifier le profil.' }
 };
-for (const l of Object.keys(T2)) Object.assign(T[l], T2[l], T3[l]);
+const T4 = {
+  en: { cardPay: 'Card or wallet', payWithSumup: 'Continue to secure payment', depNote: 'You will be redirected to SumUp to pay. Your balance is credited automatically once the payment is confirmed.',
+        usdNote: 'Credited in USD at the current exchange rate.', depRange: 'Amount must be between {min} and {max}', depErr: 'Could not start the payment. Try again.',
+        depChecking: 'Confirming your payment…', depPending: 'Payment still processing. Your balance will update automatically.', depFailed: 'Payment was not completed',
+        depSoonTitle: 'Deposits are being set up', depSoonText: 'Card deposits will be available very soon.' },
+  pt: { cardPay: 'Cartão ou carteira digital', payWithSumup: 'Continuar para pagamento seguro', depNote: 'Vai ser redirecionado para a SumUp para pagar. O saldo é creditado automaticamente assim que o pagamento for confirmado.',
+        usdNote: 'Creditado em USD à taxa de câmbio atual.', depRange: 'O valor tem de estar entre {min} e {max}', depErr: 'Não foi possível iniciar o pagamento. Tente novamente.',
+        depChecking: 'A confirmar o seu pagamento…', depPending: 'Pagamento ainda em processamento. O saldo atualiza automaticamente.', depFailed: 'O pagamento não foi concluído',
+        depSoonTitle: 'Depósitos em configuração', depSoonText: 'Os depósitos com cartão vão estar disponíveis muito em breve.' },
+  es: { cardPay: 'Tarjeta o monedero digital', payWithSumup: 'Continuar al pago seguro', depNote: 'Serás redirigido a SumUp para pagar. Tu saldo se acredita automáticamente cuando se confirme el pago.',
+        usdNote: 'Acreditado en USD al tipo de cambio actual.', depRange: 'El importe debe estar entre {min} y {max}', depErr: 'No se pudo iniciar el pago. Inténtalo de nuevo.',
+        depChecking: 'Confirmando tu pago…', depPending: 'El pago sigue en proceso. Tu saldo se actualizará automáticamente.', depFailed: 'El pago no se completó',
+        depSoonTitle: 'Depósitos en configuración', depSoonText: 'Los depósitos con tarjeta estarán disponibles muy pronto.' },
+  fr: { cardPay: 'Carte ou portefeuille', payWithSumup: 'Continuer vers le paiement sécurisé', depNote: 'Vous serez redirigé vers SumUp pour payer. Votre solde est crédité automatiquement une fois le paiement confirmé.',
+        usdNote: 'Crédité en USD au taux de change actuel.', depRange: 'Le montant doit être entre {min} et {max}', depErr: 'Impossible de lancer le paiement. Réessayez.',
+        depChecking: 'Confirmation de votre paiement…', depPending: 'Paiement en cours. Votre solde se mettra à jour automatiquement.', depFailed: "Le paiement n'a pas abouti",
+        depSoonTitle: 'Dépôts en cours de configuration', depSoonText: 'Les dépôts par carte seront disponibles très bientôt.' }
+};
+for (const l of Object.keys(T2)) Object.assign(T[l], T2[l], T3[l], T4[l]);
 
 let lang = localStorage.getItem('maxbroker_lang') || 'en';
 if (!T[lang]) lang = 'en';
@@ -1534,7 +1556,7 @@ function go(view) {
   if (view === 'trades') renderTrades();
   if (view === 'profile') {
     renderProfile();
-    fetch('/api/withdrawals/' + encodeURIComponent(user.id)).then(r => r.json()).then(d => { wdList = d.withdrawals || []; if (pTab === 'act') renderProfile(); }).catch(() => {});
+    fetch('/api/withdrawals').then(r => r.json()).then(d => { wdList = d.withdrawals || []; if (pTab === 'act') renderProfile(); }).catch(() => {});
   }
 }
 function toggleSearch() {
@@ -2001,42 +2023,92 @@ async function saveProfile() {
     toast('bad', e.message === 'USERNAME_TAKEN' ? t('usernameTaken') : e.message === 'BAD_USERNAME' ? t('badUsername') : e.message === 'BAD_IMAGE' ? t('badImage') : t('errUpload'));
   }
 }
-function logout() { localStorage.removeItem('maxbroker_user'); location.href = '/'; }
+function logout() {
+  try { _fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN } }); } catch (_) {}
+  localStorage.removeItem('maxbroker_user'); localStorage.removeItem('maxbroker_token');
+  location.href = '/';
+}
 
 /* =====================================================================
    DEPOSIT
    ===================================================================== */
+let depCfg = null;
+const CUR_SYM = { EUR: '€', USD: '$', GBP: '£', BRL: 'R$' };
+async function loadDepCfg() { try { depCfg = await (await fetch('/api/deposits/config')).json(); } catch (_) { depCfg = { enabled: false }; } }
 function renderDeposit() {
-  $('methods').innerHTML = METHODS.map(m => `<button class="method ${m.id === depMethod ? 'on' : ''}" onclick="depMethod='${m.id}'; renderDeposit()">
-    <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'card' || m.name === 'bank' ? t(m.name) : m.name}<small>${m.net}</small></button>`).join('');
-  $('quick').innerHTML = [50, 100, 250, 500, 1000].map(v => `<button onclick="$('depAmt').value=${v}; renderDepSummary()">$${v}</button>`).join('');
-  $('promoRow').classList.toggle('hidden', !!user.firstDepositAt);
-  $('promoTg').classList.toggle('off', !promoOn);
+  const b = $('depBody');
+  if (!depCfg) { b.innerHTML = `<div class="empty">…</div>`; return; }
+  if (!depCfg.enabled) {
+    b.innerHTML = `<div class="state-card"><div class="sic" style="color:var(--cyan);background:rgba(56,189,248,.12)">${ico('ic-clock')}</div><b>${t('depSoonTitle')}</b><p>${t('depSoonText')}</p></div>`;
+    return;
+  }
+  const cs = CUR_SYM[depCfg.currency] || depCfg.currency + ' ';
+  b.innerHTML = `
+    <div class="lbl">${t('method')}</div>
+    <div class="sumup-card">
+      <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS.CARD()}</svg>
+      <div><b>${t('cardPay')}</b><span>Visa · Mastercard · Apple Pay · Google Pay</span></div>
+      <span class="kyc-badge approved">SumUp</span>
+    </div>
+    <div class="lbl">${t('amount')} (${depCfg.currency})</div>
+    <div class="amt-big"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
+    <div class="quick">${[50, 100, 250, 500, 1000].map(v => `<button onclick="$('depAmt').value=${v}; renderDepSummary()">${cs}${v}</button>`).join('')}</div>
+    <div class="promo-row ${user.firstDepositAt ? 'hidden' : ''}">
+      ${ico('ic-gift', 'i ic')}
+      <div><b>MAX100</b><span>${t('firstBonus')}</span></div>
+      <button class="tg ${promoOn ? '' : 'off'}" onclick="togglePromo()" aria-label="MAX100"></button>
+    </div>
+    <div class="summary" id="depSummary"></div>
+    <button class="btn-main" id="depBtn" onclick="confirmDeposit()" style="width:100%"><span>${t('payWithSumup')}</span>${ico('ic-chev')}</button>
+    <p class="dep-note">${t('depNote')}</p>`;
   renderDepSummary();
 }
 function togglePromo() { promoOn = !promoOn; renderDeposit(); }
 function renderDepSummary() {
+  if (!$('depSummary')) return;
+  const cs = CUR_SYM[depCfg.currency] || depCfg.currency + ' ';
   const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
   const bonus = promoOn && !user.firstDepositAt ? v : 0;
-  $('depSummary').innerHTML = `<div><span>${t('youPay')}</span><b>${money(v)}</b></div>
-    <div><span>${t('bonus')} MAX100</span><b class="up">+${money(bonus)}</b></div>
-    <div class="tot"><span>${t('youGet')}</span><b>${money(v + bonus)}</b></div>`;
+  $('depSummary').innerHTML = `<div><span>${t('youPay')}</span><b>${cs}${v.toFixed(2)}</b></div>
+    <div><span>${t('bonus')} MAX100</span><b class="up">+${cs}${bonus.toFixed(2)}</b></div>
+    <div class="tot"><span>${t('youGet')}</span><b>≈ ${cs}${(v + bonus).toFixed(2)}</b></div>
+    ${depCfg.currency !== 'USD' ? `<div><span style="font-size:12px">${t('usdNote')}</span></div>` : ''}`;
 }
-function openDeposit() { renderDeposit(); openSheet('depSheet'); }
+async function openDeposit() {
+  openSheet('depSheet');
+  if (!depCfg) { renderDeposit(); await loadDepCfg(); }
+  renderDeposit();
+}
 function closeDeposit() { closeSheets(); }
 async function confirmDeposit() {
   const v = parseFloat(($('depAmt').value || '0').replace(',', '.'));
-  if (!(v >= 10)) { $('depAmt').focus(); return; }
-  const r = await fetch('/api/wallet/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id, amount: v, applyBonus: promoOn, method: depMethod }) });
-  const d = await r.json();
-  if (d.wallets) {
-    user.wallets = d.wallets;
-    if (d.bonusApplied || !user.firstDepositAt) user.firstDepositAt = new Date().toISOString();
-    persistUser();
-    accountType = 'real';
-    closeDeposit(); renderAccount(); renderProfile();
-    toast('ok', t('tDepositDone'), '+' + money(d.credited));
+  if (!(v >= depCfg.min) || v > depCfg.max) return toast('bad', t('depRange').replace('{min}', depCfg.min).replace('{max}', depCfg.max));
+  const btn = $('depBtn'); btn.disabled = true; btn.style.opacity = .7;
+  try {
+    const r = await fetch('/api/deposits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: v, applyBonus: promoOn }) });
+    const d = await r.json();
+    if (!r.ok || !d.url) throw new Error(d.error);
+    location.href = d.url;   // SumUp secure payment page
+  } catch (e) {
+    toast('bad', t('depErr'));
+    btn.disabled = false; btn.style.opacity = 1;
   }
+}
+async function checkReturnedDeposit() {
+  const ref = new URLSearchParams(location.search).get('deposit');
+  if (!ref) return;
+  window.history.replaceState(null, '', location.pathname);
+  for (let i = 0; i < 12; i++) {
+    try {
+      const r = await fetch(`/api/deposits/${encodeURIComponent(ref)}/verify`, { method: 'POST' });
+      const d = await r.json();
+      if (d.status === 'paid') { user.wallets = d.wallets; persistUser(); accountType = 'real'; renderAccount(); renderProfile(); return toast('ok', t('tDepositDone'), '+' + money(d.credited)); }
+      if (d.status === 'failed' || d.status === 'expired') return toast('bad', t('depFailed'));
+    } catch (_) {}
+    if (i === 0) toast('info', t('depChecking'));
+    await new Promise(r => setTimeout(r, 2500));
+  }
+  toast('info', t('depPending'));
 }
 
 /* =====================================================================
@@ -2430,7 +2502,7 @@ function pickImg(key, input) {
 var wdMethod = 'USDC', wdList = [];
 async function openWithdraw() {
   renderWithdraw(); openSheet('wdSheet');
-  try { const r = await fetch('/api/withdrawals/' + encodeURIComponent(user.id)); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
+  try { const r = await fetch('/api/withdrawals'); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
 }
 function renderWithdraw() {
   const st = kycStatus(), b = $('wdBody');
@@ -2475,7 +2547,7 @@ let ws, reconnectTimer, lastListRender = 0;
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`);
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: 'HELLO', userId: user.id }));
+    ws.send(JSON.stringify({ type: 'HELLO', token: TOKEN }));
     if (selected) requestSeries();
   };
   ws.onclose = () => { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 1500); };
@@ -2497,6 +2569,9 @@ function connect() {
         user.kyc = m.kyc; persistUser(); renderProfile();
         if ($('kycPage').classList.contains('open')) { kycStep = 0; renderKyc(); }
         if ($('wdSheet').classList.contains('on')) renderWithdraw();
+        break;
+      case 'DEPOSIT_CONFIRMED':
+        toast('ok', t('tDepositDone'), '+' + money(m.payment.credited));
         break;
       case 'WALLET_UPDATED':
         user.wallets = m.wallets; persistUser(); renderAccount(); renderProfile();
@@ -2578,8 +2653,7 @@ setInterval(() => {
 
 (async function boot() {
   try {
-    const r = await fetch('/api/me/' + encodeURIComponent(user.id));
-    if (r.status === 404) return logout();
+    const r = await fetch('/api/me');
     const d = await r.json();
     if (d.user) {
       user = Object.assign(user, d.user);
@@ -2590,6 +2664,8 @@ setInterval(() => {
   accountType = 'real';
   applyLang();
   setTab('mkt');
+  loadDepCfg();
+  checkReturnedDeposit();
   resizeChart();
   connect();
   drawChart();

@@ -4,8 +4,10 @@ const WebSocket = require('ws');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
@@ -231,6 +233,44 @@ function uniqueUsername(base) {
   return u;
 }
 
+// ==================== SESSIONS & PASSWORDS ====================
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${crypto.scryptSync(String(pw), salt, 64).toString('hex')}`;
+}
+function checkPassword(user, pw) {
+  const stored = user.password || '';
+  if (stored.startsWith('scrypt$')) {
+    const [, salt, hash] = stored.split('$');
+    const a = Buffer.from(hash, 'hex'), b = crypto.scryptSync(String(pw), salt, 64);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  if (stored && stored === pw) { user.password = hashPassword(pw); saveDB(); return true; } // legacy upgrade
+  return false;
+}
+const sha = v => crypto.createHash('sha256').update(v).digest('hex');
+function createSession(user) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.sessions = db.sessions || {};
+  db.sessions[sha(token)] = { userId: user.id, createdAt: new Date().toISOString() };
+  user.lastLoginAt = new Date().toISOString();
+  saveDB();
+  return token;
+}
+function userFromToken(token) {
+  if (!token || !db.sessions) return null;
+  const s = db.sessions[sha(String(token))];
+  return s ? db.users.find(u => u.id === s.userId) || null : null;
+}
+function requireUser(req, res, next) {
+  const m = /^Bearer\s+(.+)$/.exec(req.get('authorization') || '');
+  const user = m && userFromToken(m[1]);
+  if (!user) return res.status(401).json({ error: 'UNAUTHORIZED' });
+  if (user.blocked) return res.status(403).json({ error: 'ACCOUNT_BLOCKED' });
+  req.user = user;
+  next();
+}
+
 function newUser(fields) {
   return Object.assign({
     username: uniqueUsername((fields.email || '').split('@')[0]),
@@ -256,19 +296,21 @@ app.post('/api/auth', (req, res) => {
     user = newUser({
       name: name || email.split('@')[0],
       email,
-      password,
+      password: hashPassword(password),
       currency: currency || 'USD',
       promoCode: promoCode || 'MAX100'
     });
+    if (String(password).length < 6) return res.status(400).json({ error: 'Password must have at least 6 characters.' });
     db.users.push(user);
     saveDB();
-    return res.json({ user: safeUser(user) });
+    return res.json({ user: safeUser(user), token: createSession(user) });
   }
 
   if (!user) return res.status(401).json({ error: 'Account not found. Please create an account first.' });
   if (!user.password) return res.status(401).json({ error: 'This account uses Google sign-in. Please continue with Google.' });
-  if (user.password !== password) return res.status(401).json({ error: 'Invalid password.' });
-  return res.json({ user: safeUser(user) });
+  if (!checkPassword(user, password)) return res.status(401).json({ error: 'Invalid password.' });
+  if (user.blocked) return res.status(403).json({ error: 'This account is blocked. Contact support.' });
+  return res.json({ user: safeUser(user), token: createSession(user) });
 });
 
 // ==================== GOOGLE SIGN-IN ====================
@@ -310,23 +352,24 @@ app.post('/api/auth/google', async (req, res) => {
       if (!user.avatar && p.picture) user.avatar = p.picture;
     }
     saveDB();
-    return res.json({ user: safeUser(user) });
+    if (user.blocked) return res.status(403).json({ error: 'This account is blocked. Contact support.' });
+    return res.json({ user: safeUser(user), token: createSession(user) });
   } catch (err) {
     return res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
   }
 });
 
 // ==================== USER / WALLET API ====================
-app.get('/api/me/:id', (req, res) => {
-  const user = db.users.find(u => u.id === req.params.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-  res.json({ user: safeUser(user) });
+app.get('/api/me', requireUser, (req, res) => res.json({ user: safeUser(req.user) }));
+app.post('/api/logout', (req, res) => {
+  const m = /^Bearer\s+(.+)$/.exec(req.get('authorization') || '');
+  if (m && db.sessions) { delete db.sessions[sha(m[1])]; saveDB(); }
+  res.json({ ok: true });
 });
 
-app.post('/api/favorites', (req, res) => {
-  const { userId, favorites } = req.body || {};
-  const user = db.users.find(u => u.id === userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+app.post('/api/favorites', requireUser, (req, res) => {
+  const { favorites } = req.body || {};
+  const user = req.user;
   user.favorites = (Array.isArray(favorites) ? favorites : []).filter(s => db.assets[s]).slice(0, 50);
   saveDB();
   res.json({ favorites: user.favorites });
@@ -334,31 +377,144 @@ app.post('/api/favorites', (req, res) => {
 
 // Creates the demo account (first time) or refills it to $10,000.
 function createDemo(req, res) {
-  const { userId } = req.body || {};
-  const user = db.users.find(u => u.id === userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+  const user = req.user;
   user.wallets.demo = 10000.00;
   saveDB();
   res.json({ wallets: user.wallets });
 }
-app.post('/api/wallet/create-demo', createDemo);
-app.post('/api/wallet/reload-demo', createDemo);
+app.post('/api/wallet/create-demo', requireUser, createDemo);
+app.post('/api/wallet/reload-demo', requireUser, createDemo);
 
-app.post('/api/wallet/deposit', (req, res) => {
-  const { userId, amount, applyBonus } = req.body || {};
-  const user = db.users.find(u => u.id === userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+// Real deposits: see SUMUP section below.
 
-  const baseAmt = Math.max(10, Number(amount) || 0);
-  const firstDeposit = !user.firstDepositAt;
-  const credited = applyBonus && firstDeposit ? baseAmt * 2 : baseAmt;
-  user.wallets.real = round(user.wallets.real + credited, 2);
-  if (firstDeposit) user.firstDepositAt = new Date().toISOString();
-  user.deposits = user.deposits || [];
-  user.deposits.push({ amount: baseAmt, credited, method: req.body.method || 'USDC', at: new Date().toISOString() });
-  saveDB();
-  res.json({ wallets: user.wallets, credited, bonusApplied: applyBonus && firstDeposit });
+// ==================== SUMUP DEPOSITS ====================
+// Render → Environment:  SUMUP_API_KEY, SUMUP_MERCHANT_CODE, SUMUP_CURRENCY (default EUR), PUBLIC_URL (optional)
+const SUMUP = {
+  key: process.env.SUMUP_API_KEY || '',
+  merchant: process.env.SUMUP_MERCHANT_CODE || '',
+  currency: (process.env.SUMUP_CURRENCY || 'EUR').toUpperCase()
+};
+const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 10);
+const MAX_DEPOSIT = Number(process.env.MAX_DEPOSIT || 10000);
+const sumupReady = () => !!(SUMUP.key && SUMUP.merchant);
+const publicBase = req => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+async function sumup(method, pathname, body) {
+  const r = await fetch('https://api.sumup.com' + pathname, {
+    method,
+    headers: { Authorization: 'Bearer ' + SUMUP.key, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000)
+  });
+  const text = await r.text();
+  let j = {}; try { j = JSON.parse(text); } catch (_) {}
+  if (!r.ok) { const e = new Error((j && (j.message || j.error_code)) || ('SumUp HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+
+async function rateToUsd(cur) {
+  if (cur === 'USD') return 1;
+  try {
+    const r = await fetch(`https://api.frankfurter.app/latest?from=${cur}&to=USD`, { signal: AbortSignal.timeout(6000) });
+    const j = await r.json();
+    if (j.rates && j.rates.USD > 0) return j.rates.USD;
+  } catch (_) {}
+  return null;
+}
+
+app.get('/api/deposits/config', (req, res) => {
+  res.json({ enabled: sumupReady(), currency: SUMUP.currency, min: MIN_DEPOSIT, max: MAX_DEPOSIT });
 });
+
+app.post('/api/deposits/checkout', requireUser, async (req, res) => {
+  if (!sumupReady()) return res.status(503).json({ error: 'DEPOSITS_DISABLED' });
+  const user = req.user;
+  const amount = round(Number(req.body && req.body.amount), 2);
+  if (!(amount >= MIN_DEPOSIT) || amount > MAX_DEPOSIT) return res.status(400).json({ error: 'BAD_AMOUNT' });
+  const rate = await rateToUsd(SUMUP.currency);
+  if (!rate) return res.status(503).json({ error: 'RATE_UNAVAILABLE' });
+
+  const ref = 'dep_' + crypto.randomBytes(10).toString('hex');
+  const base = publicBase(req);
+  try {
+    const co = await sumup('POST', '/v0.1/checkouts', {
+      amount,
+      currency: SUMUP.currency,
+      checkout_reference: ref,
+      merchant_code: SUMUP.merchant,
+      description: `MAX BROKER deposit · ${user.username || user.email}`,
+      redirect_url: `${base}/traderoom.html?deposit=${ref}`,
+      return_url: `${base}/api/sumup/webhook`,
+      hosted_checkout: { enabled: true }
+    });
+    if (!co.hosted_checkout_url) throw new Error('No hosted checkout URL');
+    db.payments = db.payments || [];
+    db.payments.push({
+      id: ref, userId: user.id, checkoutId: co.id, amount, currency: SUMUP.currency, rate,
+      applyBonus: !!(req.body && req.body.applyBonus), status: 'pending', createdAt: new Date().toISOString()
+    });
+    saveDB();
+    res.json({ ref, url: co.hosted_checkout_url });
+  } catch (e) {
+    console.error('SumUp checkout error:', e.message);
+    res.status(502).json({ error: 'PROVIDER_ERROR' });
+  }
+});
+
+const settling = new Set();
+async function settlePayment(p) {
+  if (p.status !== 'pending' || settling.has(p.id)) return p;
+  settling.add(p.id);
+  try {
+    const co = await sumup('GET', `/v0.1/checkouts/${encodeURIComponent(p.checkoutId)}`);
+    if (p.status !== 'pending') return p;
+    if (co.status === 'PAID') {
+      const user = db.users.find(u => u.id === p.userId);
+      if (!user) return p;
+      const usd = round(p.amount * p.rate, 2);
+      const first = !user.firstDepositAt;
+      const bonus = p.applyBonus && first ? usd : 0;
+      user.wallets.real = round((user.wallets.real || 0) + usd + bonus, 2);
+      if (first) user.firstDepositAt = new Date().toISOString();
+      user.deposits = user.deposits || [];
+      user.deposits.push({ amount: usd, credited: round(usd + bonus, 2), method: 'SumUp', paid: p.amount, currency: p.currency, at: new Date().toISOString() });
+      Object.assign(p, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
+      saveDB();
+      sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
+      sendToUser(user.id, { type: 'DEPOSIT_CONFIRMED', payment: { id: p.id, amount: p.amount, currency: p.currency, credited: p.creditedUsd, bonus } });
+    } else if (['FAILED', 'EXPIRED'].includes(co.status)) {
+      p.status = co.status.toLowerCase();
+      saveDB();
+    }
+  } catch (e) {
+    console.error('SumUp status error:', e.message);
+  } finally {
+    settling.delete(p.id);
+  }
+  return p;
+}
+
+app.post('/api/deposits/:ref/verify', requireUser, async (req, res) => {
+  const p = (db.payments || []).find(x => x.id === req.params.ref && x.userId === req.user.id);
+  if (!p) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (sumupReady()) await settlePayment(p);
+  res.json({ status: p.status, amount: p.amount, currency: p.currency, credited: p.creditedUsd || 0, wallets: req.user.wallets });
+});
+
+// SumUp calls this when a checkout changes. We never trust the body: we re-read the checkout from SumUp.
+app.post('/api/sumup/webhook', async (req, res) => {
+  const id = req.body && (req.body.id || req.body.checkout_id);
+  const p = id && (db.payments || []).find(x => x.checkoutId === id);
+  if (p && sumupReady()) await settlePayment(p);
+  res.json({ ok: true });
+});
+
+// Safety net: re-check pending payments from the last 24h every minute.
+setInterval(() => {
+  if (!sumupReady()) return;
+  const since = Date.now() - 86400000;
+  (db.payments || []).filter(p => p.status === 'pending' && new Date(p.createdAt).getTime() > since).forEach(settlePayment);
+}, 60000);
 
 // ==================== PROFILE ====================
 function cleanImage(dataUrl, maxBytes) {
@@ -368,10 +524,9 @@ function cleanImage(dataUrl, maxBytes) {
   return dataUrl;
 }
 
-app.post('/api/profile', (req, res) => {
+app.post('/api/profile', requireUser, (req, res) => {
   const b = req.body || {};
-  const user = db.users.find(u => u.id === b.userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+  const user = req.user;
 
   if (b.username !== undefined) {
     const un = String(b.username).trim().replace(/^@/, '');
@@ -433,10 +588,9 @@ function saveImage(userId, name, dataUrl) {
   return file;
 }
 
-app.post('/api/kyc/submit', (req, res) => {
+app.post('/api/kyc/submit', requireUser, (req, res) => {
   const b = req.body || {};
-  const user = db.users.find(u => u.id === b.userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+  const user = req.user;
   if (user.kyc && ['pending', 'approved'].includes(user.kyc.status)) return res.status(400).json({ error: 'KYC_ALREADY_SUBMITTED' });
 
   const p = b.personal || {};
@@ -472,10 +626,9 @@ app.post('/api/kyc/submit', (req, res) => {
 });
 
 // ==================== WITHDRAWALS ====================
-app.post('/api/withdrawals', (req, res) => {
-  const { userId, amount, method, destination } = req.body || {};
-  const user = db.users.find(u => u.id === userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
+app.post('/api/withdrawals', requireUser, (req, res) => {
+  const { amount, method, destination } = req.body || {};
+  const user = req.user;
   if (!user.kyc || user.kyc.status !== 'approved') return res.status(403).json({ error: 'KYC_REQUIRED' });
   const amt = round(Number(amount), 2);
   if (!(amt >= 10)) return res.status(400).json({ error: 'MIN_WITHDRAWAL' });
@@ -494,8 +647,8 @@ app.post('/api/withdrawals', (req, res) => {
   res.json({ withdrawal: w, wallets: user.wallets });
 });
 
-app.get('/api/withdrawals/:userId', (req, res) => {
-  res.json({ withdrawals: (db.withdrawals || []).filter(w => w.userId === req.params.userId).reverse() });
+app.get('/api/withdrawals', requireUser, (req, res) => {
+  res.json({ withdrawals: (db.withdrawals || []).filter(w => w.userId === req.user.id).reverse() });
 });
 
 // ==================== ADMIN API (requires ADMIN_KEY) ====================
@@ -531,7 +684,32 @@ app.post('/api/admin/user-balance', (req, res) => {
   const { userId, walletType, amount } = req.body;
   const user = db.users.find(u => u.id === userId);
   if (!user) return res.status(404).json({ error: 'User not found' });
-  user.wallets[walletType] = Number(amount);
+  if (!['real', 'demo'].includes(walletType) || !(Number(amount) >= 0)) return res.status(400).json({ error: 'Bad request' });
+  user.wallets[walletType] = round(Number(amount), 2);
+  (db.adminLog = db.adminLog || []).push({ at: new Date().toISOString(), action: 'balance', userId, walletType, amount: user.wallets[walletType] });
+  saveDB();
+  sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
+  res.json({ success: true });
+});
+
+app.get('/api/admin/data', (req, res) => {
+  res.json({
+    now: new Date().toISOString(),
+    sumup: { enabled: sumupReady(), currency: SUMUP.currency },
+    assets: db.assets,
+    users: db.users.map(u => Object.assign(safeUser(u), { deposits: u.deposits || [] })),
+    payments: (db.payments || []).slice(-2000),
+    withdrawals: (db.withdrawals || []).slice(-2000),
+    trades: db.tradesHistory.slice(-3000),
+    openTrades: [...activeTrades.values()].map(t => Object.assign(publicTrade(t), { userId: t.userId }))
+  });
+});
+
+app.post('/api/admin/user/:id/block', (req, res) => {
+  const user = db.users.find(u => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  user.blocked = !!(req.body && req.body.blocked);
+  if (user.blocked && db.sessions) for (const [k, v] of Object.entries(db.sessions)) if (v.userId === user.id) delete db.sessions[k];
   saveDB();
   res.json({ success: true });
 });
@@ -704,8 +882,8 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'HELLO') {
-      const user = db.users.find(u => u.id === msg.userId);
-      if (!user) return ws.send(JSON.stringify({ type: 'SESSION_INVALID' }));
+      const user = userFromToken(msg.token);
+      if (!user || user.blocked) return ws.send(JSON.stringify({ type: 'SESSION_INVALID' }));
       ws.userId = user.id;
       const open = [...activeTrades.values()].filter(t => t.userId === user.id).map(publicTrade);
       const closed = db.tradesHistory.filter(t => t.userId === user.id).slice(-50).reverse();
@@ -715,7 +893,7 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'OPEN_TRADE') {
       const asset = db.assets[msg.symbol];
-      const user = db.users.find(u => u.id === msg.userId);
+      const user = ws.userId && db.users.find(u => u.id === ws.userId);
       if (!user) return fail('NO_USER');
       if (!asset || !asset.active) return fail('MARKET_CLOSED');
       if (!['CALL', 'PUT'].includes(msg.direction)) return fail('BAD_DIRECTION');

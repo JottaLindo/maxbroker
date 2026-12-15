@@ -24,3 +24,17 @@ All `/api/admin/*` routes (including identity documents) require the header `x-a
 Set `ADMIN_KEY` in Render → Environment to a long random value. Without it the admin API stays locked.
 Identity documents are stored in `private_uploads/` (never served publicly). On Render's free plan the disk is
 temporary, so add a persistent disk before relying on it.
+
+## SumUp deposits (Hosted Checkout)
+Set in Render → Environment:
+- `SUMUP_API_KEY` — secret API key from SumUp (never put it in the frontend)
+- `SUMUP_MERCHANT_CODE` — e.g. `MCXXXXXX`
+- `SUMUP_CURRENCY` — optional, default `EUR` (credited to the USD wallet at the current rate)
+- `PUBLIC_URL` — optional, e.g. `https://maxbroker.onrender.com`
+
+Flow: app → `POST /api/deposits/checkout` → redirect to SumUp → back to `/traderoom.html?deposit=…` →
+server re-reads the checkout from SumUp and credits only when status is `PAID` (also via webhook `/api/sumup/webhook`
+and a 60-second safety check).
+
+## Admin dashboard
+Open `/admin.html` and enter `ADMIN_KEY`.

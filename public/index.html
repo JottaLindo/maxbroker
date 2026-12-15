@@ -621,7 +621,7 @@
   const $ = (id) => document.getElementById(id);
 
   // Already signed in → go straight to the trade room
-  if (localStorage.getItem('maxbroker_user')) { window.location.replace('/traderoom.html'); }
+  if (localStorage.getItem('maxbroker_user') && localStorage.getItem('maxbroker_token')) { window.location.replace('/traderoom.html'); }
 
   /* ---------- Splash ---------- */
   function endSplash() {
@@ -729,8 +729,9 @@
   function setLoading(on) {
     const b = $('submitBtn'); b.disabled = on; b.classList.toggle('loading', on);
   }
-  function enterRoom(user) {
+  function enterRoom(user, token) {
     localStorage.setItem('maxbroker_user', JSON.stringify(user));
+    localStorage.setItem('maxbroker_token', token);
     sessionStorage.setItem('mb_skip_splash', '1');
     window.location.href = '/traderoom.html';
   }
@@ -765,7 +766,7 @@
       });
       const data = await res.json();
       if (!res.ok) { showNotice(data.error || 'Authentication failed'); setLoading(false); return; }
-      enterRoom(data.user);
+      enterRoom(data.user, data.token);
     } catch (err) {
       showNotice(t('netErr')); setLoading(false);
     }
@@ -810,7 +811,7 @@
       });
       const data = await res.json();
       if (!res.ok) { showNotice(data.error || 'Google sign-in failed'); return; }
-      enterRoom(data.user);
+      enterRoom(data.user, data.token);
     } catch (_) { showNotice(t('netErr')); }
   }
 
