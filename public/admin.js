@@ -445,7 +445,7 @@ function applyUserFilters() {
   }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   $('uBody').innerHTML = list.length ? list.map(u => `<tr>
     <td>${uCell(u)}</td><td class="muted">${esc(u.email)}</td><td class="muted">${esc((u.kyc && u.kyc.personal && u.kyc.personal.phone) || '—')}</td>
-    <td>${u.blocked ? '<span class="pill r">Bloqueado</span>' : kycPill(u)}</td>
+    <td>${u.blocked ? '<span class="pill r">Bloqueado</span>' : kycPill(u)}${u.pro && u.pro.active ? ` <span class="pill b" title="${u.pro.comp ? 'Oferecido' : 'Subscrição'}">Pro${u.pro.comp ? ' ★' : ''}</span>` : ''}</td>
     <td class="mono">${usd(u.wallets.real)}</td><td class="muted">${dday(u.createdAt)}</td>
     <td><div class="ra"><button class="btn btn-gh" onclick="openUser('${u.id}')">${ico('i-eye')}Ver</button><button class="ib" onclick="rowMenu(event, '${u.id}')">${ico('i-dots-v')}</button></div></td></tr>`).join('')
     : `<tr><td colspan="7"><div class="empty">Nenhum utilizador encontrado</div></td></tr>`;
@@ -458,7 +458,8 @@ function rowMenu(e, id) {
   m.innerHTML = `<button class="mi" onclick="openUser('${id}')">${ico('i-eye')}Ver detalhes</button>
     ${u.kyc && !u.kyc.manual ? `<button class="mi" onclick="openKyc('${id}')">${ico('i-shield')}Ver verificação</button>` : ''}
     ${can() && (!u.kyc || u.kyc.status !== 'approved') ? `<button class="mi" onclick="manualKyc('${id}','approve')">${ico('i-check')}Verificar manualmente</button>` : ''}
-    <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button>${can() ? `<hr>
+    <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button>
+    ${can() && !(u.pro && u.pro.active && !u.pro.comp) ? `<button class="mi" onclick="setProComp('${id}', ${!(u.pro && u.pro.comp)})">${ico('i-check')}${u.pro && u.pro.comp ? 'Retirar Max Pro' : 'Dar Max Pro'}</button>` : ''}${can() ? `<hr>
     <button class="mi" style="color:${u.blocked ? 'var(--green)' : '#FB7185'}" onclick="toggleBlock('${id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear' : 'Bloquear conta'}</button>` : ''}`;
   document.body.appendChild(m);
 }
@@ -522,6 +523,7 @@ function openUser(id) {
   if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
 }
 async function setProComp(id, comp) {
+  closeMenus();
   if (!confirm(comp ? 'Oferecer Max Pro a esta conta? Fica com o selo sem pagar.' : 'Retirar o Max Pro oferecido?')) return;
   try { await api(`/api/admin/user/${id}/pro`, { method: 'POST', body: { comp } }); toast(comp ? 'Max Pro oferecido' : 'Max Pro retirado'); await refresh(); openUser(id); } catch (e) { toast(e.message, 'bad'); }
 }
