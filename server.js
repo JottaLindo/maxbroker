@@ -84,6 +84,7 @@ function saveDB() {
 }
 
 let db = loadDB();
+db.users.forEach(u => { if (!u.username) u.username = uniqueUsername((u.email || '').split('@')[0]); });
 saveDB();
 
 const CANDLE_INTERVAL_MS = 5000;
@@ -211,7 +212,10 @@ function lastCandles(n) {
 }
 
 function safeUser(user) {
-  const { password, ...rest } = user;
+  const { password, avatarData, coverData, ...rest } = user;
+  if (avatarData) rest.avatar = `/api/media/${user.id}/avatar?v=${user.avatarVersion || 1}`;
+  rest.cover = coverData ? `/api/media/${user.id}/cover?v=${user.coverVersion || 1}` : null;
+  rest.deposits = (user.deposits || []).slice(-50);
   if (rest.kyc) {
     const { files, ...kyc } = rest.kyc;
     rest.kyc = kyc;
@@ -219,8 +223,18 @@ function safeUser(user) {
   return rest;
 }
 
+function uniqueUsername(base) {
+  let b = String(base || 'trader').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 16);
+  if (b.length < 3) b = 'trader';
+  let u = b, i = 1;
+  while (db.users.some(x => (x.username || '').toLowerCase() === u)) u = b + (++i);
+  return u;
+}
+
 function newUser(fields) {
   return Object.assign({
+    username: uniqueUsername((fields.email || '').split('@')[0]),
+    bio: '',
     id: 'mb_' + Date.now() + Math.floor(Math.random() * 1000),
     currency: 'USD',
     promoCode: 'MAX100',
@@ -340,8 +354,60 @@ app.post('/api/wallet/deposit', (req, res) => {
   const credited = applyBonus && firstDeposit ? baseAmt * 2 : baseAmt;
   user.wallets.real = round(user.wallets.real + credited, 2);
   if (firstDeposit) user.firstDepositAt = new Date().toISOString();
+  user.deposits = user.deposits || [];
+  user.deposits.push({ amount: baseAmt, credited, method: req.body.method || 'USDC', at: new Date().toISOString() });
   saveDB();
   res.json({ wallets: user.wallets, credited, bonusApplied: applyBonus && firstDeposit });
+});
+
+// ==================== PROFILE ====================
+function cleanImage(dataUrl, maxBytes) {
+  const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(dataUrl || '');
+  if (!m) return null;
+  if (Buffer.byteLength(m[2], 'base64') > maxBytes) return null;
+  return dataUrl;
+}
+
+app.post('/api/profile', (req, res) => {
+  const b = req.body || {};
+  const user = db.users.find(u => u.id === b.userId);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  if (b.username !== undefined) {
+    const un = String(b.username).trim().replace(/^@/, '');
+    if (!/^[A-Za-z0-9_.]{3,20}$/.test(un)) return res.status(400).json({ error: 'BAD_USERNAME' });
+    if (db.users.some(u => u.id !== user.id && (u.username || '').toLowerCase() === un.toLowerCase())) return res.status(400).json({ error: 'USERNAME_TAKEN' });
+    user.username = un;
+  }
+  if (b.displayName !== undefined) {
+    const dn = String(b.displayName).trim().slice(0, 40);
+    if (dn.length < 2) return res.status(400).json({ error: 'BAD_NAME' });
+    user.name = dn;
+  }
+  if (b.bio !== undefined) user.bio = String(b.bio).slice(0, 160);
+  if (b.avatar) {
+    const img = cleanImage(b.avatar, 600 * 1024);
+    if (!img) return res.status(400).json({ error: 'BAD_IMAGE' });
+    user.avatarData = img; user.avatarVersion = (user.avatarVersion || 0) + 1;
+  }
+  if (b.cover) {
+    const img = cleanImage(b.cover, 1500 * 1024);
+    if (!img) return res.status(400).json({ error: 'BAD_IMAGE' });
+    user.coverData = img; user.coverVersion = (user.coverVersion || 0) + 1;
+  }
+  if (b.removeCover) { delete user.coverData; }
+  saveDB();
+  res.json({ user: safeUser(user) });
+});
+
+app.get('/api/media/:userId/:kind', (req, res) => {
+  const user = db.users.find(u => u.id === req.params.userId);
+  const data = user && (req.params.kind === 'avatar' ? user.avatarData : req.params.kind === 'cover' ? user.coverData : null);
+  if (!data) return res.status(404).end();
+  const m = /^data:(image\/\w+);base64,(.+)$/.exec(data);
+  res.set('Content-Type', m[1]);
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(Buffer.from(m[2], 'base64'));
 });
 
 // ==================== KYC (identity verification) ====================

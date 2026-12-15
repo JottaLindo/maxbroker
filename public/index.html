@@ -285,7 +285,8 @@
     }
     .btn-google:hover { border-color: var(--border-hi); background: #161D2C; }
     .btn-google svg { width: 19px; height: 19px; }
-    #gsiButton { display: none; justify-content: center; min-height: 44px; }
+    #gsiButton { display: none; justify-content: center; min-height: 44px; color-scheme: light; }
+    #gsiButton iframe { border-radius: 999px !important; }
     #gsiButton.on { display: flex; }
 
     .switch-line { text-align: center; margin-top: 18px; font-size: 13.5px; color: var(--text-secondary); }
@@ -792,7 +793,7 @@
     box.innerHTML = '';
     const w = Math.min(400, Math.max(220, Math.floor($('authForm').getBoundingClientRect().width)));
     google.accounts.id.renderButton(box, {
-      theme: 'filled_black', size: 'large', shape: 'rectangular',
+      theme: 'outline', size: 'large', shape: 'pill',
       text: authMode === 'register' ? 'signup_with' : 'continue_with',
       logo_alignment: 'center', width: w, locale: currentLang
     });

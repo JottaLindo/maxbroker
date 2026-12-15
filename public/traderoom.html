@@ -570,11 +570,97 @@
     .wd-input { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 14px; outline: none; font-family: 'JetBrains Mono', monospace; }
     .wd-input:focus { border-color: var(--green); }
 
+    /* ================= PROFILE (Fomo style) ================= */
+    .cover { position: relative; height: calc(190px + var(--safe-t)); background: radial-gradient(120% 140% at 80% 0%, rgba(0,230,118,.28), transparent 55%), linear-gradient(135deg, #0F1A2B, #06090F 70%); background-size: cover; background-position: center; }
+    .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,9,15,.15) 0%, rgba(6,9,15,0) 55%, rgba(6,9,15,.55) 100%); }
+    .cover.empty::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 32px 32px; }
+    .cover-acts { position: absolute; right: 14px; top: calc(14px + var(--safe-t)); display: flex; gap: 10px; z-index: 2; }
+    .cover-acts button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #FFF; background: rgba(10,14,22,.45); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .p-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 18px; margin-top: -52px; position: relative; z-index: 3; }
+    .p-avatar { position: relative; width: 104px; height: 104px; border-radius: 50%; border: 4px solid var(--bg); background: linear-gradient(135deg, #0F3D2A, #0D121D); background-size: cover; background-position: center; display: grid; place-items: center; font-size: 34px; font-weight: 900; color: var(--green); }
+    .pen { position: absolute; right: 2px; bottom: 4px; width: 30px; height: 30px; border-radius: 50%; background: #0A0E16; border: 1px solid var(--border-hi); display: grid; place-items: center; color: #FFF; }
+    .pen svg.i { width: 14px; height: 14px; stroke-width: 2.2; }
+    .btn-rewards { display: flex; align-items: center; gap: 8px; background: var(--green); color: #04130A; font-weight: 800; font-size: 15px; padding: 12px 18px; border-radius: 14px; margin-bottom: 4px; box-shadow: 0 10px 26px -12px rgba(0,230,118,.7); }
+    .btn-rewards svg.i { width: 19px; height: 19px; stroke-width: 2.2; }
+    .p-id { padding: 12px 18px 0; }
+    .p-id h2 { font-size: 26px; font-weight: 900; letter-spacing: -.5px; }
+    .p-user { color: var(--text-2); font-size: 16px; margin-top: 2px; }
+    .p-bio { margin-top: 12px; font-size: 15.5px; line-height: 1.45; white-space: pre-wrap; }
+    .p-bio:empty { display: none; }
+    .p-stats { display: flex; gap: 18px; margin-top: 14px; padding-bottom: 14px; overflow-x: auto; color: var(--text-2); font-size: 14px; white-space: nowrap; border-bottom: 1px solid var(--border); margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
+    .p-stats::-webkit-scrollbar { display: none; }
+    .p-stats span { display: inline-flex; align-items: center; gap: 7px; }
+    .p-stats svg.i { width: 17px; height: 17px; color: var(--text-3); }
+    .p-stats b { color: #FFF; }
+    .p-bal { padding: 18px 18px 0; }
+    .p-bal-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .p-bal-top .periods { margin-left: auto; }
+    .p-bal .balance { font-size: 34px; }
+    .periods { display: flex; gap: 2px; }
+    .periods button { padding: 7px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 800; color: var(--text-3); }
+    .periods button.on { background: var(--card); color: #FFF; border: 1px solid var(--border); }
+    .p-chart { display: block; width: 100%; height: 170px; margin-top: 6px; }
+    .cash-card { display: flex; align-items: center; gap: 13px; margin: 14px 18px 0; padding: 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); }
+    .cash-ic { width: 52px; height: 52px; border-radius: 50%; background: var(--input); border: 1px solid var(--border-hi); display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--green); }
+    .cash-t { flex: 1; min-width: 0; }
+    .cash-t span { display: block; color: var(--text-2); font-size: 14px; }
+    .cash-t b { font-size: 21px; font-weight: 800; }
+    .sq { width: 48px; height: 48px; border-radius: 14px; background: var(--input); border: 1px solid var(--border-hi); display: grid; place-items: center; color: #FFF; }
+    .p-tabs { margin-top: 18px; }
+    .p-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 2px; }
+    .p-filter .chips { flex: 1; min-width: 0; }
+    .p-filter .chip { padding: 8px 12px; font-size: 13px; }
+    .mini-seg { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 3px; flex-shrink: 0; }
+    .mini-seg button { padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 800; color: var(--text-3); }
+    .mini-seg button.on { background: var(--input); color: #FFF; }
+    .act-row { display: flex; align-items: center; gap: 12px; margin: 10px 18px 0; padding: 13px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
+    .act-row .aic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--input); flex-shrink: 0; }
+    .act-row .aic svg.i { width: 19px; height: 19px; }
+    .act-row .meta { flex: 1; min-width: 0; }
+    .act-row .meta b { font-size: 14.5px; display: block; }
+    .act-row .meta span { font-size: 12.5px; color: var(--text-2); }
+    .act-row .v { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14.5px; text-align: right; }
+
+    /* settings + edit pages */
+    .page-over.side { transform: translateX(100%); }
+    .page-over.side.open { transform: none; }
+    .set-title { font-size: 34px; font-weight: 900; letter-spacing: -.8px; padding: 0 0 8px; }
+    .set-item { width: 100%; display: flex; align-items: center; gap: 16px; padding: 21px 0; border-bottom: 1px solid var(--border); text-align: left; font-size: 18px; font-weight: 600; }
+    .set-item > svg.i { width: 25px; height: 25px; color: #FFF; }
+    .set-item .sv { margin-left: auto; color: var(--text-2); font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .set-item .sv svg.i { width: 18px; height: 18px; color: var(--text-3); }
+    .set-item.out { color: var(--red); }
+    .set-item.out > svg.i { color: var(--red); }
+    .ver { color: var(--text-3); font-size: 13.5px; padding: 26px 0 10px; }
+    .po-head.center { justify-content: space-between; }
+    .po-head.center b { flex: none; font-size: 19px; }
+    .e-cover { position: relative; height: 150px; border-radius: 18px; margin: 6px 0 70px; background: radial-gradient(120% 140% at 80% 0%, rgba(0,230,118,.28), transparent 55%), linear-gradient(135deg, #0F1A2B, #06090F 70%); background-size: cover; background-position: center; }
+    .e-cover-acts { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 10px; }
+    .rb { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(6,9,15,.8); color: #FFF; cursor: pointer; }
+    .rb.red { color: var(--red); }
+    .rb input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .rb svg.i { width: 18px; height: 18px; }
+    .e-avatar { position: absolute; left: 18px; bottom: -58px; width: 116px; height: 116px; border-radius: 50%; border: 4px solid var(--bg); background: linear-gradient(135deg, #0F3D2A, #0D121D); background-size: cover; background-position: center; display: grid; place-items: center; font-size: 36px; font-weight: 900; color: var(--green); cursor: pointer; }
+    .e-avatar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .e-fld { margin-top: 20px; }
+    .e-fld label { display: flex; justify-content: space-between; color: var(--text-2); font-size: 15px; margin-bottom: 10px; }
+    .e-in { background: var(--card); border: 1px solid var(--border); border-radius: 18px; display: flex; align-items: center; padding: 0 18px; }
+    .e-in:focus-within { border-color: var(--green); }
+    .e-in.at span { color: var(--text-3); font-size: 18px; margin-right: 6px; }
+    .e-in input, .e-in textarea { flex: 1; background: none; border: none; outline: none; font-size: 18px; padding: 18px 0; font-family: inherit; color: #FFF; resize: none; line-height: 1.4; }
+    .e-mail { display: flex; align-items: center; gap: 14px; margin-top: 24px; font-size: 17px; }
+    .e-mail svg.i, .e-mail svg.g { width: 24px; height: 24px; }
+    .btn-save { flex: 1; padding: 17px; border-radius: 18px; font-size: 17px; font-weight: 800; background: var(--green); color: #04130A; transition: all .2s; }
+    .btn-save:disabled { background: transparent; color: var(--text-3); border: 1px solid var(--border-hi); }
+    .nav button .nav-av { width: 30px; height: 30px; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid currentColor; }
+
     /* ================= ASSET ICON ================= */
     .aico { display: block; flex-shrink: 0; border-radius: 50%; }
 
     /* ================= DESKTOP ================= */
     @media (min-width: 1024px) {
+      .page-over.side { transform: translate(-50%, 0) translateX(120vw); }
+      .page-over.side.open { transform: translate(-50%, 0); }
       .page-over { left: 50%; right: auto; width: 560px; top: 4vh; bottom: 4vh; border: 1px solid var(--border); border-radius: 24px; transform: translate(-50%, 110%); }
       .page-over.open { transform: translate(-50%, 0); }
       .shell { grid-template-columns: 430px 1fr; }
@@ -626,6 +712,13 @@
     <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
     <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
+    <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="ic-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="ic-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="ic-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5zM4.5 20h15M6 11v6.5M10 11v6.5M14 11v6.5M18 11v6.5"/></symbol>
+    <symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
     <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></symbol>
   </defs>
 </svg>
@@ -677,11 +770,7 @@
           <button class="btn-main" id="mainCta" onclick="mainCta()"></button>
         </div>
 
-        <div class="demo-card" id="demoCard">
-          <div class="ic"><svg class="i"><use href="#ic-flask"/></svg></div>
-          <div><b data-t="demoCardTitle"></b><span data-t="demoCardText"></span></div>
-          <button class="go" onclick="createDemo()" data-t="generateDemo"></button>
-        </div>
+        <div id="demoCard" class="hidden"></div>
 
         <div class="sec-title"><svg class="i"><use href="#ic-bolt"/></svg><span data-t="topMovers"></span></div>
         <div class="movers" id="movers"></div>
@@ -725,64 +814,51 @@
 
       <!-- PROFILE -->
       <div class="view" id="v-profile">
-        <div class="page-title" data-t="navProfile"></div>
-        <div class="prof-head">
-          <div class="avatar" id="profAvatar"></div>
-          <div><b id="profName"></b><span id="profEmail"></span></div>
-        </div>
-
-        <div class="card-group">
-          <div class="gt" data-t="accounts"></div>
-          <div class="li">
-            <div class="lic" style="color:var(--green);background:var(--green-dim)"><svg class="i"><use href="#ic-wallet"/></svg></div>
-            <div class="lt"><b data-t="realAccount"></b><span data-t="realAccountSub"></span></div>
-            <div class="lv" id="profReal">$0.00</div>
-          </div>
-          <div class="li">
-            <div class="lic" style="color:var(--orange);background:rgba(255,176,32,.12)"><svg class="i"><use href="#ic-flask"/></svg></div>
-            <div class="lt"><b data-t="demoAccount"></b><span id="profDemoSub"></span></div>
-            <button class="pill-btn" id="profDemoBtn" onclick="createDemo()"></button>
+        <div class="cover" id="pCover">
+          <div class="cover-acts">
+            <button onclick="go('trades')" aria-label="History"><svg class="i"><use href="#ic-clock"/></svg></button>
+            <button onclick="openSettings()" aria-label="Settings"><svg class="i"><use href="#ic-gear"/></svg></button>
           </div>
         </div>
-
-        <div class="card-group">
-          <div class="gt" data-t="verification"></div>
-          <button class="li" onclick="openKyc()">
-            <div class="lic" style="color:var(--cyan);background:rgba(56,189,248,.12)"><svg class="i"><use href="#ic-shield"/></svg></div>
-            <div class="lt"><b data-t="kycTitle"></b><span id="kycSub"></span></div>
-            <span class="kyc-badge" id="kycBadge"></span>
-          </button>
-          <button class="li" onclick="openWithdraw()">
-            <div class="lic"><svg class="i"><use href="#ic-arrow-down"/></svg></div>
-            <div class="lt"><b data-t="withdraw"></b><span data-t="withdrawSub"></span></div>
-            <svg class="i chev"><use href="#ic-chev"/></svg>
-          </button>
+        <div class="p-top">
+          <button class="p-avatar" id="pAvatar" onclick="openEdit()"><span class="pen"><svg class="i"><use href="#ic-pen"/></svg></span></button>
+          <button class="btn-rewards" onclick="openSheet('rewSheet')"><svg class="i"><use href="#ic-gift"/></svg><span data-t="rewards"></span></button>
+        </div>
+        <div class="p-id">
+          <h2 id="pName"></h2>
+          <div class="p-user" id="pUser"></div>
+          <p class="p-bio" id="pBio"></p>
+          <div class="p-stats" id="pStats"></div>
         </div>
 
-        <div class="card-group">
-          <div class="gt" data-t="promotions"></div>
-          <div class="li">
-            <div class="lic" style="color:var(--green);background:var(--green-dim)"><svg class="i"><use href="#ic-gift"/></svg></div>
-            <div class="lt"><b class="mono">MAX100</b><span id="promoStatus"></span></div>
+        <div class="p-bal">
+          <div class="p-bal-top">
+            <div><div class="balance" id="pBal"></div><div class="bal-sub" id="pBalSub"></div></div>
+            <div class="periods" id="periods">
+              <button class="on" data-p="1">24h</button><button data-p="7">7d</button><button data-p="30">30d</button><button data-p="0" data-t="allTime"></button>
+            </div>
           </div>
+          <canvas id="pChart" class="p-chart"></canvas>
         </div>
 
-        <div class="card-group">
-          <div class="gt" data-t="language"></div>
-          <div class="langs" id="langs"></div>
+        <div class="cash-card">
+          <div class="cash-ic">$</div>
+          <div class="cash-t"><span id="cashLbl"></span><b id="cashVal"></b></div>
+          <button class="sq" onclick="openDeposit()" aria-label="Deposit"><svg class="i"><use href="#ic-plus"/></svg></button>
+          <button class="sq" onclick="openSheet('accSheet')" aria-label="More"><svg class="i"><use href="#ic-dots"/></svg></button>
         </div>
 
-        <div class="card-group">
-          <div class="li">
-            <div class="lic"><svg class="i"><use href="#ic-shield"/></svg></div>
-            <div class="lt"><b data-t="security"></b><span data-t="securitySub"></span></div>
-          </div>
-          <button class="li danger" onclick="logout()">
-            <div class="lic"><svg class="i"><use href="#ic-logout"/></svg></div>
-            <div class="lt"><b data-t="logout"></b></div>
-          </button>
+        <div class="tabs p-tabs">
+          <button class="tab on" id="ptPos" onclick="setPTab('pos')"></button>
+          <button class="tab" id="ptAct" onclick="setPTab('act')" data-t="activity"></button>
         </div>
+        <div class="p-filter" id="pFilter">
+          <div class="chips" id="pChips" style="padding:0"></div>
+          <div class="mini-seg"><button class="on" id="psOpen" onclick="setPSeg('open')" data-t="openTab"></button><button id="psClosed" onclick="setPSeg('closed')" data-t="closedTab"></button></div>
+        </div>
+        <div id="pList"></div>
       </div>
+</div>
     </div>
 
     <!-- BOTTOM NAV -->
@@ -914,6 +990,48 @@
   <div class="grab"></div>
   <h3><span data-t="withdraw"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
   <div id="wdBody"></div>
+</div>
+
+<!-- ================= SETTINGS PAGE ================= -->
+<section class="page-over side" id="setPage">
+  <div class="po-head"><button class="icon-btn" onclick="closePage('setPage')" aria-label="Back"><svg class="i"><use href="#ic-back"/></svg></button></div>
+  <div class="po-body">
+    <div class="set-title" data-t="settings"></div>
+    <div class="set-list" id="setList"></div>
+    <div class="ver">MAX BROKER v2.3.0 · production</div>
+  </div>
+</section>
+
+<!-- ================= EDIT PROFILE PAGE ================= -->
+<section class="page-over side" id="editPage">
+  <div class="po-head center"><button class="icon-btn" onclick="closePage('editPage')" aria-label="Back"><svg class="i"><use href="#ic-back"/></svg></button><b data-t="editProfile"></b><span style="width:40px"></span></div>
+  <div class="po-body">
+    <div class="e-cover" id="eCover">
+      <div class="e-cover-acts">
+        <label class="rb"><svg class="i"><use href="#ic-pen"/></svg><input type="file" accept="image/*" onchange="pickProfileImg('cover', this)"></label>
+        <button class="rb red" onclick="removeCover()" aria-label="Remove"><svg class="i"><use href="#ic-trash"/></svg></button>
+      </div>
+      <label class="e-avatar" id="eAvatar"><span class="pen"><svg class="i"><use href="#ic-pen"/></svg></span><input type="file" accept="image/*" onchange="pickProfileImg('avatar', this)"></label>
+    </div>
+    <div class="e-fld"><label data-t="username"></label><div class="e-in at"><span>@</span><input id="eUser" maxlength="20" autocomplete="off" autocapitalize="off" oninput="editDirty()"></div></div>
+    <div class="e-fld"><label data-t="displayName"></label><div class="e-in"><input id="eName" maxlength="40" oninput="editDirty()"></div></div>
+    <div class="e-fld"><label><span data-t="bio"></span><span id="bioCount">0 / 160</span></label><div class="e-in"><textarea id="eBio" maxlength="160" rows="4" oninput="editDirty()"></textarea></div></div>
+    <div class="e-mail" id="eMail"></div>
+  </div>
+  <div class="po-foot"><button class="btn-save" id="eSave" disabled onclick="saveProfile()" data-t="saveChanges"></button></div>
+</section>
+
+<!-- ================= LANGUAGE / REWARDS SHEETS ================= -->
+<div class="sheet" id="langSheet">
+  <div class="grab"></div>
+  <h3><span data-t="language"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
+  <div class="langs" id="langs" style="padding:16px 0 4px"></div>
+</div>
+<div class="sheet" id="rewSheet">
+  <div class="grab"></div>
+  <h3><span data-t="rewards"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
+  <div class="promo-row" style="margin-top:16px"><svg class="i ic"><use href="#ic-gift"/></svg><div><b>MAX100</b><span id="promoStatus"></span></div></div>
+  <button class="btn-main" style="width:100%;margin-top:16px" onclick="closeSheets(); openDeposit()"><svg class="i"><use href="#ic-plus"/></svg><span data-t="deposit"></span></button>
 </div>
 
 <!-- ================= KYC PAGE ================= -->
@@ -1166,7 +1284,25 @@ const T2 = {
     wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
   }
 };
-for (const l of Object.keys(T2)) Object.assign(T[l], T2[l]);
+const T3 = {
+  en: { rewards: 'Rewards', allTime: 'All', activity: 'Activity', positions: 'Positions', settings: 'Settings', editProfile: 'Edit profile',
+        username: 'Username', displayName: 'Display name', bio: 'Bio', saveChanges: 'Save changes', setProfile: 'Profile and account', setFunds: 'Deposits and withdrawals',
+        cashBalance: 'Available balance', tradesStat: 'trades', joined: 'Joined', winStat: 'win rate', profileSaved: 'Profile saved', usernameTaken: 'That username is taken',
+        badUsername: 'Use 3–20 letters, numbers, _ or .', badImage: 'Image too large', depositAct: 'Deposit', withdrawAct: 'Withdrawal', noActivity: 'No activity yet.', addBio: 'Add a bio in Edit profile.' },
+  pt: { rewards: 'Recompensas', allTime: 'Tudo', activity: 'Atividade', positions: 'Posições', settings: 'Configurações', editProfile: 'Editar perfil',
+        username: 'Nome de utilizador', displayName: 'Nome de exibição', bio: 'Bio', saveChanges: 'Guardar alterações', setProfile: 'Perfil e conta', setFunds: 'Depósitos e levantamentos',
+        cashBalance: 'Saldo disponível', tradesStat: 'operações', joined: 'Entrou em', winStat: 'de acerto', profileSaved: 'Perfil guardado', usernameTaken: 'Esse nome de utilizador já existe',
+        badUsername: 'Use 3–20 letras, números, _ ou .', badImage: 'Imagem demasiado grande', depositAct: 'Depósito', withdrawAct: 'Levantamento', noActivity: 'Ainda sem atividade.', addBio: 'Adicione uma bio em Editar perfil.' },
+  es: { rewards: 'Recompensas', allTime: 'Todo', activity: 'Actividad', positions: 'Posiciones', settings: 'Ajustes', editProfile: 'Editar perfil',
+        username: 'Nombre de usuario', displayName: 'Nombre visible', bio: 'Bio', saveChanges: 'Guardar cambios', setProfile: 'Perfil y cuenta', setFunds: 'Depósitos y retiros',
+        cashBalance: 'Saldo disponible', tradesStat: 'operaciones', joined: 'Se unió en', winStat: 'de acierto', profileSaved: 'Perfil guardado', usernameTaken: 'Ese nombre de usuario ya existe',
+        badUsername: 'Usa 3–20 letras, números, _ o .', badImage: 'Imagen demasiado grande', depositAct: 'Depósito', withdrawAct: 'Retiro', noActivity: 'Aún no hay actividad.', addBio: 'Añade una bio en Editar perfil.' },
+  fr: { rewards: 'Récompenses', allTime: 'Tout', activity: 'Activité', positions: 'Positions', settings: 'Paramètres', editProfile: 'Modifier le profil',
+        username: "Nom d'utilisateur", displayName: "Nom d'affichage", bio: 'Bio', saveChanges: 'Enregistrer', setProfile: 'Profil et compte', setFunds: 'Dépôts et retraits',
+        cashBalance: 'Solde disponible', tradesStat: 'trades', joined: 'Inscrit en', winStat: 'de réussite', profileSaved: 'Profil enregistré', usernameTaken: "Ce nom d'utilisateur est pris",
+        badUsername: 'Utilisez 3 à 20 lettres, chiffres, _ ou .', badImage: 'Image trop lourde', depositAct: 'Dépôt', withdrawAct: 'Retrait', noActivity: "Pas encore d'activité.", addBio: 'Ajoutez une bio dans Modifier le profil.' }
+};
+for (const l of Object.keys(T2)) Object.assign(T[l], T2[l], T3[l]);
 
 let lang = localStorage.getItem('maxbroker_lang') || 'en';
 if (!T[lang]) lang = 'en';
@@ -1300,7 +1436,7 @@ function applyLang() {
   $('langs').innerHTML = Object.keys(T).map(l => `<button class="${l === lang ? 'on' : ''}" onclick="setLang('${l}')">${FLAG_UI[l]}${LANG_NAMES[l]}</button>`).join('');
   renderChips(); renderAccount(); renderProfile(); renderMovers(); renderList(); renderTrades(); renderDetail(); renderTradePanel(); renderDeposit();
 }
-function setLang(l) { lang = l; localStorage.setItem('maxbroker_lang', l); applyLang(); }
+function setLang(l) { lang = l; localStorage.setItem('maxbroker_lang', l); applyLang(); closeSheets(); if ($('setPage').classList.contains('open')) renderSettings(); }
 
 /* =====================================================================
    ACCOUNT
@@ -1334,7 +1470,8 @@ function renderAccount() {
 
   const initials = (user.name || user.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
   const av = user.avatar ? `<img src="${user.avatar}" alt="" referrerpolicy="no-referrer">` : initials;
-  $('topAvatar').innerHTML = av; $('profAvatar').innerHTML = av;
+  $('topAvatar').innerHTML = av;
+  $('nav-profile').innerHTML = user.avatar ? `<span class="nav-av" style="background-image:url('${user.avatar}')"></span>` : ico('ic-user');
   renderTradePanel();
 }
 
@@ -1395,7 +1532,10 @@ function go(view) {
   $('mainScroll').scrollTop = 0;
   if (view === 'home') renderAccount();
   if (view === 'trades') renderTrades();
-  if (view === 'profile') renderProfile();
+  if (view === 'profile') {
+    renderProfile();
+    fetch('/api/withdrawals/' + encodeURIComponent(user.id)).then(r => r.json()).then(d => { wdList = d.withdrawals || []; if (pTab === 'act') renderProfile(); }).catch(() => {});
+  }
 }
 function toggleSearch() {
   go('home');
@@ -1683,20 +1823,183 @@ function renderTrades() {
 /* =====================================================================
    PROFILE
    ===================================================================== */
+let pPeriod = 1, pTab = 'pos', pSeg = 'open', pCat = 'all';
+function initials() { return (user.name || user.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase(); }
 function renderProfile() {
-  $('profName').textContent = user.name || '';
-  $('profEmail').textContent = user.email || '';
-  $('profReal').textContent = money(user.wallets.real);
-  $('profDemoSub').textContent = hasDemo() ? `${money(user.wallets.demo)} · ${t('demoReady')}` : t('demoNone');
-  const b = $('profDemoBtn');
-  b.className = 'pill-btn' + (hasDemo() ? '' : ' orange');
-  b.textContent = hasDemo() ? t('refill') : t('generateShort');
-  b.onclick = hasDemo() ? refillDemo : createDemo;
+  const cover = $('pCover');
+  cover.style.backgroundImage = user.cover ? `url('${user.cover}')` : '';
+  cover.classList.toggle('empty', !user.cover);
+  const av = $('pAvatar');
+  av.style.backgroundImage = user.avatar ? `url('${user.avatar}')` : '';
+  if (!av.querySelector('.ini')) av.insertAdjacentHTML('afterbegin', '<span class="ini"></span>');
+  av.querySelector('.ini').textContent = user.avatar ? '' : initials();
+  $('pName').textContent = user.name || '';
+  $('pUser').textContent = '@' + (user.username || '');
+  $('pBio').textContent = user.bio || '';
+  const mine = closedTrades.filter(x => x.accountType === accountType);
+  const wins = mine.filter(x => x.result === 'WIN').length;
+  const joined = user.createdAt ? new Date(user.createdAt).toLocaleDateString(lang, { month: 'short', year: 'numeric' }) : '';
+  $('pStats').innerHTML = `<span>${ico('ic-candles')}<b>${mine.length}</b> ${t('tradesStat')}</span>
+    <span>${ico('ic-trophy')}<b>${mine.length ? Math.round(wins / mine.length * 100) : 0}%</b> ${t('winStat')}</span>
+    <span>${ico('ic-calendar')}${t('joined')} ${joined}</span>`;
+
+  const v = bal();
+  const [i, c] = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
+  $('pBal').innerHTML = `$${i}<span class="cents">.${c}</span>`;
+  const since = pPeriod ? Date.now() - pPeriod * 86400000 : 0;
+  const inPeriod = mine.filter(x => new Date(x.closedAt).getTime() >= since);
+  const pnl = inPeriod.reduce((s, x) => s + (x.payoutReturn - x.amount), 0);
+  const per = pPeriod ? (pPeriod === 1 ? '24h' : pPeriod + 'd') : t('allTime');
+  $('pBalSub').innerHTML = `<span class="${pnl > 0 ? 'up' : pnl < 0 ? 'down' : ''}">${money(pnl, true)}</span> ${per}`;
+  $('cashLbl').textContent = `${t('cashBalance')} · ${t(accountType)}`;
+  $('cashVal').textContent = money(v);
+  drawEquity(inPeriod, v, pnl);
+
+  $('ptPos').textContent = `${t('positions')} (${openTrades.length})`;
+  $('pFilter').classList.toggle('hidden', pTab !== 'pos');
+  $('pChips').innerHTML = CATS.map(k => `<button class="chip ${k === pCat ? 'on' : ''}" onclick="pCat='${k}'; renderProfile()">${t(k)}</button>`).join('');
+  if (pTab === 'pos') {
+    const list = (pSeg === 'open' ? openTrades : closedTrades).filter(x => pCat === 'all' || (assets[x.symbol] && assets[x.symbol].category === pCat));
+    $('pList').innerHTML = list.length ? list.map(pSeg === 'open' ? posHTML : closedHTML).join('')
+      : `<div class="empty"><div class="eic">${ico('ic-candles')}</div>${t(pSeg === 'open' ? 'noOpen' : 'noClosed')}</div>`;
+  } else {
+    const items = [
+      ...(user.deposits || []).map(d => ({ at: d.at, html: `<div class="act-row"><div class="aic" style="color:var(--green)">${ico('ic-plus')}</div><div class="meta"><b>${t('depositAct')} · ${d.method}</b><span>${new Date(d.at).toLocaleString(lang)}</span></div><div class="v up">+${money(d.credited)}</div></div>` })),
+      ...wdList.map(w => ({ at: w.createdAt, html: `<div class="act-row"><div class="aic">${ico('ic-arrow-down')}</div><div class="meta"><b>${t('withdrawAct')} · ${w.method}</b><span>${new Date(w.createdAt).toLocaleString(lang)}</span></div><div class="v">-${money(w.amount)}<br><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div></div>` })),
+      ...closedTrades.slice(0, 30).map(x => ({ at: x.closedAt, html: closedHTML(x) }))
+    ].sort((a, b) => new Date(b.at) - new Date(a.at));
+    $('pList').innerHTML = items.length ? items.map(x => x.html).join('') : `<div class="empty"><div class="eic">${ico('ic-clock')}</div>${t('noActivity')}</div>`;
+  }
   $('promoStatus').textContent = user.firstDepositAt ? t('promoUsed') : t('promoActive');
+  if ($('setPage').classList.contains('open')) renderSettings();
+}
+document.querySelectorAll('#periods button').forEach(b => b.onclick = () => {
+  pPeriod = Number(b.dataset.p);
+  document.querySelectorAll('#periods button').forEach(x => x.classList.toggle('on', x === b));
+  renderProfile();
+});
+function setPTab(x) { pTab = x; $('ptPos').classList.toggle('on', x === 'pos'); $('ptAct').classList.toggle('on', x === 'act'); renderProfile(); }
+function setPSeg(x) { pSeg = x; $('psOpen').classList.toggle('on', x === 'open'); $('psClosed').classList.toggle('on', x === 'closed'); renderProfile(); }
+
+function drawEquity(trades, endBal, pnl) {
+  const c = $('pChart'), r = c.getBoundingClientRect();
+  if (!r.width) return;
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = r.width * d; c.height = r.height * d;
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const W = r.width, H = r.height;
+  const now = Date.now(), start = pPeriod ? now - pPeriod * 86400000 : (trades.length ? new Date(trades[trades.length - 1].closedAt).getTime() - 3600000 : now - 86400000);
+  const sorted = [...trades].sort((a, b) => new Date(a.closedAt) - new Date(b.closedAt));
+  let b0 = endBal - pnl;
+  const pts = [[start, b0]];
+  sorted.forEach(x => { b0 += x.payoutReturn - x.amount; pts.push([new Date(x.closedAt).getTime(), b0]); });
+  pts.push([now, endBal]);
+  const vals = pts.map(p => p[1]);
+  let mn = Math.min(...vals), mx = Math.max(...vals);
+  if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
+  const X = t0 => 4 + (t0 - start) / (now - start || 1) * (W - 18);
+  const Y = v => 14 + (1 - (v - mn) / (mx - mn)) * (H - 28);
+  const col = pnl > 0 ? '#00E676' : pnl < 0 ? '#FF3B69' : '#FF6A2C';
+  g.fillStyle = 'rgba(255,255,255,.06)';
+  for (let x = 10; x < W; x += 18) for (let y = 8; y < H; y += 18) g.fillRect(x, y, 1, 1);
+  g.beginPath();
+  pts.forEach(([tt, v], i) => { const x = X(tt), y = Y(v); if (i) { g.lineTo(x, Y(pts[i - 1][1])); g.lineTo(x, y); } else g.moveTo(x, y); });
+  g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+  g.lineTo(X(now), H); g.lineTo(X(start), H); g.closePath();
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, col + '33'); gr.addColorStop(1, col + '00');
+  g.fillStyle = gr; g.fill();
+  const ex = X(now), ey = Y(endBal);
+  g.fillStyle = col + '55'; g.beginPath(); g.arc(ex, ey, 11, 0, Math.PI * 2); g.fill();
+  g.fillStyle = col; g.beginPath(); g.arc(ex, ey, 6.5, 0, Math.PI * 2); g.fill();
+}
+
+/* ---------- settings ---------- */
+function openPage(id) { $(id).classList.add('open'); }
+function closePage(id) { $(id).classList.remove('open'); }
+function openSettings() { renderSettings(); openPage('setPage'); }
+function renderSettings() {
   const st = kycStatus(), cap = st.charAt(0).toUpperCase() + st.slice(1);
-  $('kycBadge').className = 'kyc-badge ' + st;
-  $('kycBadge').textContent = t('kyc' + cap);
-  $('kycSub').textContent = t('kyc' + cap + 'Sub');
+  const row = (icon, label, value, fn, cls = '') => `<button class="set-item ${cls}" onclick="${fn}">${ico(icon)}<span>${label}</span><span class="sv">${value || ''}${cls ? '' : ico('ic-chev')}</span></button>`;
+  $('setList').innerHTML =
+    row('ic-user', t('setProfile'), '', "openEdit()") +
+    row('ic-globe', t('language'), LANG_NAMES[lang], "openSheet('langSheet')") +
+    row('ic-shield', t('kycTitle'), `<span class="kyc-badge ${st}">${t('kyc' + cap)}</span>`, "openKyc()") +
+    row('ic-bank', t('setFunds'), '', "openSheet('accSheet')") +
+    row('ic-flask', t('demoAccount'), hasDemo() ? money(user.wallets.demo) : t('generateShort'), "hasDemo() ? refillDemo() : createDemo()") +
+    row('ic-gift', t('rewards'), 'MAX100', "openSheet('rewSheet')") +
+    row('ic-logout', t('logout'), '', 'logout()', 'out');
+}
+
+/* ---------- edit profile ---------- */
+let editImgs = {};
+function openEdit() {
+  editImgs = {};
+  $('eUser').value = user.username || '';
+  $('eName').value = user.name || '';
+  $('eBio').value = user.bio || '';
+  paintEdit();
+  $('eMail').innerHTML = (user.provider === 'google'
+    ? '<svg class="g" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>'
+    : ico('ic-mail')) + `<span>${user.email || ''}</span>`;
+  $('eSave').disabled = true;
+  $('bioCount').textContent = `${$('eBio').value.length} / 160`;
+  closePage('setPage');
+  openPage('editPage');
+}
+function paintEdit() {
+  const cov = editImgs.cover || (editImgs.removeCover ? null : user.cover);
+  $('eCover').style.backgroundImage = cov ? `url('${cov}')` : '';
+  const av = editImgs.avatar || user.avatar;
+  const ea = $('eAvatar');
+  ea.style.backgroundImage = av ? `url('${av}')` : '';
+  let ini = ea.querySelector('.ini'); if (!ini) { ea.insertAdjacentHTML('afterbegin', '<span class="ini"></span>'); ini = ea.querySelector('.ini'); }
+  ini.textContent = av ? '' : initials();
+}
+function editDirty() { $('eSave').disabled = false; $('bioCount').textContent = `${$('eBio').value.length} / 160`; }
+function removeCover() { editImgs.removeCover = true; delete editImgs.cover; paintEdit(); editDirty(); }
+function pickProfileImg(kind, input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    if (kind === 'avatar') {
+      const sz = 400, m = Math.min(img.width, img.height);
+      c.width = c.height = sz;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, sz, sz);
+    } else {
+      const W = 1500, H = 600, rt = W / H;
+      let sw = img.width, sh = sw / rt; if (sh > img.height) { sh = img.height; sw = sh * rt; }
+      c.width = W; c.height = H;
+      c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+    }
+    editImgs[kind] = c.toDataURL('image/jpeg', 0.84);
+    if (kind === 'cover') delete editImgs.removeCover;
+    URL.revokeObjectURL(url);
+    paintEdit(); editDirty();
+  };
+  img.src = url;
+  input.value = '';
+}
+async function saveProfile() {
+  const body = { userId: user.id, username: $('eUser').value.trim().replace(/^@/, ''), displayName: $('eName').value.trim(), bio: $('eBio').value };
+  if (editImgs.avatar) body.avatar = editImgs.avatar;
+  if (editImgs.cover) body.cover = editImgs.cover;
+  if (editImgs.removeCover) body.removeCover = true;
+  $('eSave').disabled = true;
+  try {
+    const r = await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    user = Object.assign(user, d.user);
+    if (!d.user.cover) user.cover = null;
+    persistUser();
+    renderAccount(); renderProfile();
+    closePage('editPage');
+    toast('ok', t('profileSaved'));
+  } catch (e) {
+    $('eSave').disabled = false;
+    toast('bad', e.message === 'USERNAME_TAKEN' ? t('usernameTaken') : e.message === 'BAD_USERNAME' ? t('badUsername') : e.message === 'BAD_IMAGE' ? t('badImage') : t('errUpload'));
+  }
 }
 function logout() { localStorage.removeItem('maxbroker_user'); location.href = '/'; }
 
@@ -2124,7 +2427,7 @@ function pickImg(key, input) {
 /* =====================================================================
    WITHDRAW
    ===================================================================== */
-let wdMethod = 'USDC', wdList = [];
+var wdMethod = 'USDC', wdList = [];
 async function openWithdraw() {
   renderWithdraw(); openSheet('wdSheet');
   try { const r = await fetch('/api/withdrawals/' + encodeURIComponent(user.id)); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
