@@ -105,7 +105,7 @@ app.post('/api/auth', (req, res) => {
 
 // ==================== GOOGLE SIGN-IN ====================
 // Set GOOGLE_CLIENT_ID in Render → Environment to enable the Google button.
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '106452985167-iqhcn81v9bc4qnlfj5vhtjov0k762lre.apps.googleusercontent.com';
 let googleClient = null;
 if (GOOGLE_CLIENT_ID) {
   const { OAuth2Client } = require('google-auth-library');
