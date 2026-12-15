@@ -403,6 +403,12 @@ const SUMUP = {
 const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 10);
 const MAX_DEPOSIT = Number(process.env.MAX_DEPOSIT || 10000);
 const sumupReady = () => !!(SUMUP.key && SUMUP.merchant);
+const merchantCurrency = me => { const p = (me && me.merchant_profile) || me || {}; return (p.default_currency || p.currency || (p.settings && p.settings.currency) || '').toUpperCase() || null; };
+// If SUMUP_CURRENCY is not set, use the currency of the SumUp account itself.
+async function detectSumupCurrency() {
+  if (!sumupReady() || process.env.SUMUP_CURRENCY) return;
+  try { const c = merchantCurrency(await sumup('GET', '/v0.1/me')); if (c) { SUMUP.currency = c; console.log('SumUp account currency:', c); } } catch (_) {}
+}
 const publicBase = req => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 async function sumup(method, pathname, body) {
@@ -414,7 +420,11 @@ async function sumup(method, pathname, body) {
   });
   const text = await r.text();
   let j = {}; try { j = JSON.parse(text); } catch (_) {}
-  if (!r.ok) { const e = new Error((j && (j.message || j.error_code)) || ('SumUp HTTP ' + r.status)); e.status = r.status; throw e; }
+  if (!r.ok) {
+    const errs = Array.isArray(j) ? j : [j];
+    const msg = errs.map(x => [x && (x.message || x.error_message), x && x.error_code, x && x.param ? 'campo: ' + x.param : ''].filter(Boolean).join(' · ')).filter(Boolean).join(' | ') || text.slice(0, 200) || ('SumUp HTTP ' + r.status);
+    const e = new Error(msg); e.status = r.status; e.param = errs[0] && errs[0].param; throw e;
+  }
   return j;
 }
 
@@ -929,6 +939,9 @@ app.post('/api/admin/sumup/test', FULL, async (req, res) => {
     const me = await sumup('GET', '/v0.1/me');
     const code = (me.merchant_profile && me.merchant_profile.merchant_code) || me.merchant_code || null;
     steps.push({ name: 'Chave API', ok: true, info: 'Aceite pela SumUp' + (code ? ` · conta ${code}` : '') });
+    const mc = merchantCurrency(me);
+    if (mc && mc !== SUMUP.currency) steps.push({ name: 'Moeda', ok: false, info: `A conta SumUp é em ${mc}, mas o site está a usar ${SUMUP.currency}. Apague SUMUP_CURRENCY no Render ou mude-a para ${mc}.` });
+    else steps.push({ name: 'Moeda', ok: true, info: (mc || SUMUP.currency) + (mc ? ' (moeda da conta SumUp)' : '') });
     if (code && code !== SUMUP.merchant) steps.push({ name: 'Código de comerciante', ok: false, info: `No Render está ${SUMUP.merchant}, mas a chave pertence a ${code}.` });
     else steps.push({ name: 'Código de comerciante', ok: true, info: SUMUP.merchant });
   } catch (e) {
@@ -1174,4 +1187,5 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`MAX BROKER Server live on port ${PORT}`);
   seedReferencePrices();
+  detectSumupCurrency();
 });
