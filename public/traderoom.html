@@ -354,7 +354,13 @@
     .ring svg { width: 38px; height: 38px; transform: rotate(-90deg); }
     .ring circle { fill: none; stroke-width: 3.5; }
     .ring .bg { stroke: var(--border); }
-    .ring .fg { stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+    .ring .fg { stroke-linecap: round; }
+    .lpnl { font-variant-numeric: tabular-nums; transition: color .3s; }
+    .lpx { transition: color .6s; }
+    .lpx.tk-up { animation: tkUp .7s ease-out; }
+    .lpx.tk-dn { animation: tkDn .7s ease-out; }
+    @keyframes tkUp { 0% { color: var(--green); } 100% { color: var(--text-2); } }
+    @keyframes tkDn { 0% { color: var(--red); } 100% { color: var(--text-2); } }
     .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
     .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 18px 4px; }
     .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
@@ -1936,10 +1942,56 @@ function posHTML(o) {
       <b>${o.symbol} <span class="dir ${o.direction === 'CALL' ? 'u' : 'd'}">${ico(o.direction === 'CALL' ? 'ic-arrow-up' : 'ic-arrow-down')}${t(o.direction === 'CALL' ? 'up' : 'down')}</span></b>
       <span><span class="acct ${o.accountType}">${t(o.accountType)}</span>${t('entry')} ${fmtPx(o.symbol, o.entryPrice)} · ${money(o.amount)}</span>
     </div>
-    <div class="vals" style="margin-right:4px"><b style="color:${col}">${potential}</b><span class="mono">${a ? fmtPx(o.symbol, a.price) : ''}</span></div>
+    <div class="vals" style="margin-right:4px"><b class="lpnl" style="color:${col}">${livePnlText(o)}</b><span class="mono lpx">${a ? fmtPx(o.symbol, livePx(o.symbol)) : ''}</span></div>
     <div class="ring"><svg viewBox="0 0 38 38"><circle class="bg" cx="19" cy="19" r="16"/><circle class="fg" cx="19" cy="19" r="16" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg><span>${Math.ceil(left / 1000)}</span></div>
   </button>`;
 }
+/* ---- live position values: smooth, always-moving numbers (prices glide between ticks) ---- */
+const pxDisp = {}, pnlDisp = {};
+function livePx(sym) { const a = assets[sym]; if (!a) return 0; if (pxDisp[sym] == null) pxDisp[sym] = a.price; return pxDisp[sym]; }
+function pnlTarget(o) {
+  const a = assets[o.symbol]; if (!a) return 0;
+  const p = livePx(o.symbol);
+  const win = o.direction === 'CALL' ? p > o.entryPrice : p < o.entryPrice;
+  return p === o.entryPrice ? 0 : win ? o.amount * o.payout / 100 : -o.amount;
+}
+function livePnlText(o) {
+  const v = pnlDisp[o.id] != null ? pnlDisp[o.id] : (pnlDisp[o.id] = pnlTarget(o));
+  return (v >= 0 ? '+' : '-') + money(Math.abs(v));
+}
+let liveLast = 0;
+function liveLoop(ts) {
+  requestAnimationFrame(liveLoop);
+  if (ts - liveLast < 33) return; // ~30 fps
+  const dt = Math.min(0.2, (ts - liveLast) / 1000 || 0.033); liveLast = ts;
+  const rows = document.querySelectorAll('.pos[data-id]');
+  if (!rows.length) return;
+  const k = 1 - Math.pow(0.002, dt); // glide factor
+  const touched = new Set();
+  rows.forEach(row => {
+    const o = openTrades.find(x => x.id === row.dataset.id); if (!o) return;
+    const a = assets[o.symbol]; if (!a) return;
+    if (!touched.has(o.symbol)) { touched.add(o.symbol); const cur = livePx(o.symbol); pxDisp[o.symbol] = cur + (a.price - cur) * k; }
+    const p = pxDisp[o.symbol];
+    const target = pnlTarget(o);
+    const cur = pnlDisp[o.id] != null ? pnlDisp[o.id] : target;
+    const next = Math.abs(target - cur) < 0.005 ? target : cur + (target - cur) * Math.min(1, k * 1.6);
+    pnlDisp[o.id] = next;
+    const win = next >= 0, col = win ? 'var(--green)' : 'var(--red)';
+    const b = row.querySelector('.lpnl'), sp = row.querySelector('.lpx');
+    if (b) { b.textContent = (next >= 0 ? '+' : '-') + money(Math.abs(next)); b.style.color = col; }
+    if (sp) {
+      const txt = fmtPx(o.symbol, p);
+      if (sp.textContent !== txt) { sp.classList.remove('tk-up', 'tk-dn'); void sp.offsetWidth; sp.classList.add(a.price >= p ? 'tk-up' : 'tk-dn'); sp.textContent = txt; }
+    }
+    const total = o.expiresAt - o.openedAt, left = Math.max(0, o.expiresAt - Date.now());
+    const fg = row.querySelector('.ring .fg'), rs = row.querySelector('.ring span');
+    if (fg) { const C = 2 * Math.PI * 16; fg.style.strokeDashoffset = C * (1 - (total ? left / total : 0)); fg.style.stroke = col; }
+    if (rs) rs.textContent = Math.ceil(left / 1000);
+  });
+}
+requestAnimationFrame(liveLoop);
+
 function closedHTML(x) {
   const res = x.result === 'WIN' ? 'up' : x.result === 'LOSS' ? 'down' : 'muted';
   const net = x.payoutReturn - x.amount;
