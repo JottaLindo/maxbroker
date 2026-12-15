@@ -335,7 +335,7 @@ function lastCandles(n) {
 }
 
 function safeUser(user) {
-  const { password, avatarData, coverData, ...rest } = user;
+  const { password, avatarData, coverData, pushSubs, ...rest } = user;
   if (avatarData) rest.avatar = `/api/media/${user.id}/avatar?v=${user.avatarVersion || 1}`;
   rest.cover = coverData ? `/api/media/${user.id}/cover?v=${user.coverVersion || 1}` : null;
   rest.deposits = (user.deposits || []).slice(-50);
@@ -1217,6 +1217,10 @@ app.post('/api/follow', requireUser, (req, res) => {
 app.get('/api/me/follows', requireUser, (req, res) => {
   res.json({ followers: followersOf(req.user.id).length, following: (req.user.following || []).length });
 });
+app.post('/api/settings/reminders', requireUser, (req, res) => {
+  const u = req.user; u.remind = Object.assign(u.remind || {}, { off: !(req.body && req.body.on) });
+  saveDB(); res.json({ user: safeUser(u) });
+});
 app.post('/api/settings/privacy', requireUser, (req, res) => {
   req.user.private = !!(req.body && req.body.private);
   saveDB();
@@ -1950,6 +1954,49 @@ function pushFor(userId, payload) {
     });
   }
 }
+// ---- "we miss you" reminders: someone who hasn't opened the app for a day ----
+// At most one a day, only between 10:00 and 21:00 in their time zone, and we stop after 3 in a row
+// without them coming back. Each person can switch reminders off in Settings.
+const REMIND = {
+  en: [['Time for a trade? 📈', '{s} moved {c} today. Take a look at the markets.'], ['The markets are moving', 'Open MAX BROKER and see today’s biggest movers.'], ['We miss you 👋', 'Your account is waiting. Check what the markets did today.']],
+  pt: [['Está na hora de uma trade? 📈', '{s} mexeu {c} hoje. Vem ver os mercados.'], ['Os mercados estão a mexer', 'Abre a MAX BROKER e vê os maiores movimentos de hoje.'], ['Temos saudades tuas 👋', 'A tua conta está à tua espera. Vê o que os mercados fizeram hoje.']],
+  es: [['¿Hora de operar? 📈', '{s} se movió {c} hoy. Echa un vistazo a los mercados.'], ['Los mercados se mueven', 'Abre MAX BROKER y mira los mayores movimientos de hoy.'], ['Te echamos de menos 👋', 'Tu cuenta te espera. Mira lo que hicieron hoy los mercados.']],
+  fr: [['L’heure d’un trade ? 📈', '{s} a bougé de {c} aujourd’hui. Jetez un œil aux marchés.'], ['Les marchés bougent', 'Ouvrez MAX BROKER et voyez les plus gros mouvements du jour.'], ['Vous nous manquez 👋', 'Votre compte vous attend. Voyez ce que les marchés ont fait aujourd’hui.']]
+};
+const REMIND_GAP = Number(process.env.REMIND_AFTER_HOURS || 24) * 3600e3;
+function topMover() {
+  let best = null;
+  for (const [sym, a] of Object.entries(db.assets || {})) {
+    if (!a.active || !a.dayOpen) continue;
+    const ch = (a.price - a.dayOpen) / a.dayOpen * 100;
+    if (!best || Math.abs(ch) > Math.abs(best.ch)) best = { sym: sym.replace('/USDC', ''), ch };
+  }
+  return best;
+}
+function localHour(tz) { try { return Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz || 'Europe/Lisbon' }).format(new Date())); } catch (_) { return new Date().getUTCHours(); } }
+function sendReminders() {
+  if (!pushOn) return;
+  const now = Date.now(), mv = topMover();
+  for (const u of db.users) {
+    if (u.blocked || !u.pushSubs || !u.pushSubs.length) continue;
+    const r = u.remind = u.remind || {};
+    if (r.off || (r.streak || 0) >= 3) continue;
+    const seen = Date.parse(u.lastSeenAt || u.lastLoginAt || u.createdAt || 0) || 0;
+    if (now - seen < REMIND_GAP || now - (Date.parse(r.lastAt || 0) || 0) < REMIND_GAP) continue;
+    const h = localHour(u.tz); if (h < 10 || h >= 21) continue;
+    const L = REMIND[String(u.lang || 'en').slice(0, 2)] || REMIND.en;
+    let i = (r.streak || 0) % L.length; if (i === 0 && !mv) i = 1;
+    const c = mv ? (mv.ch >= 0 ? '+' : '') + mv.ch.toFixed(1) + '%' : '';
+    const body = JSON.stringify({ title: L[i][0], body: L[i][1].replace('{s}', mv ? mv.sym : '').replace('{c}', c), url: '/traderoom.html', tag: 'remind' });
+    r.lastAt = new Date().toISOString(); r.streak = (r.streak || 0) + 1;
+    for (const sub of u.pushSubs.slice()) webpush.sendNotification(sub, body, { TTL: 6 * 3600 }).catch(e => {
+      if (e.statusCode === 404 || e.statusCode === 410) { u.pushSubs = u.pushSubs.filter(x => x.endpoint !== sub.endpoint); saveDB(); }
+    });
+  }
+  saveDB();
+}
+setInterval(sendReminders, 15 * 60 * 1000);
+
 app.get('/api/push/key', (req, res) => res.json({ key: pushSetup.key || null, enabled: pushOn }));
 app.post('/api/push/subscribe', requireUser, (req, res) => {
   const sub = req.body && req.body.subscription;
@@ -2037,9 +2084,8 @@ function publicTrade(t) {
 
 function sendToUser(userId, payload) {
   const msg = JSON.stringify(payload);
-  let online = false;
-  wss.clients.forEach(c => { if (c.userId === userId && c.readyState === WebSocket.OPEN) { c.send(msg); online = true; } });
-  if (!online) pushFor(userId, payload);
+  wss.clients.forEach(c => { if (c.userId === userId && c.readyState === WebSocket.OPEN) c.send(msg); });
+  pushFor(userId, payload); // sent whether the app is open or closed
 }
 
 function checkExpiredTrades(now) {
@@ -2094,6 +2140,7 @@ const DURATIONS = [30, 60, 120, 300, 900];
 
 wss.on('connection', (ws) => {
   ws.send(JSON.stringify({ type: 'INIT', assets: db.assets, history: lastCandles(60), feePct: TRADE_FEE_PCT }));
+  ws.on('close', () => { const u = ws.userId && db.users.find(x => x.id === ws.userId); if (u) u.lastSeenAt = new Date().toISOString(); });
 
   ws.on('message', (raw) => {
     let msg;
@@ -2111,6 +2158,9 @@ wss.on('connection', (ws) => {
       const user = userFromToken(msg.token);
       if (!user || user.blocked) return ws.send(JSON.stringify({ type: 'SESSION_INVALID' }));
       ws.userId = user.id;
+      user.lastSeenAt = new Date().toISOString();
+      if (user.remind) user.remind.streak = 0; // came back: reset the reminder count
+      if (typeof msg.tz === 'string' && msg.tz.length < 50) user.tz = msg.tz;
       const open = [...activeTrades.values()].filter(t => t.userId === user.id).map(publicTrade);
       const closed = db.tradesHistory.filter(t => t.userId === user.id).slice(-50).reverse();
       ws.send(JSON.stringify({ type: 'SESSION', wallets: user.wallets, openTrades: open, closedTrades: closed }));
