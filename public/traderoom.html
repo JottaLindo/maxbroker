@@ -1201,7 +1201,7 @@ const T = {
     deposit: 'Depositar', refill: 'Recarregar', today: 'hoje', topMovers: 'Maiores movimentos hoje',
     favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices', stocks: 'Ações',
     otcTitle: 'Mercados OTC 24/7', otcText: 'Negoceie a qualquer hora, incluindo fins de semana. As cotações OTC são fornecidas pela MAX BROKER.',
-    payout: 'Payout', noFav: 'Ainda sem favoritos. Toque na estrela de qualquer mercado para o adicionar aqui.', noResults: 'Nenhum mercado encontrado.',
+    payout: 'Retorno', noFav: 'Ainda sem favoritos. Toque na estrela de qualquer mercado para o adicionar aqui.', noResults: 'Nenhum mercado encontrado.',
     searchPh: 'Pesquisar Bitcoin, EUR/USD, Ouro…',
     up: 'Subir', down: 'Descer', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
     depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
@@ -1231,7 +1231,7 @@ const T = {
     deposit: 'Depositar', refill: 'Recargar', today: 'hoy', topMovers: 'Mayores movimientos hoy',
     favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Materias primas', indices: 'Índices', stocks: 'Acciones',
     otcTitle: 'Mercados OTC 24/7', otcText: 'Opera a cualquier hora, incluidos los fines de semana. Las cotizaciones OTC las proporciona MAX BROKER.',
-    payout: 'Pago', noFav: 'Aún no tienes favoritos. Toca la estrella de cualquier mercado para añadirlo.', noResults: 'No se encontraron mercados.',
+    payout: 'Retorno', noFav: 'Aún no tienes favoritos. Toca la estrella de cualquier mercado para añadirlo.', noResults: 'No se encontraron mercados.',
     searchPh: 'Buscar Bitcoin, EUR/USD, Oro…',
     up: 'Sube', down: 'Baja', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
     depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
@@ -1521,6 +1521,16 @@ Object.assign(ICONS, {
   'KO': () => tick('#E41E2B', '#A3121C', 'KO')
 });
 
+const LANGS_I = { en: 0, pt: 1, es: 2, fr: 3 };
+const CUR_NAMES = {"USD": ["US Dollar", "Dólar americano", "Dólar estadounidense", "Dollar américain"], "EUR": ["Euro", "Euro", "Euro", "Euro"], "GBP": ["British Pound", "Libra esterlina", "Libra esterlina", "Livre sterling"], "JPY": ["Japanese Yen", "Iene japonês", "Yen japonés", "Yen japonais"], "CHF": ["Swiss Franc", "Franco suíço", "Franco suizo", "Franc suisse"], "CAD": ["Canadian Dollar", "Dólar canadiano", "Dólar canadiense", "Dollar canadien"], "AUD": ["Australian Dollar", "Dólar australiano", "Dólar australiano", "Dollar australien"], "NZD": ["New Zealand Dollar", "Dólar neozelandês", "Dólar neozelandés", "Dollar néo-zélandais"], "MXN": ["Mexican Peso", "Peso mexicano", "Peso mexicano", "Peso mexicain"], "BRL": ["Brazilian Real", "Real brasileiro", "Real brasileño", "Réal brésilien"], "ZAR": ["South African Rand", "Rand sul-africano", "Rand sudafricano", "Rand sud-africain"], "TRY": ["Turkish Lira", "Lira turca", "Lira turca", "Livre turque"]};
+const MKT_NAMES = {"XAU/USD": ["Gold", "Ouro", "Oro", "Or"], "XAG/USD": ["Silver", "Prata", "Plata", "Argent"], "WTI/USD": ["Crude Oil WTI", "Petróleo WTI", "Petróleo WTI", "Pétrole WTI"], "BRENT/USD": ["Brent Crude Oil", "Petróleo Brent", "Petróleo Brent", "Pétrole Brent"], "XPT/USD": ["Platinum", "Platina", "Platino", "Platine"], "NGAS/USD": ["Natural Gas", "Gás natural", "Gas natural", "Gaz naturel"], "COPPER/USD": ["Copper", "Cobre", "Cobre", "Cuivre"], "US500": ["US 500", "EUA 500", "EE. UU. 500", "États-Unis 500"], "US100": ["US Tech 100", "EUA Tecnologia 100", "EE. UU. Tecnología 100", "États-Unis Tech 100"], "DE40": ["Germany 40", "Alemanha 40", "Alemania 40", "Allemagne 40"], "UK100": ["UK 100", "Reino Unido 100", "Reino Unido 100", "Royaume-Uni 100"], "JP225": ["Japan 225", "Japão 225", "Japón 225", "Japon 225"], "FR40": ["France 40", "França 40", "Francia 40", "France 40"], "EU50": ["Euro Stoxx 50", "Euro Stoxx 50", "Euro Stoxx 50", "Euro Stoxx 50"], "US30": ["Wall Street 30", "Wall Street 30", "Wall Street 30", "Wall Street 30"]};
+function aName(sym) {
+  const a = assets[sym]; if (!a) return sym;
+  const li = LANGS_I[lang] || 0;
+  if (MKT_NAMES[sym]) return MKT_NAMES[sym][li];
+  if (a.category === 'forex') { const [b, q] = sym.split('/'); if (CUR_NAMES[b] && CUR_NAMES[q]) return `${CUR_NAMES[b][li]} / ${CUR_NAMES[q][li]}`; }
+  return a.name;
+}
 function assetIcon(sym, cls = 'aico') {
   let inner;
   if (ICONS[sym]) inner = ICONS[sym]();
@@ -1539,7 +1549,7 @@ const PAY_ICONS = {
   ETH: () => ICONS['ETH/USDC'](),
   CARD: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><rect x="9" y="12.5" width="22" height="15" rx="2.5" fill="none" stroke="#F8FAFC" stroke-width="1.8"/><path d="M9 17h22" stroke="#F8FAFC" stroke-width="2.6"/><path d="M12.5 23.5h5" stroke="#00E676" stroke-width="1.8" stroke-linecap="round"/>',
   SKRILL: () => '<defs><clipPath id="skc"><rect width="40" height="40" rx="11"/></clipPath></defs><image href="/assets/pay-skrill.png" width="40" height="40" clip-path="url(#skc)" preserveAspectRatio="xMidYMid slice"/>',
-  MBWAY: () => '<rect width="40" height="40" rx="11" fill="#FFF"/><text x="20" y="18.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="10" fill="#D6001C">MB</text><text x="20" y="28.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="8" fill="#111">WAY</text>',
+  MBWAY: () => '<defs><clipPath id="mbc"><rect width="40" height="40" rx="11"/></clipPath></defs><image href="/assets/pay-mbway.png" width="40" height="40" clip-path="url(#mbc)" preserveAspectRatio="xMidYMid slice"/>',
   CRYPTO: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><circle cx="16" cy="20" r="8.5" fill="#F7931A"/><text x="16" y="23.6" text-anchor="middle" font-family="Inter" font-weight="900" font-size="10" fill="#FFF">₿</text><circle cx="25.5" cy="20" r="8.5" fill="#26A17B" stroke="#1E2536" stroke-width="1.6"/><path d="M21.5 16.5h8v1.9h-3v6.6h-2V18.4h-3z" fill="#FFF"/>',
   BANK: () => '<circle cx="20" cy="20" r="20" fill="#1E2536"/><path d="M10 16.5L20 10.5l10 6zM11.5 28.5h17M13 18.5v7.5M18 18.5v7.5M22 18.5v7.5M27 18.5v7.5" stroke="#F8FAFC" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'
 };
@@ -1776,7 +1786,7 @@ function listSymbols() {
     if (!a.active) return false;
     if (tab === 'fav' && !favorites.includes(s)) return false;
     if (tab === 'mkt' && category !== 'all' && a.category !== category) return false;
-    if (q && !(s.toLowerCase().includes(q) || a.name.toLowerCase().includes(q))) return false;
+    if (q && !(s.toLowerCase().includes(q) || a.name.toLowerCase().includes(q) || aName(s).toLowerCase().includes(q))) return false;
     return true;
   });
 }
@@ -1796,7 +1806,7 @@ function renderList() {
       ${assetIcon(s)}
       <div class="meta">
         <div class="sym">${s}<span class="otc">OTC</span></div>
-        <div class="sub"><span class="pay">${a.payout}%</span><span>·</span><span>${a.name}</span></div>
+        <div class="sub"><span class="pay">${a.payout}%</span><span>·</span><span>${aName(s)}</span></div>
       </div>
       <div class="vals"><div class="pr" data-p="${s}">${fmtPx(s, a.price)}</div><div class="ch" data-c="${s}"></div></div>
     </button>`;
@@ -1844,7 +1854,7 @@ function renderDetail() {
   const a = assets[selected];
   $('dIcon').innerHTML = assetIcon(selected);
   $('dSym').innerHTML = `${selected}<span class="otc">OTC</span>`;
-  $('dName').textContent = `${a.name} · ${t(a.category)}`;
+  $('dName').textContent = `${aName(selected)} · ${t(a.category)}`;
   $('dPayout').textContent = a.payout + '%';
   const fav = favorites.includes(selected);
   $('dFav').classList.toggle('fav', fav);
