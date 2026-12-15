@@ -646,11 +646,23 @@ function vSettings() {
     </div>
     <div class="card"><div class="ch"><div><b>SumUp · Depósitos</b><span>Pagamentos com cartão</span></div>${D.sumup.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill r">Por configurar</span>'}</div>
       <div class="kv">${row('Moeda', esc(D.sumup.currency))}${row('Webhook', `<span class="mono" style="font-size:11px">${esc(hook)}</span>`)}</div>
-      <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p></div>
+      <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p>
+      ${can() ? `<button class="btn btn-w btn-full" id="sumupTestBtn" onclick="testSumup()">${ico('i-activity')}Testar ligação à SumUp</button>` : ''}
+      <div id="sumupTest"></div></div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
       <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span>. O assistente só lê os dados e não altera nada.</p>
       <div class="sec">Armazenamento</div><p class="muted" style="line-height:1.7">Persistent Disk em <span class="mono">/var/data</span> + <span class="mono">DATA_DIR=/var/data</span> para os dados não se apagarem.</p></div>
   </div></div>`;
+}
+async function testSumup() {
+  const b = $('sumupTestBtn'); b.disabled = true; b.innerHTML = 'A testar…';
+  try {
+    const r = await (await api('/api/admin/sumup/test', { method: 'POST' })).json();
+    let st = {}; try { st = await (await api('/api/admin/sumup/status')).json(); } catch (_) {}
+    $('sumupTest').innerHTML = `<div class="sec">Resultado</div>` + r.steps.map(x => `<div class="feed-i"><span class="fi" style="color:${x.ok ? 'var(--green)' : 'var(--red)'}">${ico(x.ok ? 'i-check' : 'i-x')}</span><div class="ft"><b>${esc(x.name)}</b><span>${esc(x.info)}</span></div></div>`).join('')
+      + (st.lastError ? `<div class="sec">Último erro registado</div><div class="kv"><div>Quando</div><div>${dt(st.lastError.at)}</div><div>Passo</div><div>${esc(st.lastError.step)}</div><div>Resposta</div><div class="mono" style="font-size:11.5px">${esc((st.lastError.status || '') + ' ' + st.lastError.message)}</div></div>` : '');
+  } catch (e) { toast(e.message, 'bad'); }
+  b.disabled = false; b.innerHTML = ico('i-activity') + 'Testar ligação à SumUp';
 }
 let newRole = 'support';
 function openMember(a) {

@@ -417,12 +417,26 @@ async function sumup(method, pathname, body) {
 
 async function rateToUsd(cur) {
   if (cur === 'USD') return 1;
-  try {
-    const r = await fetch(`https://api.frankfurter.app/latest?from=${cur}&to=USD`, { signal: AbortSignal.timeout(6000) });
-    const j = await r.json();
-    if (j.rates && j.rates.USD > 0) return j.rates.USD;
-  } catch (_) {}
+  const sources = [
+    [`https://api.frankfurter.app/latest?from=${cur}&to=USD`, j => j.rates && j.rates.USD],
+    [`https://api.frankfurter.dev/v1/latest?base=${cur}&symbols=USD`, j => j.rates && j.rates.USD],
+    [`https://open.er-api.com/v6/latest/${cur}`, j => j.rates && j.rates.USD]
+  ];
+  for (const [url, pick] of sources) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const v = Number(pick(await r.json()));
+      if (v > 0) return v;
+    } catch (_) {}
+  }
   return null;
+}
+
+// Last SumUp problem, shown in the admin Settings page.
+let lastSumupError = null;
+function noteSumupError(step, e) {
+  lastSumupError = { at: new Date().toISOString(), step, status: e.status || null, message: String(e.message || e).slice(0, 300) };
+  console.error('SumUp', step, lastSumupError.status, lastSumupError.message);
 }
 
 app.get('/api/deposits/config', (req, res) => {
@@ -435,7 +449,7 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
   const amount = round(Number(req.body && req.body.amount), 2);
   if (!(amount >= MIN_DEPOSIT) || amount > MAX_DEPOSIT) return res.status(400).json({ error: 'BAD_AMOUNT' });
   const rate = await rateToUsd(SUMUP.currency);
-  if (!rate) return res.status(503).json({ error: 'RATE_UNAVAILABLE' });
+  if (!rate) { noteSumupError('exchange_rate', new Error('Could not fetch ' + SUMUP.currency + '→USD rate')); return res.status(503).json({ error: 'RATE_UNAVAILABLE' }); }
 
   const ref = 'dep_' + crypto.randomBytes(10).toString('hex');
   const base = publicBase(req);
@@ -459,8 +473,8 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
     saveDB();
     res.json({ ref, url: co.hosted_checkout_url });
   } catch (e) {
-    console.error('SumUp checkout error:', e.message);
-    res.status(502).json({ error: 'PROVIDER_ERROR' });
+    noteSumupError('create_checkout', e);
+    res.status(502).json({ error: 'PROVIDER_ERROR', status: e.status || null });
   }
 });
 
@@ -490,7 +504,7 @@ async function settlePayment(p) {
       saveDB();
     }
   } catch (e) {
-    console.error('SumUp status error:', e.message);
+    noteSumupError('check_status', e);
   } finally {
     settling.delete(p.id);
   }
@@ -902,6 +916,38 @@ DATA (JSON): ${JSON.stringify(platformSnapshot())}`;
 });
 
 app.get('/api/admin/assistant/status', (req, res) => res.json({ enabled: !!process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }));
+
+app.get('/api/admin/sumup/status', (req, res) => res.json({ enabled: sumupReady(), currency: SUMUP.currency, merchantCode: SUMUP.merchant ? SUMUP.merchant.slice(0, 4) + '…' : null, lastError: lastSumupError }));
+
+app.post('/api/admin/sumup/test', FULL, async (req, res) => {
+  const steps = [];
+  if (!sumupReady()) return res.json({ ok: false, steps: [{ name: 'Configuração', ok: false, info: 'Faltam SUMUP_API_KEY ou SUMUP_MERCHANT_CODE no Render.' }] });
+  try {
+    const me = await sumup('GET', '/v0.1/me');
+    const code = (me.merchant_profile && me.merchant_profile.merchant_code) || me.merchant_code || null;
+    steps.push({ name: 'Chave API', ok: true, info: 'Aceite pela SumUp' + (code ? ` · conta ${code}` : '') });
+    if (code && code !== SUMUP.merchant) steps.push({ name: 'Código de comerciante', ok: false, info: `No Render está ${SUMUP.merchant}, mas a chave pertence a ${code}.` });
+    else steps.push({ name: 'Código de comerciante', ok: true, info: SUMUP.merchant });
+  } catch (e) {
+    steps.push({ name: 'Chave API', ok: false, info: `SumUp respondeu ${e.status || ''}: ${e.message}` });
+    return res.json({ ok: false, steps });
+  }
+  const rate = await rateToUsd(SUMUP.currency);
+  steps.push({ name: 'Câmbio ' + SUMUP.currency + '→USD', ok: !!rate, info: rate ? String(rate) : 'Sem acesso aos serviços de câmbio' });
+  try {
+    const co = await sumup('POST', '/v0.1/checkouts', {
+      amount: 1, currency: SUMUP.currency, checkout_reference: 'test_' + crypto.randomBytes(8).toString('hex'),
+      merchant_code: SUMUP.merchant, description: 'MAX BROKER connection test',
+      redirect_url: `${publicBase(req)}/traderoom.html`, hosted_checkout: { enabled: true }
+    });
+    steps.push({ name: 'Criar pagamento', ok: !!co.hosted_checkout_url, info: co.hosted_checkout_url ? 'Página de pagamento criada' : 'A SumUp não devolveu a página de pagamento (Hosted Checkout)' });
+    try { await sumup('DELETE', `/v0.1/checkouts/${encodeURIComponent(co.id)}`); } catch (_) {}
+  } catch (e) {
+    noteSumupError('test_checkout', e);
+    steps.push({ name: 'Criar pagamento', ok: false, info: `SumUp respondeu ${e.status || ''}: ${e.message}` });
+  }
+  res.json({ ok: steps.every(x => x.ok), steps });
+});
 
 app.get('/api/admin/kyc', (req, res) => {
   const list = db.users.filter(u => u.kyc).map(u => ({ userId: u.id, email: u.email, name: u.name, kyc: u.kyc }));
