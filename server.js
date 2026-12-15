@@ -342,6 +342,7 @@ function safeUser(user) {
   rest.withdrawable = withdrawableOf(user);
   rest.bonusLocked = round(user.bonusLocked || 0, 2);
   rest.bonusAllowance = round(user.bonusAllowance || 0, 2);
+  rest.pro = proPublic(user);
   if (rest.kyc) {
     const { files, ...kyc } = rest.kyc;
     rest.kyc = kyc;
@@ -838,11 +839,105 @@ app.post('/api/stripe/webhook', async (req, res) => {
   const ev = req.body || {};
   const obj = ev.data && ev.data.object;
   if (obj && /^checkout\.session\./.test(ev.type || '')) {
-    const p = (db.payments || []).find(x => x.provider === 'stripe' && x.checkoutId === obj.id);
-    if (p) await settlePayment(p);
+    if (obj.mode === 'subscription') await activateProFromSession(obj.id).catch(e => noteStripeError('pro_webhook', e));
+    else {
+      const p = (db.payments || []).find(x => x.provider === 'stripe' && x.checkoutId === obj.id);
+      if (p) await settlePayment(p);
+    }
+  }
+  if (obj && /^customer\.subscription\./.test(ev.type || '')) {
+    const u = db.users.find(x => x.pro && x.pro.subscriptionId === obj.id);
+    if (u) { applySubscription(u, obj); saveDB(); sendToUser(u.id, { type: 'PRO_UPDATED', pro: proPublic(u) }); }
   }
   res.json({ received: true });
 });
+
+// ==================== MAX PRO (monthly subscription: verified badge + colour) ====================
+const PRO_PRICE_CENTS = Math.round(Number(process.env.PRO_PRICE_EUR || 19.99) * 100);
+const BADGE_COLORS = ['green', 'blue', 'gold', 'purple', 'pink', 'red', 'orange', 'white'];
+function isPro(u) {
+  const p = u && u.pro; if (!p) return false;
+  if (p.comp) return true;
+  return ['active', 'trialing', 'past_due'].includes(p.status) && (p.periodEnd || 0) * 1000 > Date.now() - 3 * 86400000;
+}
+function proPublic(u) {
+  const p = u.pro || {};
+  return { active: isPro(u), comp: !!p.comp, status: p.status || null, periodEnd: p.periodEnd || null, cancelAtPeriodEnd: !!p.cancelAtPeriodEnd, color: u.badgeColor || 'green' };
+}
+function applySubscription(u, sub) {
+  u.pro = Object.assign(u.pro || {}, {
+    subscriptionId: sub.id, customerId: sub.customer, status: sub.status,
+    periodEnd: sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end) || null,
+    cancelAtPeriodEnd: !!sub.cancel_at_period_end, updatedAt: new Date().toISOString()
+  });
+}
+async function activateProFromSession(sessionId) {
+  const sess = await stripe('GET', `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  if (sess.mode !== 'subscription' || sess.status !== 'complete' || !sess.subscription) return null;
+  const u = db.users.find(x => x.id === (sess.metadata && sess.metadata.user));
+  if (!u) return null;
+  const sub = await stripe('GET', `/v1/subscriptions/${encodeURIComponent(sess.subscription)}`);
+  applySubscription(u, sub);
+  saveDB();
+  sendToUser(u.id, { type: 'PRO_UPDATED', pro: proPublic(u) });
+  return u;
+}
+app.get('/api/pro', requireUser, (req, res) => res.json({ pro: proPublic(req.user), price: PRO_PRICE_CENTS / 100, currency: 'EUR', enabled: stripeReady(), colors: BADGE_COLORS }));
+app.post('/api/pro/checkout', requireUser, async (req, res) => {
+  if (!stripeReady()) return res.status(503).json({ error: 'PRO_DISABLED' });
+  if (isPro(req.user) && !req.user.pro.comp) return res.status(400).json({ error: 'ALREADY_PRO' });
+  const base = publicBase(req);
+  try {
+    const sess = await stripe('POST', '/v1/checkout/sessions', {
+      mode: 'subscription', 'managed_payments[enabled]': 'false',
+      'line_items[0][quantity]': '1',
+      'line_items[0][price_data][currency]': 'eur',
+      'line_items[0][price_data][unit_amount]': String(PRO_PRICE_CENTS),
+      'line_items[0][price_data][recurring][interval]': 'month',
+      'line_items[0][price_data][product_data][name]': 'MAX BROKER · Max Pro',
+      client_reference_id: req.user.id, 'metadata[user]': req.user.id, 'subscription_data[metadata][user]': req.user.id,
+      customer: (req.user.pro && req.user.pro.customerId) || undefined,
+      customer_email: (req.user.pro && req.user.pro.customerId) ? undefined : (req.user.email || undefined),
+      locale: { pt: 'pt', es: 'es', fr: 'fr' }[req.body && req.body.lang] || 'en',
+      success_url: `${base}/traderoom.html?pro={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/traderoom.html`
+    });
+    res.json({ url: sess.url });
+  } catch (e) { noteStripeError('pro_checkout', e); res.status(502).json({ error: 'PROVIDER_ERROR' }); }
+});
+app.post('/api/pro/verify', requireUser, async (req, res) => {
+  try {
+    const sid = String((req.body && req.body.session) || '');
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return res.status(400).json({ error: 'BAD_SESSION' });
+    const u = await activateProFromSession(sid);
+    if (u && u.id !== req.user.id) return res.status(403).json({ error: 'FORBIDDEN' });
+    res.json({ pro: proPublic(req.user) });
+  } catch (e) { noteStripeError('pro_verify', e); res.status(502).json({ error: 'PROVIDER_ERROR' }); }
+});
+app.post('/api/pro/cancel', requireUser, async (req, res) => {
+  const p = req.user.pro;
+  if (!p || !p.subscriptionId) return res.status(400).json({ error: 'NO_SUBSCRIPTION' });
+  try {
+    const resume = !!(req.body && req.body.resume);
+    const sub = await stripe('POST', `/v1/subscriptions/${encodeURIComponent(p.subscriptionId)}`, { cancel_at_period_end: resume ? 'false' : 'true' });
+    applySubscription(req.user, sub); saveDB();
+    res.json({ pro: proPublic(req.user) });
+  } catch (e) { noteStripeError('pro_cancel', e); res.status(502).json({ error: 'PROVIDER_ERROR' }); }
+});
+app.post('/api/pro/color', requireUser, (req, res) => {
+  if (!isPro(req.user)) return res.status(403).json({ error: 'NOT_PRO' });
+  const c = String((req.body && req.body.color) || '');
+  if (!BADGE_COLORS.includes(c)) return res.status(400).json({ error: 'BAD_COLOR' });
+  req.user.badgeColor = c; saveDB();
+  res.json({ pro: proPublic(req.user) });
+});
+// Keep subscription status fresh even if a webhook was missed.
+setInterval(async () => {
+  if (!stripeReady()) return;
+  for (const u of db.users.filter(x => x.pro && x.pro.subscriptionId && !x.pro.comp)) {
+    if (u.pro.checkedAt && Date.now() - u.pro.checkedAt < 6 * 3600000) continue;
+    try { const sub = await stripe('GET', `/v1/subscriptions/${encodeURIComponent(u.pro.subscriptionId)}`); applySubscription(u, sub); u.pro.checkedAt = Date.now(); saveDB(); } catch (_) {}
+  }
+}, 15 * 60000);
 
 // Skrill posts the payment result here. Only trusted if md5sig matches our secret word
 // and the payee, reference, amount and currency all match what we created.
@@ -931,14 +1026,15 @@ function realStats(userId) {
 }
 function publicCard(u) {
   const su = safeUser(u);
-  return { id: u.id, username: u.username, name: u.name, avatar: su.avatar || null, verified: !!(u.kyc && u.kyc.status === 'approved'), influencer: (u.bonusAllowance || 0) > 0 || !!u.influencer };
+  return { id: u.id, username: u.username, name: u.name, avatar: su.avatar || null, verified: isPro(u), badgeColor: isPro(u) ? (u.badgeColor || 'green') : null, influencer: (u.bonusAllowance || 0) > 0 || !!u.influencer };
 }
 app.get('/api/users/search', requireUser, (req, res) => {
   const q = String(req.query.q || '').trim().replace(/^@/, '').toLowerCase();
   if (q.length < 2) return res.json({ users: [] });
   const list = db.users.filter(u => !u.blocked && (!u.private || u.id === req.user.id) &&
     ((u.username || '').toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q)));
-  list.sort((a, b) => ((a.username || '').toLowerCase().startsWith(q) ? 0 : 1) - ((b.username || '').toLowerCase().startsWith(q) ? 0 : 1));
+  const rank = u => ((u.username || '').toLowerCase().startsWith(q) ? 0 : 2) + (isPro(u) ? 0 : 1);
+  list.sort((a, b) => rank(a) - rank(b));
   res.json({ users: list.slice(0, 20).map(publicCard) });
 });
 app.get('/api/users/:username', requireUser, (req, res) => {
@@ -1484,6 +1580,17 @@ app.get('/api/admin/kyc/:userId/file/:which', async (req, res) => {
   if (!full) return res.status(404).end();
   res.set('Cache-Control', 'no-store');
   res.sendFile(full);
+});
+
+app.post('/api/admin/user/:id/pro', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  const on = !!(req.body && req.body.comp);
+  user.pro = Object.assign(user.pro || {}, { comp: on });
+  logAdmin(req, on ? 'pro_comp_on' : 'pro_comp_off', user.email);
+  saveDB();
+  sendToUser(user.id, { type: 'PRO_UPDATED', pro: proPublic(user) });
+  res.json({ success: true });
 });
 
 app.post('/api/admin/user/:id/allowance', FULL, (req, res) => {

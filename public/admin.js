@@ -492,6 +492,9 @@ function openUser(id) {
     <div class="sec">Saldos</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
     ${can() ? `<button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>` : ''}
+    <div class="sec">Max Pro</div>
+    <div class="kv"><div>Estado</div><div>${u.pro && u.pro.active ? `<span class="pill g">Ativo${u.pro.comp ? ' · oferta' : ''}</span>` : '<span class="pill n">Sem Max Pro</span>'}</div>${u.pro && u.pro.periodEnd && !u.pro.comp ? `<div>${u.pro.cancelAtPeriodEnd ? 'Termina' : 'Renova'}</div><div>${dt(new Date(u.pro.periodEnd * 1000).toISOString())}</div>` : ''}</div>
+    ${can() ? `<button class="btn btn-gh btn-full" onclick="setProComp('${u.id}', ${!(u.pro && u.pro.comp)})">${ico('i-check')}${u.pro && u.pro.comp ? 'Retirar Max Pro oferecido' : 'Oferecer Max Pro (grátis)'}</button>` : ''}
     <div class="sec">Afiliado · bancas bónus</div>
     ${(() => {
       const refs = D.users.filter(x => x.referredBy === u.id), refIds = new Set(refs.map(x => x.id));
@@ -517,6 +520,10 @@ function openUser(id) {
     ${can() ? `<div class="sec">Acesso</div>
     <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>` : ''}`);
   if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
+}
+async function setProComp(id, comp) {
+  if (!confirm(comp ? 'Oferecer Max Pro a esta conta? Fica com o selo sem pagar.' : 'Retirar o Max Pro oferecido?')) return;
+  try { await api(`/api/admin/user/${id}/pro`, { method: 'POST', body: { comp } }); toast(comp ? 'Max Pro oferecido' : 'Max Pro retirado'); await refresh(); openUser(id); } catch (e) { toast(e.message, 'bad'); }
 }
 async function saveAllowance(id) {
   const v = parseFloat(($('edAllow').value || '0').replace(',', '.'));
