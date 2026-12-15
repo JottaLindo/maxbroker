@@ -96,9 +96,61 @@ app.post('/api/auth', (req, res) => {
     return res.json({ user: safeUser });
   } else {
     if (!user) return res.status(401).json({ error: 'Account not found. Please create an account first.' });
+    if (!user.password) return res.status(401).json({ error: 'This account uses Google sign-in. Please continue with Google.' });
     if (user.password !== password) return res.status(401).json({ error: 'Invalid password.' });
     const { password: _, ...safeUser } = user;
     return res.json({ user: safeUser });
+  }
+});
+
+// ==================== GOOGLE SIGN-IN ====================
+// Set GOOGLE_CLIENT_ID in Render → Environment to enable the Google button.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+let googleClient = null;
+if (GOOGLE_CLIENT_ID) {
+  const { OAuth2Client } = require('google-auth-library');
+  googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+}
+
+app.get('/api/config', (req, res) => {
+  res.json({ googleClientId: GOOGLE_CLIENT_ID || null });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  if (!googleClient) return res.status(503).json({ error: 'Google sign-in is not configured yet.' });
+  const { credential, currency } = req.body || {};
+  if (!credential) return res.status(400).json({ error: 'Missing Google credential.' });
+
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
+    const p = ticket.getPayload();
+    if (!p || !p.email || !p.email_verified) return res.status(401).json({ error: 'Google account email is not verified.' });
+
+    let user = db.users.find(u => u.email.toLowerCase() === p.email.toLowerCase());
+    if (!user) {
+      user = {
+        id: 'mb_' + Date.now(),
+        name: p.name || p.email.split('@')[0],
+        email: p.email,
+        password: null,
+        provider: 'google',
+        googleId: p.sub,
+        avatar: p.picture || null,
+        currency: currency || 'USD',
+        promoCode: 'MAX100',
+        wallets: { demo: 10000.00, real: 0.00 },
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(user);
+    } else if (!user.googleId) {
+      user.googleId = p.sub;
+      if (!user.avatar && p.picture) user.avatar = p.picture;
+    }
+    saveDB();
+    const { password: _, ...safeUser } = user;
+    return res.json({ user: safeUser });
+  } catch (err) {
+    return res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
   }
 });
 
