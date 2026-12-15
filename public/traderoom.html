@@ -263,8 +263,9 @@
 
     .chart-wrap { position: relative; height: 44vh; min-height: 280px; max-height: 460px; margin-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
     .chart-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .chart-ctrl { display: flex; align-items: center; gap: 4px; padding: 10px 14px 0; }
-    .tf { padding: 9px 13px; border-radius: 10px; font-size: 14px; font-weight: 800; color: var(--text-3); }
+    .chart-ctrl { display: flex; align-items: center; gap: 2px; padding: 10px 10px 0; overflow-x: auto; scrollbar-width: none; }
+    .chart-ctrl::-webkit-scrollbar { display: none; }
+    .tf { flex-shrink: 0; padding: 9px 11px; border-radius: 10px; font-size: 13.5px; font-weight: 800; color: var(--text-3); }
     .tf.on { background: var(--card); color: #FFF; border: 1px solid var(--border); }
     .chart-ctrl .sep { width: 1px; height: 26px; background: var(--border); margin: 0 6px 0 auto; }
     .ctype { width: 40px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--text-3); }
@@ -979,6 +980,7 @@
         <button class="tf" data-r="2">4H</button>
         <button class="tf" data-r="3">1D</button>
         <button class="tf" data-r="4">7D</button>
+        <button class="tf" data-r="5">30D</button>
         <span class="sep"></span>
         <button class="ctype" id="ctLine" onclick="setChartType('line')" aria-label="Line"><svg class="i"><use href="#ic-line"/></svg></button>
         <button class="ctype on" id="ctCandle" onclick="setChartType('candle')" aria-label="Candles"><svg class="i"><use href="#ic-candles"/></svg></button>
@@ -2268,11 +2270,12 @@ async function checkReturnedDeposit() {
    CHART — ranges, pan (drag), zoom (pinch / wheel)
    ===================================================================== */
 const RANGES = [
-  { k: '15M', res: 5, n: 150 },
+  { k: '15M', res: 5, n: 180 },
   { k: '1H', res: 30, n: 120 },
   { k: '4H', res: 120, n: 120 },
   { k: '1D', res: 900, n: 96 },
-  { k: '7D', res: 3600, n: 168 }
+  { k: '7D', res: 3600, n: 168 },
+  { k: '30D', res: 14400, n: 180 }
 ];
 let rangeIdx = 1;
 let series = { sym: null, res: 0, c: [] };
@@ -2317,14 +2320,25 @@ function pushPrice(sym, price, now) {
   }
 }
 
-/* gestures */
+/* gestures: drag = pan, pinch/wheel = zoom, long-press (touch) or hover (mouse) = crosshair */
 const ptrs = new Map();
-let gStart = null;
+let gStart = null, cross = null, crossMode = false, lpTimer = null, downAt = null;
 const snap = () => ({ pts: [...ptrs.values()].map(p => ({ x: p.x, y: p.y })), n: viewN, off: viewOff });
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); gStart = snap(); });
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); gStart = snap();
+  clearTimeout(lpTimer);
+  if (e.pointerType === 'mouse') { cross = null; return; }
+  downAt = { x: e.clientX, y: e.clientY };
+  if (ptrs.size === 1) lpTimer = setTimeout(() => { crossMode = true; cross = local(e); if (navigator.vibrate) navigator.vibrate(8); }, 320);
+  else { crossMode = false; cross = null; }
+});
 cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !ptrs.has(e.pointerId)) { cross = local(e); return; }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (crossMode) { cross = local(e); return; }
+  if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) clearTimeout(lpTimer);
   const pts = [...ptrs.values()];
   if (pts.length === 1 && gStart.pts.length === 1) {
     viewOff = gStart.off + (pts[0].x - gStart.pts[0].x) / lastStep;
@@ -2335,9 +2349,13 @@ cv.addEventListener('pointermove', e => {
   }
   clampView();
 });
-const endPtr = e => { ptrs.delete(e.pointerId); gStart = snap(); };
+const endPtr = e => {
+  ptrs.delete(e.pointerId); gStart = snap(); clearTimeout(lpTimer);
+  if (e.pointerType !== 'mouse') { crossMode = false; cross = null; }
+};
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') cross = null; });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) viewOff -= e.deltaX / lastStep;
@@ -2347,7 +2365,7 @@ cv.addEventListener('wheel', e => {
 cv.addEventListener('dblclick', goLive);
 function clampView() {
   const len = series.c.length;
-  viewN = Math.max(15, Math.min(viewN, Math.max(15, Math.min(len || 15, 600))));
+  viewN = Math.max(15, Math.min(viewN, Math.max(15, Math.min(len || 15, 1500))));
   viewOff = Math.max(0, Math.min(viewOff, Math.max(0, len - viewN)));
 }
 
@@ -2356,6 +2374,7 @@ function timeLabel(ms) {
   const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   if (res < 30) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   if (res >= 3600) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (res === 900 && series.c.length && viewN > 200) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
   if (res >= 900 && d.getHours() === 0 && d.getMinutes() === 0) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
   return hm;
 }
@@ -2478,6 +2497,54 @@ function drawChart() {
   cx.beginPath(); cx.roundRect ? cx.roundRect(cw - tw - 2, tagY - 12, tw, 24, 7) : cx.rect(cw - tw - 2, tagY - 12, tw, 24); cx.fill();
   cx.fillStyle = lastUp ? '#04130A' : '#FFF';
   cx.fillText(tag, cw - tw + 5, tagY + .5);
+
+  // time left on the current candle
+  if (live && series.res >= 5) {
+    const ms = series.res * 1000, left = Math.max(0, Math.ceil((ms - (Date.now() % ms)) / 1000));
+    const lt = left >= 3600 ? `${Math.floor(left / 3600)}:${String(Math.floor(left % 3600 / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    cx.font = '600 11px "JetBrains Mono", monospace';
+    const ly = tagY + 24 > plotH ? tagY - 36 : tagY + 14;
+    cx.fillStyle = '#131A28'; cx.beginPath(); cx.roundRect ? cx.roundRect(cw - tw - 2, ly, tw, 20, 6) : cx.rect(cw - tw - 2, ly, tw, 20); cx.fill();
+    cx.fillStyle = '#8A96AD'; cx.fillText(lt, cw - tw + 5, ly + 10.5);
+  }
+
+  // crosshair
+  if (cross && cross.x < plotW && cross.y < plotH) {
+    const L = data.length;
+    let ci = Math.round(L - 1 + 0.5 - (plotW + offF * step - cross.x) / step);
+    ci = Math.max(0, Math.min(L - 1, ci));
+    const c = data[ci], x = X(ci), y = Math.max(12, Math.min(plotH - 12, cross.y));
+    const price = mn + (1 - (y - 12) / (plotH - 24)) * (mx - mn);
+    cx.save();
+    cx.strokeStyle = 'rgba(200,210,230,.55)'; cx.lineWidth = 1; cx.setLineDash([3, 4]);
+    cx.beginPath(); cx.moveTo(Math.round(x) + .5, 0); cx.lineTo(Math.round(x) + .5, plotH); cx.moveTo(0, Math.round(y) + .5); cx.lineTo(plotW, Math.round(y) + .5); cx.stroke();
+    cx.setLineDash([]);
+    cx.font = '700 11.5px "JetBrains Mono", monospace'; cx.textBaseline = 'middle';
+    const pt = fmtPx(selected, price), pw = Math.max(axisW - 4, cx.measureText(pt).width + 14);
+    cx.fillStyle = '#2A3550'; cx.beginPath(); cx.roundRect ? cx.roundRect(cw - pw - 2, y - 11, pw, 22, 6) : cx.rect(cw - pw - 2, y - 11, pw, 22); cx.fill();
+    cx.fillStyle = '#FFF'; cx.fillText(pt, cw - pw + 5, y + .5);
+    const d = new Date(c.time);
+    const tl = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: series.res < 60 ? '2-digit' : undefined, hour12: false })}`;
+    const tlw = cx.measureText(tl).width + 14, tx = Math.max(0, Math.min(plotW - tlw, x - tlw / 2));
+    cx.fillStyle = '#2A3550'; cx.beginPath(); cx.roundRect ? cx.roundRect(tx, ch - 22, tlw, 20, 6) : cx.rect(tx, ch - 22, tlw, 20); cx.fill();
+    cx.fillStyle = '#FFF'; cx.fillText(tl, tx + 7, ch - 11.5);
+    // OHLC box
+    const up = c.close >= c.open, chg = (c.close - c.open) / c.open * 100;
+    let parts = [['O', fmtPx(selected, c.open)], ['H', fmtPx(selected, c.high)], ['L', fmtPx(selected, c.low)], ['C', fmtPx(selected, c.close)]];
+    cx.font = '600 11px "JetBrains Mono", monospace';
+    let bx = 10; const by = 8;
+    const wOf = ps => ps.reduce((w, p) => w + cx.measureText(p[0] + ' ' + p[1]).width + 12, 0) + cx.measureText((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%').width + 18;
+    while (parts.length > 1 && wOf(parts) > plotW - 12) parts = parts.length === 4 ? parts.slice(1) : parts.slice(-1); // narrow screens: drop O, then H/L
+    const totalW = wOf(parts);
+    cx.fillStyle = 'rgba(12,17,27,.9)'; cx.strokeStyle = 'rgba(255,255,255,.08)';
+    cx.beginPath(); cx.roundRect ? cx.roundRect(6, by - 2, Math.min(totalW, plotW - 12), 22, 7) : cx.rect(6, by - 2, totalW, 22); cx.fill(); cx.stroke();
+    parts.forEach(([k, v]) => {
+      cx.fillStyle = '#5B6680'; cx.fillText(k, bx, by + 9); const kw = cx.measureText(k + ' ').width;
+      cx.fillStyle = up ? '#00E676' : '#FF3B69'; cx.fillText(v, bx + kw, by + 9); bx += kw + cx.measureText(v).width + 12;
+    });
+    cx.fillStyle = up ? '#00E676' : '#FF3B69'; cx.fillText((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', bx, by + 9);
+    cx.restore();
+  }
 }
 
 /* =====================================================================

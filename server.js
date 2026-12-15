@@ -196,13 +196,15 @@ db.users.forEach(u => { if (!u.username) u.username = uniqueUsername((u.email ||
 saveDB();
 
 const CANDLE_INTERVAL_MS = 5000;
-const S5_LEN = 720;              // 1 hour of 5-second candles
+const S5_LEN = 2880;             // 4 hours of 5-second candles
 const M1_LEN = 7 * 24 * 60;      // 7 days of 1-minute candles
 const candlesHistory = {};       // 5s candles
 const minuteHistory = {};        // 1m candles
+const hourHistory = {};          // 1h candles older than the minute history (90 days)
+const H1_LEN = 90 * 24;
 const activeTrades = new Map();
 const anchors = {};              // mean-reversion anchor per symbol
-const RESOLUTIONS = [5, 15, 30, 60, 120, 300, 900, 3600];
+const RESOLUTIONS = [5, 15, 30, 60, 120, 300, 900, 3600, 14400];
 
 function round(v, d) { return Number(v.toFixed(d)); }
 
@@ -260,6 +262,13 @@ function buildHistory(symbol) {
   if (olderC.length) recent[0].open = olderC[olderC.length - 1].close;
   minuteHistory[symbol] = olderC.concat(recent);
 
+  const mFirst = minuteHistory[symbol][0];
+  const hEnd = Math.floor(mFirst.time / 3600000) * 3600000 - 3600000;
+  const hc = walkBackward(mFirst.open, H1_LEN + 1, a.volatility * 100).slice(0, H1_LEN);
+  hourHistory[symbol] = toCandles(hc, hc[0], hEnd, 3600000, a.price * a.volatility * 40, a.decimals);
+  const lastH = hourHistory[symbol][hourHistory[symbol].length - 1];
+  if (lastH) lastH.close = mFirst.open;
+
   const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
   const first = minuteHistory[symbol].find(c => c.time >= midnight.getTime());
   a.dayOpen = first ? first.open : minuteHistory[symbol][0].open;
@@ -273,10 +282,15 @@ initMarkets();
 
 function historyFor(symbol, res) {
   if (!RESOLUTIONS.includes(res)) res = 5;
+  if (res >= 3600) {
+    const h = (hourHistory[symbol] || []).concat(aggregate(minuteHistory[symbol] || [], 3600000));
+    const out = aggregate(h, res * 1000); // also merges the hour shared by both lists
+    return out.slice(-3000);
+  }
   const src = res < 60 ? candlesHistory[symbol] : minuteHistory[symbol];
   if (!src) return [];
   const out = res === 5 || res === 60 ? src.map(c => Object.assign({}, c)) : aggregate(src, res * 1000);
-  return out.slice(-2000);
+  return out.slice(-3000);
 }
 
 // Seed realistic starting prices (best effort; falls back to defaults).
@@ -1400,7 +1414,15 @@ setInterval(() => {
     } else {
       const o = lm ? lm.close : newPrice;
       mh.push({ time: mBucket, open: o, high: Math.max(o, newPrice), low: Math.min(o, newPrice), close: newPrice });
-      if (mh.length > M1_LEN) mh.shift();
+      if (mh.length > M1_LEN) {
+        // keep the dropped minute inside the hourly history so long ranges stay continuous
+        const old = mh.shift(), hh = hourHistory[symbol];
+        if (hh) {
+          const hb = Math.floor(old.time / 3600000) * 3600000, lh = hh[hh.length - 1];
+          if (lh && lh.time === hb) { lh.high = Math.max(lh.high, old.high); lh.low = Math.min(lh.low, old.low); lh.close = old.close; }
+          else { hh.push({ time: hb, open: old.open, high: old.high, low: old.low, close: old.close }); if (hh.length > H1_LEN) hh.shift(); }
+        }
+      }
     }
 
     ticksUpdate[symbol] = { price: newPrice, dayOpen: asset.dayOpen, candle: history[history.length - 1] };
