@@ -3,225 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#06090F" />
+  <meta name="theme-color" content="#09090B" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MAX BROKER — Admin</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #06090F; --panel: #0A0E16; --card: #0D121D; --input: #131926; --hover: #111827;
-      --border: #1E2536; --border-hi: #2A3349;
-      --text: #F8FAFC; --text-2: #8A96AD; --text-3: #5B6680;
-      --green: #00E676; --green-dim: rgba(0,230,118,.12); --red: #FF3B69; --red-dim: rgba(255,59,105,.12);
-      --orange: #FFB020; --orange-dim: rgba(255,176,32,.12); --cyan: #38BDF8; --cyan-dim: rgba(56,189,248,.12); --violet: #A78BFA;
-      --ease: cubic-bezier(.16,1,.3,1);
-      --sb: 252px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; }
-    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; font-size: 14px; }
-    button, input, select, textarea { font-family: inherit; color: inherit; font-size: inherit; }
-    button { cursor: pointer; border: none; background: none; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    .up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--text-2); }
-    svg.i { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .hidden { display: none !important; }
-
-    /* ---------- login ---------- */
-    .login { min-height: 100%; display: grid; place-items: center; padding: 24px;
-      background-image: radial-gradient(80% 60% at 50% 0%, rgba(0,230,118,.08), transparent 60%), linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size: auto, 48px 48px, 48px 48px; }
-    .login-card { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 30px 26px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.9); }
-    .login-card .lg { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
-    .login-card h1 { font-size: 24px; font-weight: 900; letter-spacing: -.5px; }
-    .login-card p { color: var(--text-2); margin: 6px 0 20px; line-height: 1.5; }
-    .field { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; outline: none; font-size: 15px; }
-    .field:focus { border-color: var(--green); }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 13.5px; white-space: nowrap; transition: filter .2s, background .2s, border-color .2s; }
-    .btn svg.i { width: 16px; height: 16px; }
-    .btn-g { background: var(--green); color: #04130A; } .btn-g:hover { filter: brightness(1.06); }
-    .btn-r { background: var(--red); color: #FFF; }
-    .btn-o { background: var(--input); border: 1px solid var(--border-hi); color: #FFF; } .btn-o:hover { border-color: var(--text-3); }
-    .btn-ghost { color: var(--text-2); } .btn-ghost:hover { color: #FFF; background: var(--input); }
-    .btn-lg { padding: 13px 16px; font-size: 15px; border-radius: 12px; width: 100%; margin-top: 14px; }
-    .err { color: #FF8AA6; font-size: 13px; margin-top: 10px; min-height: 18px; }
-
-    /* ---------- shell ---------- */
-    .app { display: grid; grid-template-columns: var(--sb) 1fr; height: 100%; }
-    .sidebar { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
-    .sb-head { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; }
-    .sb-head b { font-size: 15px; font-weight: 800; letter-spacing: .3px; } .sb-head b span { color: var(--green); }
-    .sb-head small { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--text-3); border: 1px solid var(--border-hi); padding: 2px 6px; border-radius: 6px; }
-    .sb-sec { padding: 14px 18px 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--text-3); text-transform: uppercase; }
-    .nav-i { display: flex; align-items: center; gap: 11px; margin: 1px 10px; padding: 10px 10px; border-radius: 10px; color: var(--text-2); font-weight: 600; width: calc(100% - 20px); text-align: left; transition: background .15s, color .15s; }
-    .nav-i:hover { background: var(--hover); color: #FFF; }
-    .nav-i.on { background: var(--input); color: #FFF; box-shadow: inset 0 0 0 1px var(--border-hi); }
-    .nav-i.on svg.i { color: var(--green); }
-    .nav-i .cnt { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--red); color: #FFF; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
-    .nav-i .cnt.g { background: var(--green-dim); color: var(--green); }
-    .sb-foot { margin-top: auto; padding: 14px 10px; border-top: 1px solid var(--border); }
-    .main { display: flex; flex-direction: column; min-width: 0; height: 100%; }
-    .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--border); background: rgba(6,9,15,.85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 20; }
-    .icon-btn.menu-btn { display: none; }
-    .search-btn { display: flex; align-items: center; gap: 9px; white-space: nowrap; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; color: var(--text-3); min-width: 260px; }
-    .search-btn kbd { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; border: 1px solid var(--border-hi); border-radius: 5px; padding: 1px 6px; color: var(--text-2); }
-    .tb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-    .icon-btn { position: relative; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--text-2); background: var(--card); border: 1px solid var(--border); }
-    .icon-btn:hover { color: #FFF; }
-    .icon-btn .dot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--card); }
-    .live { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); font-weight: 600; padding: 0 6px; }
-    .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(0,230,118,.6); animation: pulse 1.8s infinite; }
-    @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(0,230,118,0); } 100% { box-shadow: 0 0 0 0 rgba(0,230,118,0); } }
-    .me { display: flex; align-items: center; gap: 9px; padding: 4px 10px 4px 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
-    .me .av { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--green-dim); color: var(--green); font-weight: 900; font-size: 12px; }
-    .me b { font-size: 13px; }
-    .content { flex: 1; overflow-y: auto; padding: 24px 22px 60px; }
-    .content::-webkit-scrollbar { width: 8px; } .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-    .page-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
-    .page-h h1 { font-size: 26px; font-weight: 900; letter-spacing: -.6px; }
-    .page-h p { color: var(--text-2); margin-top: 4px; }
-    .view { animation: fade .3s var(--ease); }
-    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-
-    /* ---------- cards / kpis ---------- */
-    .grid { display: grid; gap: 14px; }
-    .kpis { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; min-width: 0; }
-    .kpi .kt { display: flex; align-items: center; gap: 9px; color: var(--text-2); font-weight: 600; font-size: 13px; }
-    .kpi .kt .ki { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--input); color: var(--text-2); }
-    .kpi .kval { font-size: 26px; font-weight: 800; letter-spacing: -.5px; margin-top: 12px; }
-    .kpi .ks { font-size: 12.5px; color: var(--text-3); margin-top: 4px; }
-    .two { grid-template-columns: 1.6fr 1fr; margin-bottom: 14px; }
-    .three { grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; }
-    .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .card-h b { font-size: 15px; }
-    .card-h span { font-size: 12px; color: var(--text-3); }
-    .chart { width: 100%; display: block; }
-    .seg { display: inline-flex; background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
-    .seg button { padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 12.5px; color: var(--text-3); }
-    .seg button.on { background: var(--bg); color: #FFF; box-shadow: inset 0 0 0 1px var(--border-hi); }
-    .legend { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-    .legend div { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-2); }
-    .legend i { width: 10px; height: 10px; border-radius: 3px; }
-    .legend b { margin-left: auto; color: #FFF; font-family: 'JetBrains Mono', monospace; }
-
-    /* ---------- tables ---------- */
-    .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .filters label { display: block; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
-    .filters .field { padding: 10px 12px; font-size: 13.5px; }
-    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--panel); }
-    td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-    tbody tr { transition: background .15s; }
-    tbody tr.click { cursor: pointer; }
-    tbody tr:hover { background: rgba(255,255,255,.02); }
-    .u { display: flex; align-items: center; gap: 10px; }
-    .uav { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#0F3D2A,#0D121D); background-size: cover; background-position: center; display: grid; place-items: center; color: var(--green); font-weight: 800; font-size: 12px; flex-shrink: 0; border: 1px solid var(--border-hi); }
-    .u b { display: block; font-size: 13.5px; }
-    .u span { font-size: 12px; color: var(--text-3); }
-    .bd { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 7px; }
-    .bd.g { background: var(--green-dim); color: var(--green); }
-    .bd.r { background: var(--red-dim); color: var(--red); }
-    .bd.o { background: var(--orange-dim); color: var(--orange); }
-    .bd.c { background: var(--cyan-dim); color: var(--cyan); }
-    .bd.n { background: var(--input); color: var(--text-2); border: 1px solid var(--border-hi); }
-    .empty { text-align: center; padding: 34px 16px; color: var(--text-3); }
-    .row-acts { display: flex; gap: 6px; }
-    .row-acts .btn { padding: 7px 10px; font-size: 12.5px; }
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; overflow-x: auto; }
-    .tabs button { padding: 10px 12px; font-weight: 700; color: var(--text-3); border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
-    .tabs button.on { color: #FFF; border-bottom-color: var(--green); }
-    .tabs .n { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--input); color: var(--text-2); }
-    .feed { display: flex; flex-direction: column; }
-    .feed-i { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-    .feed-i:last-child { border-bottom: none; }
-    .feed-i .fi { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; }
-    .feed-i .ft { flex: 1; min-width: 0; font-size: 13px; }
-    .feed-i .ft span { display: block; color: var(--text-3); font-size: 12px; }
-    .feed-i .fv { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; }
-    .switch { width: 42px; height: 24px; border-radius: 12px; background: var(--border-hi); position: relative; transition: background .2s; }
-    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFF; transition: left .2s var(--ease); }
-    .switch.on { background: var(--green); } .switch.on::after { left: 21px; background: #04130A; }
-    .num { width: 90px; background: var(--input); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; outline: none; font-family: 'JetBrains Mono', monospace; }
-    .num:focus { border-color: var(--green); }
-
-    /* ---------- drawer ---------- */
-    .scrim { position: fixed; inset: 0; background: rgba(2,4,8,.65); z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s; }
-    .scrim.on { opacity: 1; pointer-events: auto; }
-    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--panel); border-left: 1px solid var(--border); z-index: 61; transform: translateX(100%); transition: transform .4s var(--ease); display: flex; flex-direction: column; }
-    .drawer.on { transform: none; }
-    .dr-h { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); }
-    .dr-h b { font-size: 16px; flex: 1; }
-    .dr-b { flex: 1; overflow-y: auto; padding: 18px; }
-    .kv { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
-    .kv div { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
-    .kv div:nth-child(odd) { color: var(--text-2); background: var(--card); }
-    .kv div:nth-last-child(-n+2) { border-bottom: none; }
-    .kv div:nth-child(even) { word-break: break-word; }
-    .sec-t { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-3); margin: 18px 0 10px; }
-    .docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-    .doc { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--card); aspect-ratio: 1.4; display: grid; place-items: center; color: var(--text-3); font-size: 12px; position: relative; cursor: zoom-in; }
-    .doc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .doc span { position: absolute; left: 8px; bottom: 8px; background: rgba(6,9,15,.8); padding: 3px 7px; border-radius: 6px; color: #FFF; font-weight: 700; z-index: 1; }
-    .bal-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .bal-edit label { font-size: 12px; color: var(--text-2); font-weight: 700; display: block; margin-bottom: 6px; }
-    .bal-edit .num { width: 100%; }
-    .lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.92); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
-    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
-
-    /* ---------- command palette ---------- */
-    .pal-bg { position: fixed; inset: 0; z-index: 80; background: rgba(2,4,8,.6); backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; }
-    .pal-bg.on { display: flex; }
-    .pal { width: 100%; max-width: 620px; background: var(--panel); border: 1px solid var(--border-hi); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.7); animation: fade .2s var(--ease); }
-    .pal-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-    .pal-in input { flex: 1; background: none; border: none; outline: none; font-size: 15px; }
-    .pal-list { max-height: 52vh; overflow-y: auto; padding: 6px; }
-    .pal-i { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px; border-radius: 10px; text-align: left; }
-    .pal-i.on, .pal-i:hover { background: var(--input); }
-    .pal-i .pi { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--border); color: var(--text-2); flex-shrink: 0; background-size: cover; background-position: center; }
-    .pal-i b { display: block; font-size: 13.5px; }
-    .pal-i span { font-size: 12px; color: var(--text-3); }
-    .pal-i small { margin-left: auto; font-size: 11px; color: var(--text-3); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
-    .pal-f { display: flex; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); }
-
-    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 100; background: var(--card); border: 1px solid var(--border-hi); border-radius: 12px; padding: 12px 16px; font-weight: 600; box-shadow: 0 16px 40px rgba(0,0,0,.6); transform: translateY(140%); transition: transform .35s var(--ease); max-width: calc(100vw - 40px); }
-    .toast.on { transform: none; }
-    .toast.ok { border-color: rgba(0,230,118,.45); } .toast.bad { border-color: rgba(255,59,105,.45); }
-    .notif { position: absolute; top: 48px; right: 0; width: 320px; background: var(--panel); border: 1px solid var(--border-hi); border-radius: 14px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,.6); z-index: 40; }
-    .notif .pal-i { padding: 9px; }
-
-    @media (max-width: 1100px) { .two, .three { grid-template-columns: 1fr; } }
-    @media (max-width: 860px) {
-      .app { grid-template-columns: 1fr; }
-      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 270px; z-index: 70; transform: translateX(-100%); transition: transform .35s var(--ease); }
-      .sidebar.on { transform: none; box-shadow: 20px 0 60px rgba(0,0,0,.6); }
-      .icon-btn.menu-btn { display: grid; }
-      .search-btn { min-width: 0; flex: 1; }
-      .search-btn kbd, .live, .me b { display: none; }
-      .topbar { padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
-      .content { padding: 18px 14px 60px; }
-      .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .kpi .kval { font-size: 21px; }
-      .page-h h1 { font-size: 22px; }
-      .notif { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css?v=3">
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute"><defs>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6h-5.6v6H5A1.5 1.5 0 0 1 3.5 19z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M2 13v2M22 13v2"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.8 3.5 5.7"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 3.6-7 8-7 1.5 0 2.9.3 4 .9M17 15l4 4M21 15l-4 4"/></symbol>
+  <symbol id="i-user-check" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 3.6-7 8-7 1.5 0 2.9.3 4 .9M16 18l2 2 4-4"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-candles" viewBox="0 0 24 24"><path d="M7 3v3M7 15v6M17 3v5M17 17v4"/><rect x="4.5" y="6" width="5" height="9" rx="1.2"/><rect x="14.5" y="8" width="5" height="9" rx="1.2"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
@@ -230,622 +34,100 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-dots-v" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M3 6.5A2.5 2.5 0 0 0 5.5 9H20a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-3.5a2.5 2.5 0 0 1 0-5"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 4-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
-  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/></symbol>
   <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <linearGradient id="orbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#5EEAD4"/><stop offset="1" stop-color="#00E676" stop-opacity=".2"/></linearGradient>
+  <linearGradient id="gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0EA5E9"/><stop offset="1" stop-color="#00E676"/></linearGradient>
 </defs></svg>
 
-<!-- ================= LOGIN ================= -->
 <div class="login" id="login">
   <div class="login-card">
-    <div class="lg">
-      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
-      <b style="font-size:16px;font-weight:800">MAX <span style="color:var(--green)">BROKER</span></b>
+    <div class="tb-logo">
+      <svg width="30" height="30" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
+      <b>MAX <span>BROKER</span></b>
     </div>
-    <h1>Painel de administração</h1>
-    <p>Introduza a chave de administrador (variável <span class="mono">ADMIN_KEY</span> no Render).</p>
+    <h1>Entrar no painel</h1>
+    <p>Use a chave de administrador definida em <span class="mono">ADMIN_KEY</span>.</p>
     <form onsubmit="doLogin(event)">
-      <input class="field" id="keyIn" type="password" autocomplete="current-password" placeholder="Chave de administrador" />
-      <button class="btn btn-g btn-lg" type="submit"><svg class="i"><use href="#i-lock"/></svg>Entrar</button>
+      <input class="inp" id="keyIn" type="password" autocomplete="current-password" placeholder="Chave de administrador" />
+      <button class="btn btn-w btn-full" type="submit">Entrar</button>
       <div class="err" id="loginErr"></div>
     </form>
   </div>
 </div>
 
-<!-- ================= APP ================= -->
 <div class="app hidden" id="app">
+  <header class="topbar">
+    <button class="ib" onclick="toggleSidebar()" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
+    <div class="tb-logo">
+      <svg width="26" height="26" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
+      <b>MAX <span>BROKER</span></b>
+    </div>
+    <div class="tb-r">
+      <button class="search" onclick="openPalette()"><svg class="i"><use href="#i-search"/></svg><span class="lbl">Pesquisar…</span><kbd>⌘K</kbd></button>
+      <span class="chip tb-lang"><svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>PT</span>
+      <button class="ib" onclick="go('settings')" aria-label="Definições"><svg class="i"><use href="#i-gear"/></svg></button>
+      <button class="ib" onclick="toggleMenu('notif', event)" aria-label="Notificações"><svg class="i"><use href="#i-bell"/></svg><span class="dot hidden" id="bellDot"></span></button>
+      <button class="chip" onclick="toggleMenu('me', event)"><span class="av">AD</span><span class="nm">Admin</span><svg class="i" style="width:13px;height:13px"><use href="#i-chev-d"/></svg></button>
+    </div>
+    <div class="menu hidden" id="m-notif"></div>
+    <div class="menu hidden" id="m-me">
+      <div class="mh">Sessão de administrador</div>
+      <button class="mi" onclick="go('settings')"><svg class="i"><use href="#i-gear"/></svg>Definições</button>
+      <button class="mi" onclick="refresh(true)"><svg class="i"><use href="#i-refresh"/></svg>Atualizar dados</button>
+      <hr>
+      <button class="mi" onclick="logoutAdmin()"><svg class="i"><use href="#i-logout"/></svg>Terminar sessão</button>
+    </div>
+  </header>
+
   <aside class="sidebar" id="sidebar">
-    <div class="sb-head">
-      <svg width="32" height="32" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
-      <b>MAX <span>BROKER</span></b><small>ADMIN</small>
-    </div>
     <div id="navList"></div>
-    <div class="sb-foot">
-      <button class="nav-i" onclick="logoutAdmin()"><svg class="i"><use href="#i-logout"/></svg>Terminar sessão</button>
-    </div>
+    <div class="sb-foot"><button class="nv" onclick="logoutAdmin()"><svg class="i"><use href="#i-logout"/></svg>Terminar sessão</button></div>
   </aside>
 
-  <section class="main">
-    <header class="topbar">
-      <button class="icon-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
-      <button class="search-btn" onclick="openPalette()"><svg class="i"><use href="#i-search"/></svg>Pesquisar utilizadores, páginas…<kbd>⌘K</kbd></button>
-      <div class="tb-right">
-        <span class="live"><i></i>Ao vivo</span>
-        <button class="icon-btn" onclick="refresh(true)" aria-label="Atualizar"><svg class="i"><use href="#i-refresh"/></svg></button>
-        <div style="position:relative">
-          <button class="icon-btn" onclick="toggleNotif(event)" aria-label="Notificações"><svg class="i"><use href="#i-bell"/></svg><span class="dot hidden" id="bellDot"></span></button>
-          <div class="notif hidden" id="notif"></div>
-        </div>
-        <div class="me"><div class="av">AD</div><b>Admin</b></div>
-      </div>
-    </header>
-    <div class="content" id="content"></div>
-  </section>
+  <main class="content" id="contentWrap">
+    <div id="content" style="flex:1 0 auto;display:flex;flex-direction:column"></div>
+    <footer class="foot" id="foot"><span>© 2026 · v1.0.0</span><span>por <b>MAX BROKER</b></span></footer>
+  </main>
 </div>
 
 <div class="scrim" id="scrim" onclick="closeDrawer(); closeSidebar()"></div>
 <aside class="drawer" id="drawer">
-  <div class="dr-h"><b id="drTitle"></b><button class="icon-btn" onclick="closeDrawer()" aria-label="Fechar"><svg class="i"><use href="#i-close"/></svg></button></div>
-  <div class="dr-b" id="drBody"></div>
+  <div class="dh"><b id="drTitle"></b><button class="ib" onclick="closeDrawer()" aria-label="Fechar"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div class="db" id="drBody"></div>
 </aside>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()"><div class="modal" id="modal"></div></div>
 
 <div class="pal-bg" id="palBg" onclick="if(event.target===this) closePalette()">
   <div class="pal">
-    <div class="pal-in"><svg class="i" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="palIn" placeholder="Pesquisar…" autocomplete="off" oninput="renderPalette()" onkeydown="palKey(event)"><button class="btn btn-ghost" onclick="closePalette()">Esc</button></div>
+    <div class="pal-in"><svg class="i" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="palIn" placeholder="Pesquisar qualquer coisa…" autocomplete="off" oninput="palIdx=0; renderPalette()" onkeydown="palKey(event)"><button class="ib" onclick="closePalette()" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="pal-list" id="palList"></div>
-    <div class="pal-f"><span>↑↓ navegar</span><span>↵ abrir</span><span>Esc fechar</span></div>
+    <div class="pal-f"><span><kbd>↑↓</kbd>navegar</span><span><kbd>↵</kbd>selecionar</span><span><kbd>esc</kbd>fechar</span><span class="by">Pesquisa MAX BROKER</span></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
-
-<script>
-/* =====================================================================
-   API + STATE
-   ===================================================================== */
-const $ = id => document.getElementById(id);
-const ico = (id, st = '') => `<svg class="i" ${st ? `style="${st}"` : ''}><use href="#${id}"/></svg>`;
-const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let KEY = sessionStorage.getItem('mb_admin_key') || '';
-let D = null, view = 'overview', sub = {}, lastFetch = 0;
-const imgCache = {};
-
-async function api(path, opts = {}) {
-  opts.headers = Object.assign({ 'x-admin-key': KEY }, opts.headers || {});
-  if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers['Content-Type'] = 'application/json'; }
-  const r = await fetch(path, opts);
-  if (r.status === 401) { logoutAdmin(); throw new Error('Unauthorized'); }
-  if (!r.ok) { let e = 'Erro ' + r.status; try { e = (await r.json()).error || e; } catch (_) {} throw new Error(e); }
-  return r;
-}
-async function doLogin(e) {
-  e.preventDefault();
-  KEY = $('keyIn').value.trim();
-  $('loginErr').textContent = '';
-  try {
-    const r = await fetch('/api/admin/data', { headers: { 'x-admin-key': KEY } });
-    if (r.status === 503) { $('loginErr').textContent = 'A variável ADMIN_KEY ainda não está configurada no servidor.'; return; }
-    if (!r.ok) { $('loginErr').textContent = 'Chave inválida.'; return; }
-    sessionStorage.setItem('mb_admin_key', KEY);
-    D = await r.json(); lastFetch = Date.now();
-    start();
-  } catch (_) { $('loginErr').textContent = 'Sem ligação ao servidor.'; }
-}
-function logoutAdmin() { sessionStorage.removeItem('mb_admin_key'); KEY = ''; location.reload(); }
-async function refresh(manual) {
-  try {
-    D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
-    render(); renderNav(); renderBell();
-    if (manual) toast('Dados atualizados', 'ok');
-  } catch (_) {}
-}
-
-/* =====================================================================
-   HELPERS
-   ===================================================================== */
-const usd = (v, d = 2) => (v < 0 ? '-' : '') + '$' + Math.abs(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-const cur = (v, c) => (({ EUR: '€', USD: '$', GBP: '£', BRL: 'R$' })[c] || (c + ' ')) + Number(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dt = v => v ? new Date(v).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-const dday = v => v ? new Date(v).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
-const ago = v => { const s = (Date.now() - new Date(v)) / 1000; if (s < 60) return 'agora'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; return Math.floor(s / 86400) + ' d'; };
-const userById = id => D.users.find(u => u.id === id);
-const initials = u => (u.name || u.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
-const avatar = u => `<div class="uav" style="${u.avatar ? `background-image:url('${esc(u.avatar)}')` : ''}">${u.avatar ? '' : esc(initials(u))}</div>`;
-const uCell = u => u ? `<div class="u">${avatar(u)}<div><b>${esc(u.name)}</b><span>@${esc(u.username || '')} · ${esc(u.email)}</span></div></div>` : '<span class="muted">—</span>';
-const kycStatus = u => (u.kyc && u.kyc.status) || 'none';
-const KYC_B = { none: ['n', 'Não verificado'], pending: ['c', 'Em análise'], approved: ['g', 'Verificado'], rejected: ['r', 'Rejeitado'] };
-const kycBadge = u => { const [c, l] = KYC_B[kycStatus(u)]; return `<span class="bd ${c}">${l}</span>`; };
-const PAY_B = { paid: ['g', 'Pago'], pending: ['o', 'Pendente'], failed: ['r', 'Falhado'], expired: ['n', 'Expirado'], rejected: ['r', 'Rejeitado'] };
-const stBadge = s => { const [c, l] = PAY_B[s] || ['n', s]; return `<span class="bd ${c}">${l}</span>`; };
-const DOC = { id_card: 'Cartão de Cidadão / ID', passport: 'Passaporte', driving_licence: 'Carta de condução' };
-const region = c => { try { return new Intl.DisplayNames(['pt'], { type: 'region' }).of(c); } catch (_) { return c; } };
-let toastT;
-function toast(msg, type = 'ok') { const t = $('toast'); t.textContent = msg; t.className = 'toast on ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2800); }
-
-function stats() {
-  const now = Date.now(), d7 = now - 7 * 86400000, d30 = now - 30 * 86400000;
-  const paid = D.payments.filter(p => p.status === 'paid');
-  const realTrades = D.trades.filter(t => t.accountType === 'real');
-  return {
-    users: D.users.length,
-    new7: D.users.filter(u => new Date(u.createdAt) > d7).length,
-    verified: D.users.filter(u => kycStatus(u) === 'approved').length,
-    kycPending: D.users.filter(u => kycStatus(u) === 'pending').length,
-    blocked: D.users.filter(u => u.blocked).length,
-    dep30: paid.filter(p => new Date(p.paidAt || p.createdAt) > d30).reduce((s, p) => s + (p.creditedUsd || 0), 0),
-    depAll: paid.reduce((s, p) => s + (p.creditedUsd || 0), 0),
-    wdPending: D.withdrawals.filter(w => w.status === 'pending'),
-    wdPaid: D.withdrawals.filter(w => w.status === 'paid').reduce((s, w) => s + w.amount, 0),
-    liabilities: D.users.reduce((s, u) => s + ((u.wallets && u.wallets.real) || 0), 0),
-    houseReal: realTrades.reduce((s, t) => s + (t.amount - t.payoutReturn), 0),
-    volReal: realTrades.reduce((s, t) => s + t.amount, 0),
-    openReal: D.openTrades.filter(t => t.accountType === 'real').length,
-    open: D.openTrades.length
-  };
-}
-
-/* =====================================================================
-   NAV
-   ===================================================================== */
-const NAV = [
-  { sec: 'Principal' },
-  { id: 'overview', label: 'Visão geral', icon: 'i-home' },
-  { id: 'users', label: 'Utilizadores', icon: 'i-users', count: () => D.users.length, g: true },
-  { id: 'kyc', label: 'Verificações', icon: 'i-shield', count: () => stats().kycPending },
-  { sec: 'Finanças' },
-  { id: 'deposits', label: 'Depósitos', icon: 'i-in' },
-  { id: 'withdrawals', label: 'Levantamentos', icon: 'i-out', count: () => stats().wdPending.length },
-  { sec: 'Mercado' },
-  { id: 'trades', label: 'Operações', icon: 'i-candles', count: () => D.openTrades.length, g: true },
-  { id: 'markets', label: 'Mercados', icon: 'i-chart' },
-  { sec: 'Sistema' },
-  { id: 'settings', label: 'Definições', icon: 'i-gear' }
-];
-function renderNav() {
-  $('navList').innerHTML = NAV.map(n => {
-    if (n.sec) return `<div class="sb-sec">${n.sec}</div>`;
-    const c = n.count ? n.count() : 0;
-    return `<button class="nav-i ${view === n.id ? 'on' : ''}" onclick="go('${n.id}')">${ico(n.icon)}${n.label}${c ? `<span class="cnt ${n.g ? 'g' : ''}">${c}</span>` : ''}</button>`;
-  }).join('');
-}
-function go(v, s) { view = v; if (s) sub[v] = s; closeSidebar(); renderNav(); render(); $('content').scrollTop = 0; }
-function toggleSidebar() { $('sidebar').classList.toggle('on'); $('scrim').classList.toggle('on', $('sidebar').classList.contains('on')); }
-function closeSidebar() { $('sidebar').classList.remove('on'); if (!$('drawer').classList.contains('on')) $('scrim').classList.remove('on'); }
-
-function renderBell() {
-  const s = stats();
-  const items = [
-    ...D.users.filter(u => kycStatus(u) === 'pending').map(u => ({ at: u.kyc.submittedAt, html: `<button class="pal-i" onclick="openKycReview('${u.id}')"><div class="pi" style="color:var(--cyan)">${ico('i-shield')}</div><div><b>Verificação por analisar</b><span>${esc(u.name)} · há ${ago(u.kyc.submittedAt)}</span></div></button>` })),
-    ...s.wdPending.map(w => { const u = userById(w.userId) || {}; return { at: w.createdAt, html: `<button class="pal-i" onclick="go('withdrawals'); toggleNotif()"><div class="pi" style="color:var(--orange)">${ico('i-out')}</div><div><b>Levantamento ${usd(w.amount)}</b><span>${esc(u.name || '')} · há ${ago(w.createdAt)}</span></div></button>` }; })
-  ].sort((a, b) => new Date(b.at) - new Date(a.at));
-  $('bellDot').classList.toggle('hidden', !items.length);
-  $('notif').innerHTML = items.length ? items.slice(0, 8).map(i => i.html).join('') : '<div class="empty" style="padding:18px">Sem pendentes</div>';
-}
-function toggleNotif(e) { if (e) e.stopPropagation(); $('notif').classList.toggle('hidden'); }
-document.addEventListener('click', e => { if (!e.target.closest('#notif')) $('notif').classList.add('hidden'); });
-
-/* =====================================================================
-   CHARTS (SVG)
-   ===================================================================== */
-function dayBuckets(n) {
-  const out = [], d = new Date(); d.setHours(0, 0, 0, 0);
-  for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(x); }
-  return out;
-}
-function seriesByDay(items, dateKey, valFn, n) {
-  const days = dayBuckets(n);
-  return days.map(day => {
-    const next = new Date(day); next.setDate(day.getDate() + 1);
-    return { day, v: items.filter(x => { const t = new Date(x[dateKey]); return t >= day && t < next; }).reduce((s, x) => s + valFn(x), 0) };
-  });
-}
-function barChart(data, color, fmt = v => v) {
-  const W = 640, H = 220, pl = 36, pb = 26, pt = 10, max = Math.max(1, ...data.map(d => d.v));
-  const bw = (W - pl) / data.length;
-  const ticks = [0, .5, 1].map(f => max * f);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:220px">
-    ${ticks.map(tk => { const y = pt + (1 - tk / max) * (H - pb - pt); return `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#1E2536" stroke-dasharray="3 4"/><text x="${pl - 6}" y="${y + 4}" fill="#5B6680" font-size="11" text-anchor="end" font-family="JetBrains Mono">${fmt(Math.round(tk))}</text>`; }).join('')}
-    ${data.map((d, i) => { const h = (d.v / max) * (H - pb - pt), x = pl + i * bw + bw * .2, y = H - pb - h;
-      return `<rect x="${x}" y="${y}" width="${bw * .6}" height="${Math.max(h, d.v ? 2 : 0)}" rx="4" fill="${color}"><title>${dday(d.day)}: ${fmt(d.v)}</title></rect>
-      <text x="${x + bw * .3}" y="${H - 8}" fill="#5B6680" font-size="10.5" text-anchor="middle">${d.day.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' })}</text>`; }).join('')}
-  </svg>`;
-}
-function lineChart(data, color, fmt = v => v) {
-  const W = 640, H = 220, pl = 52, pb = 26, pt = 12, max = Math.max(1, ...data.map(d => d.v));
-  const X = i => pl + i / (data.length - 1 || 1) * (W - pl - 8), Y = v => pt + (1 - v / max) * (H - pb - pt);
-  const path = data.map((d, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(d.v).toFixed(1)}`).join(' ');
-  const every = Math.ceil(data.length / 7);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:220px">
-    <defs><linearGradient id="lg${color.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
-    ${[0, .5, 1].map(f => { const y = Y(max * f); return `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#1E2536" stroke-dasharray="3 4"/><text x="${pl - 6}" y="${y + 4}" fill="#5B6680" font-size="11" text-anchor="end" font-family="JetBrains Mono">${fmt(max * f)}</text>`; }).join('')}
-    <path d="${path} L${X(data.length - 1)},${H - pb} L${X(0)},${H - pb} Z" fill="url(#lg${color.slice(1)})"/>
-    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    ${data.map((d, i) => i % every ? '' : `<text x="${X(i)}" y="${H - 8}" fill="#5B6680" font-size="10.5" text-anchor="middle">${d.day.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' })}</text>`).join('')}
-  </svg>`;
-}
-function donut(parts) {
-  const total = parts.reduce((s, p) => s + p.v, 0) || 1, R = 70, C = 2 * Math.PI * R;
-  let off = 0;
-  return `<svg viewBox="0 0 200 200" style="width:180px;height:180px;display:block;margin:0 auto">
-    <circle cx="100" cy="100" r="${R}" fill="none" stroke="#131926" stroke-width="22"/>
-    ${parts.map(p => { const len = p.v / total * C; const s = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${p.c}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`; off += len; return p.v ? s : ''; }).join('')}
-    <text x="100" y="98" text-anchor="middle" fill="#F8FAFC" font-size="30" font-weight="800">${parts.reduce((s, p) => s + p.v, 0)}</text>
-    <text x="100" y="120" text-anchor="middle" fill="#5B6680" font-size="12">utilizadores</text>
-  </svg>`;
-}
-
-/* =====================================================================
-   VIEWS
-   ===================================================================== */
-function render() {
-  if (!D) return;
-  const f = { overview: vOverview, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings }[view];
-  $('content').innerHTML = `<div class="view">${f()}</div>`;
-  if (view === 'users') applyUserFilters();
-}
-const kpi = (icon, color, label, value, sub) => `<div class="card kpi"><div class="kt"><span class="ki" style="color:${color};background:color-mix(in srgb, ${color} 14%, transparent)">${ico(icon)}</span>${label}</div><div class="kval">${value}</div><div class="ks">${sub}</div></div>`;
-
-function vOverview() {
-  const s = stats(), h = new Date().getHours();
-  const greet = h < 12 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
-  const range = sub.ovRange || 30;
-  const deps = seriesByDay(D.payments.filter(p => p.status === 'paid'), 'paidAt', p => p.creditedUsd || 0, range);
-  const regs = seriesByDay(D.users, 'createdAt', () => 1, 7);
-  const kc = { none: 0, pending: 0, approved: 0, rejected: 0 }; D.users.forEach(u => kc[kycStatus(u)]++);
-  const feed = [
-    ...D.users.map(u => ({ at: u.createdAt, h: `<div class="feed-i"><div class="fi" style="background:var(--green-dim);color:var(--green)">${ico('i-users')}</div><div class="ft"><b>${esc(u.name)}</b> registou-se<span>há ${ago(u.createdAt)}</span></div></div>` })),
-    ...D.payments.filter(p => p.status === 'paid').map(p => ({ at: p.paidAt, h: `<div class="feed-i"><div class="fi" style="background:var(--green-dim);color:var(--green)">${ico('i-in')}</div><div class="ft"><b>${esc((userById(p.userId) || {}).name || '')}</b> depositou<span>há ${ago(p.paidAt)}</span></div><div class="fv up">+${cur(p.amount, p.currency)}</div></div>` })),
-    ...D.withdrawals.map(w => ({ at: w.createdAt, h: `<div class="feed-i"><div class="fi" style="background:var(--orange-dim);color:var(--orange)">${ico('i-out')}</div><div class="ft"><b>${esc((userById(w.userId) || {}).name || '')}</b> pediu levantamento<span>há ${ago(w.createdAt)} · ${PAY_B[w.status] ? PAY_B[w.status][1] : w.status}</span></div><div class="fv">${usd(w.amount)}</div></div>` })),
-    ...D.users.filter(u => u.kyc && u.kyc.submittedAt).map(u => ({ at: u.kyc.submittedAt, h: `<div class="feed-i"><div class="fi" style="background:var(--cyan-dim);color:var(--cyan)">${ico('i-shield')}</div><div class="ft"><b>${esc(u.name)}</b> submeteu verificação<span>há ${ago(u.kyc.submittedAt)}</span></div></div>` }))
-  ].filter(x => x.at).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 9);
-
-  return `
-  <div class="page-h"><div><h1>${greet}, Admin.</h1><p>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · atualizado há ${Math.round((Date.now() - lastFetch) / 1000)}s</p></div>
-    <div class="row-acts"><button class="btn btn-o" onclick="go('kyc')">${ico('i-shield')}Verificações (${s.kycPending})</button><button class="btn btn-g" onclick="go('withdrawals')">${ico('i-out')}Levantamentos (${s.wdPending.length})</button></div></div>
-  <div class="grid kpis">
-    ${kpi('i-users', 'var(--green)', 'Utilizadores', s.users, `+${s.new7} nos últimos 7 dias`)}
-    ${kpi('i-in', 'var(--cyan)', 'Depósitos (30d)', usd(s.dep30), `Total: ${usd(s.depAll)}`)}
-    ${kpi('i-out', 'var(--orange)', 'Levantamentos pendentes', s.wdPending.length, usd(s.wdPending.reduce((a, w) => a + w.amount, 0)) + ' por pagar')}
-    ${kpi('i-wallet', 'var(--violet)', 'Saldos reais em conta', usd(s.liabilities), 'Soma das contas reais')}
-    ${kpi('i-scale', s.houseReal >= 0 ? 'var(--green)' : 'var(--red)', 'Resultado (contas reais)', `<span class="${s.houseReal >= 0 ? 'up' : 'down'}">${usd(s.houseReal)}</span>`, `Volume: ${usd(s.volReal)}`)}
-    ${kpi('i-candles', 'var(--text-2)', 'Operações abertas', s.open, `${s.openReal} em contas reais`)}
-  </div>
-  <div class="grid two">
-    <div class="card"><div class="card-h"><b>Depósitos confirmados</b><div class="seg">${[7, 30, 90].map(r => `<button class="${range === r ? 'on' : ''}" onclick="sub.ovRange=${r}; render()">${r}d</button>`).join('')}</div></div>${lineChart(deps, '#00E676', v => '$' + (Math.max(...deps.map(d => d.v)) < 10 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US')))}</div>
-    <div class="card"><div class="card-h"><b>Verificação de identidade</b><span>${s.verified} verificados</span></div>
-      ${donut([{ v: kc.approved, c: '#00E676' }, { v: kc.pending, c: '#38BDF8' }, { v: kc.rejected, c: '#FF3B69' }, { v: kc.none, c: '#2A3349' }])}
-      <div class="legend">
-        <div><i style="background:#00E676"></i>Verificados<b>${kc.approved}</b></div>
-        <div><i style="background:#38BDF8"></i>Em análise<b>${kc.pending}</b></div>
-        <div><i style="background:#FF3B69"></i>Rejeitados<b>${kc.rejected}</b></div>
-        <div><i style="background:#2A3349"></i>Não verificados<b>${kc.none}</b></div>
-      </div></div>
-  </div>
-  <div class="grid two">
-    <div class="card"><div class="card-h"><b>Novos registos</b><span>últimos 7 dias</span></div>${barChart(regs, '#00E676', v => Number.isInteger(v) ? v : v.toFixed(1))}</div>
-    <div class="card"><div class="card-h"><b>Atividade recente</b><span>tempo real</span></div><div class="feed">${feed.length ? feed.map(f => f.h).join('') : '<div class="empty">Sem atividade</div>'}</div></div>
-  </div>`;
-}
-
-/* ---------- users ---------- */
-let uf = { q: '', kyc: 'all', from: '', to: '', blocked: 'all' };
-function vUsers() {
-  const s = stats();
-  return `
-  <div class="page-h"><div><h1>Utilizadores</h1><p>Gerir contas, saldos, verificações e acessos</p></div></div>
-  <div class="grid kpis">
-    ${kpi('i-users', 'var(--green)', 'Total', s.users, `+${s.new7} esta semana`)}
-    ${kpi('i-shield', 'var(--green)', 'Verificados', s.verified, `${s.users ? Math.round(s.verified / s.users * 100) : 0}% dos utilizadores`)}
-    ${kpi('i-shield', 'var(--cyan)', 'Em análise', s.kycPending, 'A aguardar revisão')}
-    ${kpi('i-ban', 'var(--red)', 'Bloqueados', s.blocked, 'Sem acesso à conta')}
-  </div>
-  <div class="card" style="margin-bottom:14px"><div class="filters" style="margin:0">
-    <div><label>Pesquisar</label><input class="field" placeholder="Nome, @utilizador ou email" value="${esc(uf.q)}" oninput="uf.q=this.value; applyUserFilters()"></div>
-    <div><label>Verificação</label><select class="field" onchange="uf.kyc=this.value; applyUserFilters()">${[['all', 'Todas'], ['none', 'Não verificado'], ['pending', 'Em análise'], ['approved', 'Verificado'], ['rejected', 'Rejeitado']].map(([v, l]) => `<option value="${v}" ${uf.kyc === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div><label>Estado</label><select class="field" onchange="uf.blocked=this.value; applyUserFilters()">${[['all', 'Todos'], ['active', 'Ativos'], ['blocked', 'Bloqueados']].map(([v, l]) => `<option value="${v}" ${uf.blocked === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div><label>Desde</label><input class="field" type="date" value="${uf.from}" onchange="uf.from=this.value; applyUserFilters()"></div>
-    <div><label>Até</label><input class="field" type="date" value="${uf.to}" onchange="uf.to=this.value; applyUserFilters()"></div>
-  </div></div>
-  <div class="tbl-wrap"><table><thead><tr><th>Utilizador</th><th>Verificação</th><th>Saldo real</th><th>Demo</th><th>Operações</th><th>Registo</th><th>Último login</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>`;
-}
-function applyUserFilters() {
-  const q = uf.q.trim().toLowerCase();
-  const list = D.users.filter(u => {
-    if (q && !`${u.name} ${u.username} ${u.email}`.toLowerCase().includes(q)) return false;
-    if (uf.kyc !== 'all' && kycStatus(u) !== uf.kyc) return false;
-    if (uf.blocked === 'active' && u.blocked) return false;
-    if (uf.blocked === 'blocked' && !u.blocked) return false;
-    if (uf.from && new Date(u.createdAt) < new Date(uf.from)) return false;
-    if (uf.to && new Date(u.createdAt) > new Date(uf.to + 'T23:59:59')) return false;
-    return true;
-  }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  $('uBody').innerHTML = list.length ? list.map(u => {
-    const n = D.trades.filter(t => t.userId === u.id).length;
-    return `<tr class="click" onclick="openUser('${u.id}')"><td>${uCell(u)}</td><td>${kycBadge(u)} ${u.blocked ? '<span class="bd r">Bloqueado</span>' : ''}</td>
-      <td class="mono">${usd(u.wallets.real)}</td><td class="mono muted">${u.wallets.demo == null ? '—' : usd(u.wallets.demo)}</td><td class="mono">${n}</td>
-      <td>${dday(u.createdAt)}</td><td class="muted">${u.lastLoginAt ? 'há ' + ago(u.lastLoginAt) : '—'}</td><td><button class="btn btn-o">Ver</button></td></tr>`;
-  }).join('') : `<tr><td colspan="8"><div class="empty">Nenhum utilizador encontrado</div></td></tr>`;
-}
-
-function openDrawer(title, html) { $('drTitle').textContent = title; $('drBody').innerHTML = html; $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drBody').scrollTop = 0; }
-function closeDrawer() { $('drawer').classList.remove('on'); if (!$('sidebar').classList.contains('on')) $('scrim').classList.remove('on'); }
-
-function openUser(id) {
-  const u = userById(id); if (!u) return;
-  closePalette();
-  const trades = D.trades.filter(t => t.userId === id).slice(-15).reverse();
-  const deps = D.payments.filter(p => p.userId === id).slice(-10).reverse();
-  const wds = D.withdrawals.filter(w => w.userId === id).slice(-10).reverse();
-  const real = D.trades.filter(t => t.userId === id && t.accountType === 'real');
-  const pnl = real.reduce((s, t) => s + (t.payoutReturn - t.amount), 0);
-  openDrawer('Utilizador', `
-    <div class="u" style="margin-bottom:16px">${avatar(u).replace('class="uav"', 'class="uav" style="width:56px;height:56px;font-size:18px;' + (u.avatar ? `background-image:url('${esc(u.avatar)}')` : '') + '"')}<div><b style="font-size:18px">${esc(u.name)}</b><span>@${esc(u.username || '')} · ${esc(u.email)}</span><div style="margin-top:6px;display:flex;gap:6px">${kycBadge(u)}${u.blocked ? '<span class="bd r">Bloqueado</span>' : '<span class="bd g">Ativo</span>'}${u.provider === 'google' ? '<span class="bd n">Google</span>' : ''}</div></div></div>
-    <div class="kv">
-      <div>ID</div><div class="mono">${esc(u.id)}</div>
-      <div>Registo</div><div>${dt(u.createdAt)}</div>
-      <div>Último login</div><div>${dt(u.lastLoginAt)}</div>
-      <div>1.º depósito</div><div>${dt(u.firstDepositAt)}</div>
-      <div>Resultado real</div><div class="mono ${pnl >= 0 ? 'up' : 'down'}">${usd(pnl)}</div>
-    </div>
-    <div class="sec-t">Saldos</div>
-    <div class="bal-edit">
-      <div><label>Conta real (USD)</label><input class="num" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div>
-      <div><label>Conta demo (USD)</label><input class="num" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div>
-    </div>
-    <button class="btn btn-g btn-lg" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>
-    <div class="sec-t">Verificação</div>
-    ${u.kyc ? `<div class="kv"><div>Estado</div><div>${kycBadge(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${u.kyc.personal.age} anos (${esc(u.kyc.personal.dob)})</div><div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div></div>
-      <button class="btn btn-o btn-lg" onclick="openKycReview('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="muted">Ainda não submeteu verificação.</div>'}
-    <div class="sec-t">Depósitos</div>
-    ${deps.length ? `<div class="feed">${deps.map(p => `<div class="feed-i"><div class="ft"><b>${cur(p.amount, p.currency)}</b><span>${dt(p.createdAt)}</span></div>${stBadge(p.status)}</div>`).join('')}</div>` : '<div class="muted">Sem depósitos.</div>'}
-    <div class="sec-t">Levantamentos</div>
-    ${wds.length ? `<div class="feed">${wds.map(w => `<div class="feed-i"><div class="ft"><b>${usd(w.amount)} · ${esc(w.method)}</b><span class="mono">${esc(w.destination)}</span></div>${stBadge(w.status)}</div>`).join('')}</div>` : '<div class="muted">Sem levantamentos.</div>'}
-    <div class="sec-t">Últimas operações</div>
-    ${trades.length ? `<div class="feed">${trades.map(t => `<div class="feed-i"><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${dt(t.closedAt)} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span></div><div class="fv ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</div></div>`).join('')}</div>` : '<div class="muted">Sem operações.</div>'}
-    <div class="sec-t">Acesso</div>
-    <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-lg" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>
-  `);
-}
-async function saveBalances(id) {
-  const real = parseFloat($('edReal').value.replace(',', '.')), demoRaw = $('edDemo').value.trim();
-  try {
-    if (!(real >= 0)) throw new Error('Saldo real inválido');
-    await api('/api/admin/user-balance', { method: 'POST', body: { userId: id, walletType: 'real', amount: real } });
-    if (demoRaw !== '') await api('/api/admin/user-balance', { method: 'POST', body: { userId: id, walletType: 'demo', amount: parseFloat(demoRaw.replace(',', '.')) } });
-    toast('Saldos atualizados'); await refresh(); openUser(id);
-  } catch (e) { toast(e.message, 'bad'); }
-}
-async function toggleBlock(id, blocked) {
-  if (!confirm(blocked ? 'Bloquear esta conta? O utilizador perde o acesso imediatamente.' : 'Desbloquear esta conta?')) return;
-  try { await api(`/api/admin/user/${id}/block`, { method: 'POST', body: { blocked } }); toast(blocked ? 'Conta bloqueada' : 'Conta desbloqueada'); await refresh(); openUser(id); } catch (e) { toast(e.message, 'bad'); }
-}
-
-/* ---------- KYC ---------- */
-function vKyc() {
-  const tab = sub.kyc || 'pending';
-  const all = D.users.filter(u => u.kyc).sort((a, b) => new Date(b.kyc.submittedAt) - new Date(a.kyc.submittedAt));
-  const cnt = s => all.filter(u => u.kyc.status === s).length;
-  const list = tab === 'all' ? all : all.filter(u => u.kyc.status === tab);
-  return `
-  <div class="page-h"><div><h1>Verificações de identidade</h1><p>Rever documentos, confirmar maioridade e aprovar levantamentos</p></div></div>
-  <div class="tabs">${[['pending', 'Em análise'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('kyc','${k}')">${l}<span class="n">${k === 'all' ? all.length : cnt(k)}</span></button>`).join('')}</div>
-  <div class="tbl-wrap"><table><thead><tr><th>Utilizador</th><th>Nome legal</th><th>Idade</th><th>Documento</th><th>País</th><th>Submetido</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${list.length ? list.map(u => { const p = u.kyc.personal, d = u.kyc.document; return `<tr class="click" onclick="openKycReview('${u.id}')"><td>${uCell(u)}</td><td>${esc(p.firstName)} ${esc(p.lastName)}</td><td class="mono ${p.age < 18 ? 'down' : ''}">${p.age}</td><td>${DOC[d.type] || d.type}<br><span class="muted mono" style="font-size:12px">${esc(d.number)}</span></td><td>${esc(region(p.country))}</td><td>${dt(u.kyc.submittedAt)}</td><td>${kycBadge(u)}</td><td><button class="btn btn-o">Rever</button></td></tr>`; }).join('')
-      : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
-  </tbody></table></div>`;
-}
-async function loadDoc(uid, which) {
-  const k = uid + '/' + which;
-  if (imgCache[k]) return imgCache[k];
-  const r = await api(`/api/admin/kyc/${uid}/file/${which}`);
-  return imgCache[k] = URL.createObjectURL(await r.blob());
-}
-function openKycReview(id) {
-  const u = userById(id); if (!u || !u.kyc) return;
-  $('notif').classList.add('hidden');
-  const p = u.kyc.personal, d = u.kyc.document, pend = u.kyc.status === 'pending';
-  const expired = new Date(d.expiry) < new Date();
-  const files = ['front', 'back', 'selfie'].filter(w => d.type !== 'passport' || w !== 'back');
-  const names = { front: 'Frente', back: 'Verso', selfie: 'Selfie' };
-  openDrawer('Verificação de identidade', `
-    <div class="u" style="margin-bottom:14px">${avatar(u)}<div><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div><div style="margin-left:auto">${kycBadge(u)}</div></div>
-    ${p.age < 18 ? '<div class="bd r" style="margin-bottom:10px">Menor de 18 anos</div>' : ''}${expired ? '<div class="bd r" style="margin-bottom:10px">Documento expirado</div>' : ''}
-    <div class="sec-t" style="margin-top:4px">Documentos</div>
-    <div class="docs">${files.map(w => `<div class="doc" id="doc-${w}" onclick="zoomDoc('${w}')"><span>${names[w]}</span>A carregar…</div>`).join('')}</div>
-    <div class="sec-t">Dados pessoais</div>
-    <div class="kv">
-      <div>Nome</div><div>${esc(p.firstName)} ${esc(p.lastName)}</div>
-      <div>Nascimento</div><div>${esc(p.dob)} · <b class="${p.age >= 18 ? 'up' : 'down'}">${p.age} anos</b></div>
-      <div>Nacionalidade</div><div>${esc(region(p.nationality))}</div>
-      <div>Residência</div><div>${esc(region(p.country))}</div>
-      <div>Morada</div><div>${esc(p.address)}, ${esc(p.postalCode)} ${esc(p.city)}</div>
-      <div>Telemóvel</div><div>${esc(p.phone || '—')}</div>
-    </div>
-    <div class="sec-t">Documento</div>
-    <div class="kv">
-      <div>Tipo</div><div>${DOC[d.type] || d.type}</div>
-      <div>Número</div><div class="mono">${esc(d.number)}</div>
-      <div>Validade</div><div class="${expired ? 'down' : ''}">${esc(d.expiry)}</div>
-      <div>País emissor</div><div>${esc(region(d.issuingCountry))}</div>
-      <div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div>
-      ${u.kyc.reviewedAt ? `<div>Revisto</div><div>${dt(u.kyc.reviewedAt)}</div>` : ''}
-      ${u.kyc.rejectionReason ? `<div>Motivo</div><div class="down">${esc(u.kyc.rejectionReason)}</div>` : ''}
-    </div>
-    ${pend ? `<div class="sec-t">Decisão</div>
-      <input class="field" id="rejReason" placeholder="Motivo da rejeição (obrigatório para rejeitar)">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-        <button class="btn btn-r btn-lg" style="margin:0" onclick="decideKyc('${u.id}','rejected')">${ico('i-x')}Rejeitar</button>
-        <button class="btn btn-g btn-lg" style="margin:0" onclick="decideKyc('${u.id}','approved')">${ico('i-check')}Aprovar</button>
-      </div>` : ''}
-  `);
-  files.forEach(async w => {
-    try { const url = await loadDoc(u.id, w); const el = $('doc-' + w); if (el) { el.innerHTML = `<span>${names[w]}</span><img src="${url}" alt="">`; el.dataset.url = url; } }
-    catch (_) { const el = $('doc-' + w); if (el) el.innerHTML = `<span>${names[w]}</span>Ficheiro indisponível`; }
-  });
-}
-function zoomDoc(w) {
-  const url = $('doc-' + w) && $('doc-' + w).dataset.url; if (!url) return;
-  const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${url}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb);
-}
-async function decideKyc(id, status) {
-  const reason = $('rejReason') ? $('rejReason').value.trim() : '';
-  if (status === 'rejected' && !reason) { $('rejReason').focus(); return toast('Indique o motivo da rejeição', 'bad'); }
-  try { await api(`/api/admin/kyc/${id}`, { method: 'POST', body: { status, reason } }); toast(status === 'approved' ? 'Verificação aprovada' : 'Verificação rejeitada'); closeDrawer(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
-}
-
-/* ---------- deposits ---------- */
-function vDeposits() {
-  const tab = sub.deposits || 'all';
-  const list = D.payments.filter(p => tab === 'all' || p.status === tab).slice().reverse();
-  const paid = D.payments.filter(p => p.status === 'paid');
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return `
-  <div class="page-h"><div><h1>Depósitos</h1><p>Pagamentos SumUp · ${D.sumup.enabled ? `<span class="up">ligado (${D.sumup.currency})</span>` : '<span class="down">SumUp por configurar</span>'}</p></div></div>
-  <div class="grid kpis">
-    ${kpi('i-in', 'var(--green)', 'Total creditado', usd(paid.reduce((s, p) => s + (p.creditedUsd || 0), 0)), `${paid.length} pagamentos confirmados`)}
-    ${kpi('i-in', 'var(--cyan)', 'Hoje', usd(paid.filter(p => new Date(p.paidAt) >= today).reduce((s, p) => s + (p.creditedUsd || 0), 0)), 'Creditado hoje')}
-    ${kpi('i-refresh', 'var(--orange)', 'Pendentes', D.payments.filter(p => p.status === 'pending').length, 'Checkouts por concluir')}
-    ${kpi('i-wallet', 'var(--violet)', 'Bónus MAX100', usd(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0)), 'Total de bónus atribuído')}
-  </div>
-  <div class="tabs">${[['all', 'Todos'], ['paid', 'Pagos'], ['pending', 'Pendentes'], ['failed', 'Falhados'], ['expired', 'Expirados']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('deposits','${k}')">${l}</button>`).join('')}</div>
-  <div class="tbl-wrap"><table><thead><tr><th>Utilizador</th><th>Valor pago</th><th>Creditado</th><th>Bónus</th><th>Estado</th><th>Criado</th><th>Referência</th></tr></thead><tbody>
-    ${list.length ? list.map(p => `<tr class="click" onclick="openUser('${p.userId}')"><td>${uCell(userById(p.userId))}</td><td class="mono">${cur(p.amount, p.currency)}</td><td class="mono up">${p.creditedUsd ? usd(p.creditedUsd) : '—'}</td><td class="mono">${p.bonusUsd ? usd(p.bonusUsd) : '—'}</td><td>${stBadge(p.status)}</td><td>${dt(p.createdAt)}</td><td class="mono muted" style="font-size:12px">${esc(p.id)}</td></tr>`).join('')
-      : `<tr><td colspan="7"><div class="empty">${D.sumup.enabled ? 'Ainda sem depósitos' : 'Configure a SumUp em Definições para começar a receber depósitos'}</div></td></tr>`}
-  </tbody></table></div>`;
-}
-
-/* ---------- withdrawals ---------- */
-function vWithdrawals() {
-  const tab = sub.withdrawals || 'pending';
-  const list = D.withdrawals.filter(w => tab === 'all' || w.status === tab).slice().reverse();
-  const s = stats();
-  return `
-  <div class="page-h"><div><h1>Levantamentos</h1><p>O saldo fica retido até marcar como pago ou rejeitar (rejeitar devolve o valor)</p></div></div>
-  <div class="grid kpis">
-    ${kpi('i-out', 'var(--orange)', 'Por pagar', s.wdPending.length, usd(s.wdPending.reduce((a, w) => a + w.amount, 0)))}
-    ${kpi('i-check', 'var(--green)', 'Pagos', D.withdrawals.filter(w => w.status === 'paid').length, usd(s.wdPaid))}
-    ${kpi('i-x', 'var(--red)', 'Rejeitados', D.withdrawals.filter(w => w.status === 'rejected').length, 'Valor devolvido ao cliente')}
-  </div>
-  <div class="tabs">${[['pending', 'Pendentes'], ['paid', 'Pagos'], ['rejected', 'Rejeitados'], ['all', 'Todos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('withdrawals','${k}')">${l}</button>`).join('')}</div>
-  <div class="tbl-wrap"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>KYC</th><th>Pedido</th><th>Estado</th><th>Ações</th></tr></thead><tbody>
-    ${list.length ? list.map(w => { const u = userById(w.userId); return `<tr><td>${uCell(u)}</td><td class="mono"><b>${usd(w.amount)}</b></td><td>${esc(w.method)}</td>
-      <td><span class="mono" style="font-size:12px">${esc(w.destination)}</span> <button class="btn btn-ghost" style="padding:4px" data-v="${esc(w.destination)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}</button></td>
-      <td>${u ? kycBadge(u) : ''}</td><td>${dt(w.createdAt)}</td><td>${stBadge(w.status)}</td>
-      <td>${w.status === 'pending' ? `<div class="row-acts"><button class="btn btn-g" onclick="decideWd('${w.id}','paid')">${ico('i-check')}Pago</button><button class="btn btn-r" onclick="decideWd('${w.id}','rejected')">${ico('i-x')}Rejeitar</button></div>` : `<span class="muted">${dt(w.reviewedAt)}</span>`}</td></tr>`; }).join('')
-      : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
-  </tbody></table></div>`;
-}
-async function decideWd(id, status) {
-  if (!confirm(status === 'paid' ? 'Confirma que já enviou este pagamento ao cliente?' : 'Rejeitar e devolver o valor ao saldo do cliente?')) return;
-  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body: { status } }); toast(status === 'paid' ? 'Marcado como pago' : 'Levantamento rejeitado'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
-}
-function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t); toast('Copiado'); }
-
-/* ---------- trades ---------- */
-function vTrades() {
-  const acc = sub.trades || 'real';
-  const closed = D.trades.filter(t => acc === 'all' || t.accountType === acc).slice(-300).reverse();
-  const open = D.openTrades.filter(t => acc === 'all' || t.accountType === acc);
-  const res = closed.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
-  const wins = closed.filter(t => t.result === 'WIN').length;
-  const bySym = {}; closed.forEach(t => { bySym[t.symbol] = (bySym[t.symbol] || 0) + t.amount; });
-  const top = Object.entries(bySym).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const maxV = Math.max(1, ...top.map(x => x[1]));
-  return `
-  <div class="page-h"><div><h1>Operações</h1><p>Abertas em tempo real e histórico</p></div>
-    <div class="seg">${[['real', 'Real'], ['demo', 'Demo'], ['all', 'Todas']].map(([k, l]) => `<button class="${acc === k ? 'on' : ''}" onclick="go('trades','${k}')">${l}</button>`).join('')}</div></div>
-  <div class="grid kpis">
-    ${kpi('i-candles', 'var(--cyan)', 'Abertas agora', open.length, usd(open.reduce((s, t) => s + t.amount, 0)) + ' em jogo')}
-    ${kpi('i-chart', 'var(--text-2)', 'Volume (últimas 300)', usd(closed.reduce((s, t) => s + t.amount, 0)), closed.length + ' operações')}
-    ${kpi('i-scale', res >= 0 ? 'var(--green)' : 'var(--red)', 'Resultado da casa', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res)}</span>`, `Taxa de acerto dos clientes: ${closed.length ? Math.round(wins / closed.length * 100) : 0}%`)}
-  </div>
-  <div class="grid two">
-    <div class="card"><div class="card-h"><b>Abertas</b><span>${open.length}</span></div>
-      ${open.length ? `<div class="feed">${open.map(t => { const u = userById(t.userId) || {}; return `<div class="feed-i"><div class="fi" style="background:${t.direction === 'CALL' ? 'var(--green-dim)' : 'var(--red-dim)'};color:${t.direction === 'CALL' ? 'var(--green)' : 'var(--red)'}">${ico('i-candles')}</div><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${esc(u.name || '')} · ${t.accountType} · expira em ${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000))}s</span></div></div>`; }).join('')}</div>` : '<div class="empty">Sem operações abertas</div>'}</div>
-    <div class="card"><div class="card-h"><b>Mercados mais negociados</b><span>volume</span></div>
-      ${top.length ? top.map(([s, v]) => `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><b>${esc(s)}</b><span class="mono muted">${usd(v)}</span></div><div style="height:8px;border-radius:4px;background:var(--input)"><div style="height:100%;width:${v / maxV * 100}%;border-radius:4px;background:var(--green)"></div></div></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
-  </div>
-  <div class="tbl-wrap"><table><thead><tr><th>Utilizador</th><th>Mercado</th><th>Direção</th><th>Valor</th><th>Entrada → Fecho</th><th>Resultado</th><th>Conta</th><th>Fecho</th></tr></thead><tbody>
-    ${closed.length ? closed.slice(0, 150).map(t => `<tr class="click" onclick="openUser('${t.userId}')"><td>${uCell(userById(t.userId))}</td><td><b>${esc(t.symbol)}</b></td><td><span class="bd ${t.direction === 'CALL' ? 'g' : 'r'}">${t.direction === 'CALL' ? 'Subir' : 'Descer'}</span></td><td class="mono">${usd(t.amount)}</td><td class="mono muted">${t.entryPrice} → ${t.closePrice}</td><td class="mono ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</td><td><span class="bd ${t.accountType === 'real' ? 'g' : 'o'}">${t.accountType}</span></td><td>${dt(t.closedAt)}</td></tr>`).join('')
-      : `<tr><td colspan="8"><div class="empty">Sem operações</div></td></tr>`}
-  </tbody></table></div>`;
-}
-
-/* ---------- markets ---------- */
-const CAT = { crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices' };
-function vMarkets() {
-  return `
-  <div class="page-h"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div></div>
-  <div class="tbl-wrap"><table><thead><tr><th>Ativo</th><th>Categoria</th><th>Preço</th><th>Variação hoje</th><th>Payout %</th><th>Ativo</th><th></th></tr></thead><tbody>
-    ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="muted" style="font-size:12px">${esc(a.name)}</span></td><td>${CAT[a.category] || a.category}</td><td class="mono">${a.price}</td><td class="mono ${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td>
-      <td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td>
-      <td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td>
-      <td><button class="btn btn-o" onclick="saveAsset('${esc(s)}')">Guardar</button></td></tr>`; }).join('')}
-  </tbody></table></div>`;
-}
-async function saveAsset(sym) {
-  const payout = Number(document.getElementById('pay-' + sym).value), active = document.getElementById('act-' + sym).classList.contains('on');
-  if (!(payout >= 10 && payout <= 98)) return toast('Payout entre 10 e 98', 'bad');
-  try { await api('/api/admin/asset', { method: 'POST', body: { symbol: sym, payout, active } }); toast(`${sym} atualizado`); await refresh(); } catch (e) { toast(e.message, 'bad'); }
-}
-
-/* ---------- settings ---------- */
-function vSettings() {
-  const hook = location.origin + '/api/sumup/webhook';
-  const row = (k, v) => `<div>${k}</div><div>${v}</div>`;
-  return `
-  <div class="page-h"><div><h1>Definições</h1><p>Integrações e configuração do servidor</p></div></div>
-  <div class="grid two">
-    <div class="card"><div class="card-h"><b>SumUp · Depósitos</b>${D.sumup.enabled ? '<span class="bd g">Ligado</span>' : '<span class="bd r">Por configurar</span>'}</div>
-      <div class="kv">${row('Moeda', D.sumup.currency)}${row('Webhook', `<span class="mono" style="font-size:12px">${esc(hook)}</span> <button class="btn btn-ghost" style="padding:4px" data-v="${esc(hook)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}</button>`)}</div>
-      <p class="muted" style="line-height:1.6">No Render → <b>Environment</b>, adicione:<br><span class="mono">SUMUP_API_KEY</span> (chave secreta da SumUp)<br><span class="mono">SUMUP_MERCHANT_CODE</span> (ex.: MCXXXXXX)<br><span class="mono">SUMUP_CURRENCY</span> (opcional, por omissão EUR)</p></div>
-    <div class="card"><div class="card-h"><b>Segurança</b><span class="bd g">Ativo</span></div>
-      <div class="kv">${row('Sessões de utilizador', 'Token aleatório por login')}${row('Palavras-passe', 'Encriptadas (scrypt)')}${row('Documentos KYC', 'Pasta privada, só via admin')}${row('Admin', 'Chave ADMIN_KEY')}</div>
-      <p class="muted" style="line-height:1.6">Nota: no plano gratuito do Render o disco é temporário. Para guardar contas, pagamentos e documentos de forma permanente, adicione um <b>Persistent Disk</b> ao serviço.</p></div>
-  </div>`;
-}
-
-/* =====================================================================
-   COMMAND PALETTE
-   ===================================================================== */
-let palIdx = 0, palItems = [];
-function openPalette() { $('palBg').classList.add('on'); $('palIn').value = ''; renderPalette(); setTimeout(() => $('palIn').focus(), 30); }
-function closePalette() { $('palBg').classList.remove('on'); }
-function renderPalette() {
-  const q = $('palIn').value.trim().toLowerCase();
-  const pages = NAV.filter(n => n.id).map(n => ({ k: 'Página', icon: n.icon, t: n.label, s: '', fn: () => { closePalette(); go(n.id); } }));
-  const users = (D ? D.users : []).map(u => ({ k: 'Utilizador', av: u.avatar, t: u.name, s: `@${u.username || ''} · ${u.email}`, fn: () => openUser(u.id) }));
-  palItems = [...pages, ...users].filter(i => !q || `${i.t} ${i.s}`.toLowerCase().includes(q)).slice(0, 30);
-  palIdx = Math.min(palIdx, Math.max(0, palItems.length - 1));
-  $('palList').innerHTML = palItems.length ? palItems.map((i, n) => `<button class="pal-i ${n === palIdx ? 'on' : ''}" onclick="palItems[${n}].fn()"><div class="pi" style="${i.av ? `background-image:url('${esc(i.av)}')` : ''}">${i.av ? '' : ico(i.icon || 'i-users')}</div><div><b>${esc(i.t)}</b><span>${esc(i.s)}</span></div><small>${i.k}</small></button>`).join('') : '<div class="empty">Sem resultados</div>';
-}
-function palKey(e) {
-  if (e.key === 'ArrowDown') { palIdx = Math.min(palIdx + 1, palItems.length - 1); renderPalette(); e.preventDefault(); }
-  if (e.key === 'ArrowUp') { palIdx = Math.max(palIdx - 1, 0); renderPalette(); e.preventDefault(); }
-  if (e.key === 'Enter' && palItems[palIdx]) palItems[palIdx].fn();
-  if (e.key === 'Escape') closePalette();
-}
-document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && D) { e.preventDefault(); openPalette(); }
-  if (e.key === 'Escape') { closeDrawer(); closePalette(); }
-});
-
-/* =====================================================================
-   BOOT
-   ===================================================================== */
-function start() {
-  $('login').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  renderNav(); renderBell(); render();
-  setInterval(() => { if (!$('drawer').classList.contains('on') && !document.activeElement.matches('input,select,textarea')) refresh(); }, 15000);
-}
-(async function boot() {
-  if (!KEY) return;
-  try { D = await (await api('/api/admin/data')).json(); lastFetch = Date.now(); start(); } catch (_) {}
-})();
-</script>
+<script src="/admin.js?v=3"></script>
 </body>
 </html>

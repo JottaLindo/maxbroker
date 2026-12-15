@@ -1,0 +1,657 @@
+/* MAX BROKER — Admin dashboard */
+const $ = id => document.getElementById(id);
+const ico = (id, st = '') => `<svg class="i" ${st ? `style="${st}"` : ''}><use href="#${id}"/></svg>`;
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let KEY = sessionStorage.getItem('mb_admin_key') || '';
+let D = null, view = 'overview', sub = {}, lastFetch = 0;
+const openGroups = { users: true };
+const imgCache = {};
+
+/* ================= API ================= */
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({ 'x-admin-key': KEY }, opts.headers || {});
+  if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch(path, opts);
+  if (r.status === 401) { logoutAdmin(); throw new Error('Sessão expirada'); }
+  if (!r.ok) { let e = 'Erro ' + r.status; try { e = (await r.json()).error || e; } catch (_) {} throw new Error(e); }
+  return r;
+}
+async function doLogin(e) {
+  e.preventDefault();
+  KEY = $('keyIn').value.trim(); $('loginErr').textContent = '';
+  try {
+    const r = await fetch('/api/admin/data', { headers: { 'x-admin-key': KEY } });
+    if (r.status === 503) return void ($('loginErr').textContent = 'A variável ADMIN_KEY ainda não está configurada no servidor.');
+    if (!r.ok) return void ($('loginErr').textContent = 'Chave inválida.');
+    sessionStorage.setItem('mb_admin_key', KEY);
+    D = await r.json(); lastFetch = Date.now(); start();
+  } catch (_) { $('loginErr').textContent = 'Sem ligação ao servidor.'; }
+}
+function logoutAdmin() { sessionStorage.removeItem('mb_admin_key'); location.reload(); }
+async function refresh(manual) {
+  try {
+    D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
+    if (view !== 'assistant') render();
+    renderNav(); renderBell();
+    if (manual) { toast('Dados atualizados'); closeMenus(); }
+  } catch (_) {}
+}
+
+/* ================= HELPERS ================= */
+const usd = (v, d = 2) => (v < 0 ? '-' : '') + '$' + Math.abs(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const cur = (v, c) => (({ EUR: '€', USD: '$', GBP: '£', BRL: 'R$' })[c] || (c + ' ')) + Number(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dt = v => v ? new Date(v).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const dday = v => v ? new Date(v).toLocaleDateString('pt-PT') : '—';
+const ago = v => { const s = (Date.now() - new Date(v)) / 1000; if (s < 60) return 'agora'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; return Math.floor(s / 86400) + ' d'; };
+const userById = id => D.users.find(u => u.id === id);
+const initials = u => (u.name || u.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
+const av = (u, size) => `<div class="uav" style="${size ? `width:${size}px;height:${size}px;font-size:${Math.round(size / 2.8)}px;` : ''}${u.avatar ? `background-image:url('${esc(u.avatar)}')` : ''}">${u.avatar ? '' : esc(initials(u))}</div>`;
+const uCell = u => u ? `<div class="u">${av(u)}<div><b>${esc(u.name)}</b><span>@${esc(u.username || '')}</span></div></div>` : '<span class="dim">—</span>';
+const kst = u => (u.kyc && u.kyc.status) || 'none';
+const KYC = { none: ['n', 'Não verificado'], pending: ['b', 'Em análise'], approved: ['g', 'Verificado'], rejected: ['r', 'Rejeitado'] };
+const kycPill = u => { const [c, l] = KYC[kst(u)]; return `<span class="pill ${c}">${l}</span>`; };
+const ST = { paid: ['g', 'Pago'], pending: ['a', 'Pendente'], failed: ['r', 'Falhado'], expired: ['n', 'Expirado'], rejected: ['r', 'Rejeitado'] };
+const stPill = s => { const [c, l] = ST[s] || ['n', s]; return `<span class="pill ${c}">${esc(l)}</span>`; };
+const DOC = { id_card: 'Cartão de Cidadão / ID', passport: 'Passaporte', driving_licence: 'Carta de condução' };
+const region = c => { try { return new Intl.DisplayNames(['pt'], { type: 'region' }).of(c); } catch (_) { return c; } };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const delta = (v, suffix = '') => v === 0 ? `<span class="delta dim">0${suffix}</span>` : `<span class="delta ${v > 0 ? 'up' : 'down'}">${ico(v > 0 ? 'i-trend' : 'i-chev-d')}${v > 0 ? '+' : ''}${v}${suffix}</span>`;
+let toastT;
+function toast(msg, type = 'ok') { const t = $('toast'); t.innerHTML = ico(type === 'ok' ? 'i-check' : 'i-x') + esc(msg); t.className = 'toast on ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2600); }
+function copyTxt(t) { if (navigator.clipboard) navigator.clipboard.writeText(t); toast('Copiado'); }
+
+const PERIODS = { today: ['Hoje', 1], week: ['Esta semana', 7], month: ['Este mês', 30], year: ['Este ano', 365], all: ['Tudo', 0] };
+let period = 'month';
+const inPeriod = (date, days = PERIODS[period][1]) => !days || Date.now() - new Date(date) < days * 86400000;
+const inPrev = (date, days = PERIODS[period][1]) => { if (!days) return false; const a = Date.now() - new Date(date); return a >= days * 86400000 && a < 2 * days * 86400000; };
+
+/* ================= NAV ================= */
+const NAV = [
+  { sec: 'Principal' },
+  { id: 'overview', label: 'Visão geral', icon: 'i-home', desc: 'Métricas principais e estado da plataforma' },
+  { id: 'assistant', label: 'Assistente IA', icon: 'i-bot', desc: 'Pergunte sobre os dados da plataforma', tag: 'Ferramentas' },
+  { id: 'users', label: 'Utilizadores', icon: 'i-users', desc: 'Gerir contas e acessos', group: [{ id: 'users', s: 'all', label: 'Todos', icon: 'i-user', desc: 'Todos os utilizadores' }, { id: 'users', s: 'blocked', label: 'Bloqueados', icon: 'i-user-x', desc: 'Contas bloqueadas' }] },
+  { id: 'kyc', label: 'Verificações', icon: 'i-shield', desc: 'Rever documentos de identidade', count: () => D.users.filter(u => kst(u) === 'pending').length },
+  { sec: 'Finanças' },
+  { id: 'deposits', label: 'Depósitos', icon: 'i-in', desc: 'Pagamentos recebidos pela SumUp' },
+  { id: 'withdrawals', label: 'Levantamentos', icon: 'i-out', desc: 'Pedidos de levantamento', count: () => D.withdrawals.filter(w => w.status === 'pending').length },
+  { sec: 'Mercado' },
+  { id: 'trades', label: 'Operações', icon: 'i-candles', desc: 'Operações abertas e histórico' },
+  { id: 'markets', label: 'Mercados', icon: 'i-trend', desc: 'Payout e disponibilidade dos ativos' },
+  { sec: 'Admin' },
+  { id: 'settings', label: 'Definições', icon: 'i-gear', desc: 'Integrações e configuração' }
+];
+function renderNav() {
+  $('navList').innerHTML = NAV.map(n => {
+    if (n.sec) return `<div class="sb-sec">${n.sec}</div>`;
+    const c = n.count ? n.count() : 0;
+    if (n.group) {
+      const open = openGroups[n.id];
+      return `<button class="nv ${open ? 'open' : ''}" onclick="openGroups['${n.id}']=!openGroups['${n.id}']; renderNav()">${ico(n.icon)}${n.label}<svg class="i chev"><use href="#i-chev"/></svg></button>
+        ${open ? `<div class="subnav">${n.group.map(g => `<button class="nv ${view === g.id && (sub[g.id] || 'all') === g.s ? 'on' : ''}" onclick="go('${g.id}','${g.s}')">${ico(g.icon)}${g.label}</button>`).join('')}</div>` : ''}`;
+    }
+    return `<button class="nv ${view === n.id ? 'on' : ''}" onclick="go('${n.id}')">${ico(n.icon)}${n.label}${c ? `<span class="cnt">${c}</span>` : ''}</button>`;
+  }).join('');
+}
+function go(v, s) {
+  view = v; if (s) sub[v] = s;
+  closeSidebar(); closeMenus(); closePalette(); closeDrawer();
+  renderNav(); render(); $('contentWrap').scrollTop = 0;
+}
+function toggleSidebar() {
+  if (window.innerWidth > 900) { $('app').classList.toggle('collapsed'); return; }
+  $('sidebar').classList.toggle('on'); $('scrim').classList.toggle('on', $('sidebar').classList.contains('on'));
+}
+function closeSidebar() { $('sidebar').classList.remove('on'); if (!$('drawer').classList.contains('on')) $('scrim').classList.remove('on'); }
+function toggleMenu(id, e) { if (e) e.stopPropagation(); const m = $('m-' + id), was = m.classList.contains('hidden'); closeMenus(); if (was) m.classList.remove('hidden'); }
+function closeMenus() { document.querySelectorAll('.menu').forEach(m => { if (m.dataset.float) m.remove(); else m.classList.add('hidden'); }); }
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
+
+function renderBell() {
+  const items = [
+    ...D.users.filter(u => kst(u) === 'pending').map(u => ({ at: u.kyc.submittedAt, h: `<button class="mi" onclick="openKyc('${u.id}')">${ico('i-shield', 'color:var(--blue)')}<span><b style="font-weight:600;color:var(--text)">Verificação por rever</b><br><span class="dim">${esc(u.name)} · há ${ago(u.kyc.submittedAt)}</span></span></button>` })),
+    ...D.withdrawals.filter(w => w.status === 'pending').map(w => ({ at: w.createdAt, h: `<button class="mi" onclick="go('withdrawals')">${ico('i-out', 'color:var(--amber)')}<span><b style="font-weight:600;color:var(--text)">Levantamento ${usd(w.amount)}</b><br><span class="dim">${esc((userById(w.userId) || {}).name || '')} · há ${ago(w.createdAt)}</span></span></button>` }))
+  ].sort((a, b) => new Date(b.at) - new Date(a.at));
+  const dot = $('bellDot'); dot.classList.toggle('hidden', !items.length); dot.textContent = items.length;
+  $('m-notif').innerHTML = `<div class="mh">Notificações</div>` + (items.length ? items.slice(0, 8).map(i => i.h).join('') : '<div class="empty" style="padding:14px">Tudo em dia</div>');
+}
+
+/* ================= CHARTS ================= */
+function dayBuckets(n) { const out = [], d = new Date(); d.setHours(0, 0, 0, 0); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(x); } return out; }
+function byDay(items, key, val, n) {
+  return dayBuckets(n).map(day => { const nx = new Date(day); nx.setDate(day.getDate() + 1); return { label: day.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }), v: items.filter(x => { const t = new Date(x[key]); return t >= day && t < nx; }).reduce((s, x) => s + val(x), 0) }; });
+}
+function bars(labels, values, color = '#00E676', h = 200, fmt = v => v, bare = false) {
+  const W = 600, pl = bare ? 0 : 40, pb = bare ? 0 : 24, pt = bare ? 2 : 10, max = Math.max(1, ...values), bw = (W - pl) / Math.max(1, values.length);
+  const every = Math.ceil(values.length / 8);
+  return `<svg class="chart" viewBox="0 0 ${W} ${h}" style="height:${h}px" preserveAspectRatio="none">
+    ${bare ? '' : [0, .5, 1].map(f => { const y = pt + (1 - f) * (h - pb - pt); return `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#1F1F23"/><text x="${pl - 6}" y="${y + 4}" fill="#68686F" font-size="10.5" text-anchor="end">${esc(fmt(max * f))}</text>`; }).join('')}
+    ${values.map((v, i) => { const bh = v / max * (h - pb - pt), x = pl + i * bw + bw * .18; return `<rect x="${x}" y="${h - pb - Math.max(bh, bare ? 4 : 0)}" width="${bw * .64}" height="${Math.max(bh, v ? 2 : bare ? 4 : 0)}" rx="3" fill="${color}" ${bare && !v ? 'opacity=".35"' : ''}><title>${esc(labels[i])}: ${esc(fmt(v))}</title></rect>${bare || i % every ? '' : `<text x="${x + bw * .32}" y="${h - 7}" fill="#68686F" font-size="10" text-anchor="middle">${esc(labels[i])}</text>`}`; }).join('')}
+  </svg>`;
+}
+function line(labels, values, color = '#00E676', h = 200, fmt = v => v) {
+  if (!values.length) return '';
+  const W = 600, pl = 44, pb = 24, pt = 12, max = Math.max(1, ...values);
+  const X = i => pl + i / Math.max(1, values.length - 1) * (W - pl - 8), Y = v => pt + (1 - v / max) * (h - pb - pt);
+  const pts = values.map((v, i) => [X(i), Y(v)]);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2; d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`; }
+  const gid = 'g' + Math.random().toString(36).slice(2, 7), every = Math.ceil(values.length / 8);
+  return `<svg class="chart" viewBox="0 0 ${W} ${h}" style="height:${h}px" preserveAspectRatio="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".25"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${[0, .5, 1].map(f => { const y = Y(max * f); return `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#1F1F23"/><text x="${pl - 6}" y="${y + 4}" fill="#68686F" font-size="10.5" text-anchor="end">${esc(fmt(max * f))}</text>`; }).join('')}
+    <path d="${d} L${X(values.length - 1)},${h - pb} L${X(0)},${h - pb} Z" fill="url(#${gid})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+    ${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${esc(labels[i])}: ${esc(fmt(values[i]))}</title></circle>`).join('')}
+    ${labels.map((l, i) => i % every ? '' : `<text x="${X(i)}" y="${h - 7}" fill="#68686F" font-size="10" text-anchor="middle">${esc(l)}</text>`).join('')}
+  </svg>`;
+}
+function gaugeRing(p) {
+  const R = 62, C = 2 * Math.PI * R, arc = C * .75, val = arc * Math.min(100, p) / 100;
+  return `<svg viewBox="0 0 160 160" style="width:168px;height:168px">
+    <circle cx="80" cy="80" r="${R}" fill="none" stroke="#1F1F23" stroke-width="12" stroke-linecap="round" stroke-dasharray="${arc} ${C}" transform="rotate(135 80 80)"/>
+    <circle cx="80" cy="80" r="${R}" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${val} ${C}" transform="rotate(135 80 80)"/>
+  </svg>`;
+}
+
+/* ================= ROUTER ================= */
+const crumbs = (...parts) => `<div class="crumbs">${ico('i-home')}${parts.map((p, i) => `${ico('i-chev')}${i === parts.length - 1 ? `<b>${p}</b>` : p}`).join('')}</div>`;
+function render() {
+  if (!D) return;
+  const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings }[view];
+  $('content').innerHTML = f();
+  $('foot').classList.toggle('hidden', view === 'assistant');
+  if (view === 'users') applyUserFilters();
+  if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
+  if (view === 'assistant') afterAssistant();
+}
+
+/* ================= OVERVIEW ================= */
+let insTab = 'perf', revRange = 'quarter';
+function vOverview() {
+  const h = new Date().getHours(), greet = h < 6 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
+  const users = D.users, paid = D.payments.filter(p => p.status === 'paid');
+  const newP = users.filter(u => inPeriod(u.createdAt)).length;
+  const depP = paid.filter(p => inPeriod(p.paidAt)).reduce((s, p) => s + (p.creditedUsd || 0), 0), depPrev = paid.filter(p => inPrev(p.paidAt)).reduce((s, p) => s + (p.creditedUsd || 0), 0);
+  const verified = users.filter(u => kst(u) === 'approved').length;
+  const active7 = users.filter(u => u.lastLoginAt && Date.now() - new Date(u.lastLoginAt) < 7 * 86400000).length;
+  const real = D.trades.filter(t => t.accountType === 'real');
+  const wins = D.trades.filter(t => t.result === 'WIN').length;
+  const wdPend = D.withdrawals.filter(w => w.status === 'pending');
+  const health = Math.round((pct(verified, users.length) + pct(active7, users.length) + (D.sumup.enabled ? 100 : 40)) / 3);
+  const dep14 = byDay(paid, 'paidAt', p => p.creditedUsd || 0, 14);
+  const reg14 = byDay(users, 'createdAt', () => 1, 14);
+  const weeks = Math.min(13, Math.ceil({ month: 30, quarter: 90, year: 365 }[revRange] / 7));
+  const wk = Array.from({ length: weeks }, (_, i) => { const end = Date.now() - (weeks - 1 - i) * 7 * 86400000, start = end - 7 * 86400000; return { l: new Date(end).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }), v: paid.filter(p => { const t = new Date(p.paidAt).getTime(); return t > start && t <= end; }).reduce((s, p) => s + (p.creditedUsd || 0), 0) }; });
+  const house = real.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
+  const chg = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
+  const money0 = v => '$' + Math.round(v).toLocaleString('en-US');
+
+  return `<div class="page">
+  ${crumbs('Painel')}
+  <div class="ph"><div><h1>Visão geral</h1><p>Acompanhe as métricas principais e gira a plataforma</p></div>
+    <div class="acts">
+      <button class="btn btn-o" onclick="toggleMenu('period', event)">${ico('i-cal')}${PERIODS[period][0]}${ico('i-chev-d')}</button>
+      <div class="menu hidden" id="m-period" style="top:40px;right:110px">${Object.entries(PERIODS).map(([k, [l]]) => `<button class="mi" onclick="period='${k}'; render()">${period === k ? ico('i-check') : '<span style="width:16px"></span>'}${l}</button>`).join('')}</div>
+      <button class="btn btn-o" onclick="exportCsv()">${ico('i-download')}Exportar</button>
+    </div></div>
+  <div class="ov">
+    <div class="col">
+      <div class="card hero">
+        <div class="hero-top">
+          <div>
+            <h2>${greet}, Admin</h2>
+            <div class="sub">Pronto para mais um dia produtivo? ${ico('i-pen', 'width:13px;height:13px')}</div>
+            <div class="clock" id="clock">--:--</div>
+          </div>
+          <div class="hero-viz"><span class="lbl">Depósitos · últimos 14 dias</span>${bars(dep14.map(d => d.label), dep14.map(d => d.v), '#3F3F46', 92, money0, true)}</div>
+        </div>
+        <div class="minis">
+          <div class="mini"><div class="mt"><span class="mi2">${ico('i-users')}</span>Utilizadores</div><div class="mv"><b>${users.length.toLocaleString('pt-PT')}</b>${delta(newP)}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${ico('i-in')}</span>Depósitos</div><div class="mv"><b>${money0(depP)}</b>${delta(chg(depP, depPrev), '%')}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${ico('i-shield')}</span>Verificados</div><div class="mv"><b>${pct(verified, users.length)}%</b><span class="delta dim">${verified}/${users.length}</span></div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${ico('i-out')}</span>Levant. pendentes</div><div class="mv"><b>${wdPend.length}</b><span class="delta ${wdPend.length ? 'down' : 'dim'}">${money0(wdPend.reduce((s, w) => s + w.amount, 0))}</span></div></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="card">
+          <div class="ch"><div><b>Tarefas rápidas</b><span>As suas tarefas do dia</span></div></div>
+          <div class="tabs2"><button id="tkA" onclick="taskTab='active'; renderTasks()">${ico('i-clock')}<span>Ativas (<span id="tkAn">0</span>)</span></button><button id="tkD" onclick="taskTab='done'; renderTasks()">${ico('i-check')}<span>Concluídas (<span id="tkDn">0</span>)</span></button></div>
+          <form class="task-in" onsubmit="addTask(event)"><input class="inp" id="taskIn" placeholder="Adicionar tarefa rápida…" maxlength="120"><button class="btn" type="submit" aria-label="Adicionar">${ico('i-plus')}</button></form>
+          <div class="tasks" id="tasks"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><b>Calendário</b><span>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>
+          <div id="cal"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><b>Atividade recente</b><span>Registos, depósitos, verificações e levantamentos</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver tudo${ico('i-chev')}</button></div>
+        ${feedHtml(7)}
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="ch"><div><b>Insights</b><span>Desempenho da plataforma</span></div></div>
+        <div class="tabs2" style="width:100%;display:grid;grid-template-columns:1fr 1fr"><button class="${insTab === 'perf' ? 'on' : ''}" onclick="insTab='perf'; render()">${ico('i-gauge')}Desempenho</button><button class="${insTab === 'trend' ? 'on' : ''}" onclick="insTab='trend'; render()">${ico('i-trend')}Tendências</button></div>
+        ${insTab === 'perf' ? `
+        <div class="gauge">${gaugeRing(health)}<b>${health}%</b><small>saúde da plataforma</small></div>
+        <div class="ins">
+          <div class="ins-i"><span class="ii" style="color:var(--green)">${ico('i-shield')}</span><div><b>Taxa de verificação</b><span>Utilizadores com KYC aprovado</span></div><em class="up">${pct(verified, users.length)}%</em></div>
+          <div class="ins-i"><span class="ii" style="color:var(--blue)">${ico('i-activity')}</span><div><b>Utilizadores ativos</b><span>Login nos últimos 7 dias</span></div><em style="color:var(--blue)">${pct(active7, users.length)}%</em></div>
+          <div class="ins-i"><span class="ii" style="color:var(--amber)">${ico('i-candles')}</span><div><b>Acerto dos clientes</b><span>Operações ganhas</span></div><em style="color:var(--amber)">${pct(wins, D.trades.length)}%</em></div>
+        </div>` : `
+        <div style="margin-top:14px">${line(reg14.map(d => d.label), reg14.map(d => d.v), '#60A5FA', 170, v => Math.round(v))}</div>
+        <div class="ins"><div class="ins-i"><span class="ii">${ico('i-users')}</span><div><b>Novos registos</b><span>Últimos 14 dias</span></div><em>${reg14.reduce((s, d) => s + d.v, 0)}</em></div>
+        <div class="ins-i"><span class="ii">${ico('i-scale')}</span><div><b>Resultado contas reais</b><span>Total acumulado</span></div><em class="${house >= 0 ? 'up' : 'down'}">${usd(house, 0)}</em></div></div>`}
+      </div>
+      <div class="card">
+        <div class="ch"><div><b>Análise de receita</b><span>Depósitos confirmados por semana</span></div>
+          <div style="position:relative"><button class="sel-btn" onclick="toggleMenu('rev', event)">${{ month: 'Este mês', quarter: 'Este trimestre', year: 'Este ano' }[revRange]}${ico('i-chev-d', 'width:12px;height:12px')}</button>
+          <div class="menu hidden" id="m-rev" style="top:34px;right:0;min-width:160px">${[['month', 'Este mês'], ['quarter', 'Este trimestre'], ['year', 'Este ano']].map(([k, l]) => `<button class="mi" onclick="revRange='${k}'; render()">${l}</button>`).join('')}</div></div></div>
+        ${bars(wk.map(x => x.l), wk.map(x => x.v), '#00E676', 190, money0)}
+        <div class="cal-note"><span>Total: <b style="color:var(--text)">${usd(wk.reduce((s, x) => s + x.v, 0), 0)}</b></span><span>Bónus atribuído: <b style="color:var(--text)">${usd(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0), 0)}</b></span></div>
+      </div>
+    </div>
+  </div></div>`;
+}
+let clockT;
+function tickClock() {
+  clearInterval(clockT);
+  const f = () => { const el = $('clock'); if (!el) return clearInterval(clockT); const d = new Date(); let hh = d.getHours(); const ap = hh < 12 ? 'AM' : 'PM'; hh = hh % 12 || 12; el.innerHTML = `${String(hh).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}<small>${ap}</small>`; };
+  f(); clockT = setInterval(f, 10000);
+}
+function feedHtml(n) {
+  const f = [
+    ...D.users.map(u => ({ at: u.createdAt, h: `<div class="feed-i">${av(u)}<div class="ft"><b>${esc(u.name)}</b> registou-se<span>há ${ago(u.createdAt)}</span></div></div>` })),
+    ...D.payments.filter(p => p.status === 'paid').map(p => ({ at: p.paidAt, h: `<div class="feed-i"><span class="fi" style="color:var(--green)">${ico('i-in')}</span><div class="ft"><b>${esc((userById(p.userId) || {}).name || '')}</b> depositou<span>há ${ago(p.paidAt)}</span></div><span class="fv up">+${cur(p.amount, p.currency)}</span></div>` })),
+    ...D.withdrawals.map(w => ({ at: w.createdAt, h: `<div class="feed-i"><span class="fi" style="color:var(--amber)">${ico('i-out')}</span><div class="ft"><b>${esc((userById(w.userId) || {}).name || '')}</b> pediu um levantamento<span>há ${ago(w.createdAt)}</span></div><span class="fv">${usd(w.amount)}</span></div>` })),
+    ...D.users.filter(u => u.kyc && u.kyc.submittedAt).map(u => ({ at: u.kyc.submittedAt, h: `<div class="feed-i"><span class="fi" style="color:var(--blue)">${ico('i-shield')}</span><div class="ft"><b>${esc(u.name)}</b> submeteu verificação<span>há ${ago(u.kyc.submittedAt)}</span></div>${kycPill(u)}</div>` }))
+  ].filter(x => x.at).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, n);
+  return f.length ? f.map(x => x.h).join('') : '<div class="empty">Sem atividade</div>';
+}
+function exportCsv() {
+  const rows = [['Nome', 'Utilizador', 'Email', 'Telefone', 'Verificação', 'Saldo real (USD)', 'Saldo demo (USD)', 'Registo', 'Último login', 'Bloqueado']].concat(
+    D.users.map(u => [u.name, u.username, u.email, (u.kyc && u.kyc.personal && u.kyc.personal.phone) || '', KYC[kst(u)][1], u.wallets.real, u.wallets.demo == null ? '' : u.wallets.demo, u.createdAt, u.lastLoginAt || '', u.blocked ? 'sim' : 'não']));
+  const csv = rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+  a.download = `maxbroker-utilizadores-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  toast('Exportação criada');
+}
+
+/* tasks — saved on this device */
+let taskTab = 'active';
+const getTasks = () => { try { return JSON.parse(localStorage.getItem('mb_admin_tasks') || '[]'); } catch (_) { return []; } };
+const setTasks = t => localStorage.setItem('mb_admin_tasks', JSON.stringify(t));
+function addTask(e) { e.preventDefault(); const v = $('taskIn').value.trim(); if (!v) return; const t = getTasks(); t.unshift({ id: Date.now(), text: v, done: false }); setTasks(t); $('taskIn').value = ''; taskTab = 'active'; renderTasks(); }
+function toggleTask(id) { const t = getTasks(), x = t.find(k => k.id === id); if (x) x.done = !x.done; setTasks(t); renderTasks(); }
+function delTask(id) { setTasks(getTasks().filter(k => k.id !== id)); renderTasks(); }
+function renderTasks() {
+  if (!$('tasks')) return;
+  const auto = [
+    ...D.users.filter(u => kst(u) === 'pending').map(u => ({ auto: true, text: `Rever verificação de ${u.name}`, fn: `openKyc('${u.id}')`, tag: 'KYC' })),
+    ...D.withdrawals.filter(w => w.status === 'pending').map(w => ({ auto: true, text: `Pagar levantamento de ${usd(w.amount)}`, fn: `go('withdrawals')`, tag: 'Financeiro' }))
+  ];
+  const t = getTasks(), act = t.filter(x => !x.done), done = t.filter(x => x.done);
+  $('tkAn').textContent = act.length + auto.length; $('tkDn').textContent = done.length;
+  $('tkA').classList.toggle('on', taskTab === 'active'); $('tkD').classList.toggle('on', taskTab === 'done');
+  const list = taskTab === 'active' ? [...auto, ...act] : done;
+  $('tasks').innerHTML = list.length ? list.map(x => x.auto
+    ? `<div class="task"><span class="cb">${ico('i-chev')}</span><span style="cursor:pointer" onclick="${x.fn}">${esc(x.text)}</span><span class="tag">${x.tag}</span></div>`
+    : `<div class="task ${x.done ? 'done' : ''}"><button class="cb ${x.done ? 'on' : ''}" onclick="toggleTask(${x.id})">${x.done ? ico('i-check') : ''}</button><span>${esc(x.text)}</span><button class="ib" style="width:26px;height:26px" onclick="delTask(${x.id})">${ico('i-x')}</button></div>`).join('')
+    : `<div class="empty">${taskTab === 'active' ? 'Sem tarefas ativas' : 'Sem tarefas concluídas'}</div>`;
+}
+
+/* calendar */
+let calRef = new Date(), calSel = null;
+function renderCal() {
+  if (!$('cal')) return;
+  const y = calRef.getFullYear(), m = calRef.getMonth(), first = new Date(y, m, 1), startDow = first.getDay();
+  const days = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const evts = d => { const s = d.getTime(), e = s + 86400000, inD = v => { const tt = new Date(v).getTime(); return tt >= s && tt < e; }; return { reg: D.users.filter(u => inD(u.createdAt)).length, dep: D.payments.filter(p => p.status === 'paid' && inD(p.paidAt)).length, wd: D.withdrawals.filter(w => inD(w.createdAt)).length }; };
+  let cells = '';
+  const total = Math.ceil((startDow + days) / 7) * 7;
+  for (let i = 0; i < total; i++) {
+    const dn = i - startDow + 1; let d, out = false;
+    if (dn < 1) { d = new Date(y, m - 1, prevDays + dn); out = true; } else if (dn > days) { d = new Date(y, m + 1, dn - days); out = true; } else d = new Date(y, m, dn);
+    const e = evts(d), has = e.reg + e.dep + e.wd > 0, isToday = d.getTime() === today.getTime();
+    cells += `<button class="${out ? 'out' : ''} ${isToday ? 'today' : ''} ${calSel && d.getTime() === calSel.getTime() && !isToday ? 'sel' : ''}" onclick="calSel=new Date(${d.getTime()}); renderCal()">${d.getDate()}${has && !isToday ? '<i></i>' : ''}</button>`;
+  }
+  const sel = calSel || today, se = evts(sel);
+  $('cal').innerHTML = `<div class="cal-h"><button class="ib" onclick="calRef=new Date(${y}, ${m - 1}, 1); renderCal()">${ico('i-chev-l')}</button><b>${first.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())}</b><button class="ib" onclick="calRef=new Date(${y}, ${m + 1}, 1); renderCal()">${ico('i-chev')}</button></div>
+    <div class="cal">${['Do', 'Se', 'Te', 'Qu', 'Qu', 'Se', 'Sá'].map(x => `<div class="dw">${x}</div>`).join('')}${cells}</div>
+    <div class="cal-note"><span>${sel.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}:</span><span>${se.reg} registos</span><span>${se.dep} depósitos</span><span>${se.wd} levantamentos</span></div>`;
+}
+
+/* ================= AI ASSISTANT ================= */
+let aiMsgs = [], aiBusy = false, aiStatus = null;
+const orb = (cls = '') => `<div class="orb ${cls}"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#1F1F23" stroke-width="3"/><circle cx="32" cy="32" r="26" fill="none" stroke="url(#orbg)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="120 60"/></svg></div>`;
+function vAssistant() {
+  const sugs = ['Resumo dos últimos 7 dias', 'Gráfico de registos por dia', 'Quanto entrou em depósitos esta semana?', 'Quais os mercados mais negociados?', 'Quantas verificações estão por rever?'];
+  const off = aiStatus && !aiStatus.enabled;
+  return `<div class="ai" style="height:calc(100dvh - var(--top))">
+    <div class="ai-top"><span class="model"><i style="${off ? 'background:var(--text-3)' : ''}"></i>${aiStatus && aiStatus.enabled ? 'Claude · ' + esc(aiStatus.model) : 'Assistente IA'}</span>
+      <button class="ib" onclick="aiMsgs=[]; render()" title="Nova conversa">${ico('i-new')}</button></div>
+    <div class="ai-body" id="aiBody">
+      ${aiMsgs.length ? `<div class="msgs">${aiMsgs.map(mm => mm.role === 'user' ? `<div class="m-user">${esc(mm.content)}</div>` : `<div class="m-ai">${orb('sm')}<div class="txt">${md(mm.content)}</div></div>`).join('')}${aiBusy ? `<div class="m-ai">${orb('sm busy')}<div class="txt dim">A analisar os dados…</div></div>` : ''}</div>`
+        : `<div class="ai-hello">${orb()}<h2>Que bom ver-te, Admin.</h2>
+            ${off ? `<p class="muted" style="max-width:440px;line-height:1.6">Para ligar o assistente, adicione <span class="mono">ANTHROPIC_API_KEY</span> no Render → Environment. Ele lê os dados da plataforma e responde com resumos e gráficos.</p>` : `<div class="sugs">${sugs.map(s => `<button data-q="${esc(s)}" onclick="askAI(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`}</div>`}
+    </div>
+    <form class="ai-in" onsubmit="event.preventDefault(); askAI()">
+      <textarea id="aiIn" rows="1" placeholder="Pergunte qualquer coisa…" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault(); askAI()}"></textarea>
+      <button class="send" type="submit" ${aiBusy ? 'disabled' : ''} aria-label="Enviar">${ico('i-send')}</button>
+    </form>
+    <div class="ai-foot">O assistente só lê dados. As alterações fazem-se nas páginas do painel.</div>
+  </div>`;
+}
+async function afterAssistant() {
+  const b = $('aiBody'); if (b) b.scrollTop = b.scrollHeight;
+  if (!aiStatus) { try { aiStatus = await (await api('/api/admin/assistant/status')).json(); } catch (_) { aiStatus = { enabled: false }; } if (view === 'assistant') render(); }
+}
+async function askAI(q) {
+  const text = (q || ($('aiIn') && $('aiIn').value) || '').trim();
+  if (!text || aiBusy) return;
+  if (aiStatus && !aiStatus.enabled) return toast('Adicione ANTHROPIC_API_KEY no Render', 'bad');
+  aiMsgs.push({ role: 'user', content: text }); aiBusy = true; render();
+  try {
+    const r = await api('/api/admin/assistant', { method: 'POST', body: { messages: aiMsgs } });
+    aiMsgs.push({ role: 'assistant', content: (await r.json()).reply || '' });
+  } catch (e) {
+    aiMsgs.push({ role: 'assistant', content: 'Não consegui responder agora. Tente novamente dentro de momentos.' });
+  }
+  aiBusy = false; if (view === 'assistant') render();
+}
+function md(src) {
+  const charts = [];
+  src = String(src).replace(/```chart\s*([\s\S]*?)```/g, (_, j) => { try { charts.push(JSON.parse(j)); return `@@CHART${charts.length - 1}@@`; } catch (_) { return ''; } });
+  const h = esc(src).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = null;
+  for (const l of h.split('\n')) {
+    const ul = /^\s*[-*•]\s+(.*)/.exec(l), ol = /^\s*\d+[.)]\s+(.*)/.exec(l);
+    if (ul || ol) { const tag = ul ? 'ul' : 'ol'; if (list !== tag) { if (list) out.push(`</${list}>`); out.push(`<${tag}>`); list = tag; } out.push(`<li>${(ul || ol)[1]}</li>`); continue; }
+    if (list) { out.push(`</${list}>`); list = null; }
+    if (/^#{1,4}\s/.test(l)) out.push(`<p><b>${l.replace(/^#{1,4}\s/, '')}</b></p>`);
+    else if (l.trim()) out.push(`<p>${l}</p>`);
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join('').replace(/<p>@@CHART(\d+)@@<\/p>|@@CHART(\d+)@@/g, (_, a, b) => {
+    const c = charts[Number(a != null ? a : b)]; if (!c || !Array.isArray(c.values)) return '';
+    const col = /^#[0-9a-f]{3,8}$/i.test(c.color || '') ? c.color : '#00E676';
+    const labels = (c.labels || []).map(String), vals = c.values.map(Number);
+    return `<div class="ai-chart"><b>${esc(c.title || '')}</b>${c.type === 'line' ? line(labels, vals, col, 200) : bars(labels, vals, col, 200)}</div>`;
+  });
+}
+
+/* ================= USERS ================= */
+let uf = { user: '', email: '', phone: '', first: '', last: '', from: '', to: '' };
+function vUsers() {
+  const s = sub.users || 'all';
+  const total = D.users.length, blocked = D.users.filter(u => u.blocked).length, verified = D.users.filter(u => kst(u) === 'approved').length;
+  const stat = (icon, label, v, note) => `<div class="stat"><div class="st"><span class="si">${ico(icon)}</span>${label}<span class="dots">${ico('i-dots')}</span></div><b>${v}</b><small>${note}</small></div>`;
+  const f = (k, label, ph, type) => `<div><label>${label}</label><input class="inp" ${type === 'date' ? 'type="date"' : ''} data-f="${k}" placeholder="${ph}" value="${esc(uf[k])}"></div>`;
+  return `<div class="page">
+  ${crumbs('Painel', 'Utilizadores', s === 'blocked' ? 'Bloqueados' : 'Todos')}
+  <div class="ph"><div><h1>${s === 'blocked' ? 'Utilizadores bloqueados' : 'Todos os utilizadores'}</h1><p>Gerir utilizadores e contas da plataforma</p></div>
+    <div class="acts"><button class="btn btn-w" onclick="openCreate()">${ico('i-plus')}Criar utilizador</button></div></div>
+  <div class="stats">
+    ${stat('i-users', 'Total de utilizadores', total, `+${D.users.filter(u => Date.now() - new Date(u.createdAt) < 7 * 86400000).length} esta semana`)}
+    ${stat('i-user-x', 'Bloqueados', blocked, 'Sem acesso')}
+    ${stat('i-user', 'Não verificados', total - verified, 'Sem KYC aprovado')}
+    ${stat('i-user-check', 'Verificados', verified, `${pct(verified, total)}% do total`)}
+  </div>
+  <form class="filters" onsubmit="event.preventDefault(); readFilters(); applyUserFilters()">
+    <div class="fgrid">
+      ${f('user', 'Utilizador', 'Filtrar por utilizador')}${f('email', 'Email', 'Filtrar por email')}${f('phone', 'Telefone', 'Filtrar por telefone')}${f('first', 'Nome', 'Filtrar por nome')}
+      ${f('last', 'Apelido', 'Filtrar por apelido')}${f('from', 'Desde', 'AAAA-MM-DD', 'date')}${f('to', 'Até', 'AAAA-MM-DD', 'date')}
+      <div class="f-acts"><button class="btn btn-w" type="submit">${ico('i-filter')}Filtrar</button><button class="btn btn-gh" type="button" onclick="uf={user:'',email:'',phone:'',first:'',last:'',from:'',to:''}; render()">${ico('i-refresh')}Limpar</button></div>
+    </div>
+  </form>
+  <div class="tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telefone</th><th>Estado</th><th>Saldo real</th><th>Registo</th><th style="text-align:right">Ações</th></tr></thead><tbody id="uBody"></tbody></table></div>
+  </div>`;
+}
+function readFilters() { document.querySelectorAll('[data-f]').forEach(el => uf[el.dataset.f] = el.value.trim()); }
+function applyUserFilters() {
+  const s = sub.users || 'all', has = (v, q) => !q || String(v || '').toLowerCase().includes(q.toLowerCase());
+  const list = D.users.filter(u => {
+    if (s === 'blocked' && !u.blocked) return false;
+    const p = (u.kyc && u.kyc.personal) || {}, parts = (u.name || '').split(' ');
+    if (!has(u.username, uf.user) || !has(u.email, uf.email) || !has(p.phone, uf.phone)) return false;
+    if (!has(p.firstName || parts[0], uf.first) || !has(p.lastName || parts.slice(1).join(' '), uf.last)) return false;
+    if (uf.from && new Date(u.createdAt) < new Date(uf.from)) return false;
+    if (uf.to && new Date(u.createdAt) > new Date(uf.to + 'T23:59:59')) return false;
+    return true;
+  }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  $('uBody').innerHTML = list.length ? list.map(u => `<tr>
+    <td>${uCell(u)}</td><td class="muted">${esc(u.email)}</td><td class="muted">${esc((u.kyc && u.kyc.personal && u.kyc.personal.phone) || '—')}</td>
+    <td>${u.blocked ? '<span class="pill r">Bloqueado</span>' : kycPill(u)}</td>
+    <td class="mono">${usd(u.wallets.real)}</td><td class="muted">${dday(u.createdAt)}</td>
+    <td><div class="ra"><button class="btn btn-gh" onclick="openUser('${u.id}')">${ico('i-eye')}Ver</button><button class="ib" onclick="rowMenu(event, '${u.id}')">${ico('i-dots-v')}</button></div></td></tr>`).join('')
+    : `<tr><td colspan="7"><div class="empty">Nenhum utilizador encontrado</div></td></tr>`;
+}
+function rowMenu(e, id) {
+  e.stopPropagation(); closeMenus();
+  const u = userById(id), m = document.createElement('div');
+  m.className = 'menu'; m.dataset.float = '1';
+  m.style.cssText = `position:fixed;top:${Math.min(e.clientY + 8, window.innerHeight - 190)}px;left:${Math.max(10, e.clientX - 200)}px;right:auto`;
+  m.innerHTML = `<button class="mi" onclick="openUser('${id}')">${ico('i-eye')}Ver detalhes</button>
+    ${u.kyc ? `<button class="mi" onclick="openKyc('${id}')">${ico('i-shield')}Ver verificação</button>` : ''}
+    <button class="mi" data-v="${esc(u.email)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}Copiar email</button><hr>
+    <button class="mi" style="color:${u.blocked ? 'var(--green)' : '#FB7185'}" onclick="toggleBlock('${id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear' : 'Bloquear conta'}</button>`;
+  document.body.appendChild(m);
+}
+function openModal(html) { $('modal').innerHTML = html; $('modalBg').classList.add('on'); }
+function closeModal() { $('modalBg').classList.remove('on'); }
+function openCreate() {
+  openModal(`<h3>Criar utilizador</h3><p>A conta fica logo ativa com esta palavra-passe. Envie-a ao cliente por um canal seguro.</p>
+    <form onsubmit="createUser(event)"><label>Nome completo</label><input class="inp" id="cuName" required>
+    <label>Email</label><input class="inp" id="cuEmail" type="email" required>
+    <label>Palavra-passe</label><input class="inp" id="cuPass" type="text" minlength="6" required value="${Math.random().toString(36).slice(2, 8)}${Math.floor(Math.random() * 90 + 10)}">
+    <div class="acts"><button class="btn btn-gh" type="button" onclick="closeModal()">Cancelar</button><button class="btn btn-w" type="submit">${ico('i-plus')}Criar</button></div></form>`);
+  setTimeout(() => $('cuName').focus(), 50);
+}
+async function createUser(e) {
+  e.preventDefault();
+  try { await api('/api/admin/users', { method: 'POST', body: { name: $('cuName').value, email: $('cuEmail').value, password: $('cuPass').value } }); closeModal(); toast('Utilizador criado'); await refresh(); } catch (err) { toast(err.message, 'bad'); }
+}
+
+/* ================= DRAWER ================= */
+function openDrawer(t, html) { closeMenus(); closePalette(); $('drTitle').textContent = t; $('drBody').innerHTML = html; $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drBody').scrollTop = 0; }
+function closeDrawer() { $('drawer').classList.remove('on'); if (!$('sidebar').classList.contains('on')) $('scrim').classList.remove('on'); }
+function openUser(id) {
+  const u = userById(id); if (!u) return;
+  const trades = D.trades.filter(t => t.userId === id).slice(-12).reverse();
+  const deps = D.payments.filter(p => p.userId === id).slice(-8).reverse();
+  const wds = D.withdrawals.filter(w => w.userId === id).slice(-8).reverse();
+  const pnl = D.trades.filter(t => t.userId === id && t.accountType === 'real').reduce((s, t) => s + (t.payoutReturn - t.amount), 0);
+  openDrawer('Detalhes do utilizador', `
+    <div class="u" style="margin-bottom:14px">${av(u, 52)}<div><b style="font-size:16px">${esc(u.name)}</b><span>@${esc(u.username || '')} · ${esc(u.email)}</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${kycPill(u)}${u.blocked ? '<span class="pill r">Bloqueado</span>' : '<span class="pill g">Ativo</span>'}${u.provider === 'google' ? '<span class="pill n">Google</span>' : ''}</div></div></div>
+    <div class="kv"><div>ID</div><div class="mono" style="font-size:11.5px">${esc(u.id)}</div><div>Registo</div><div>${dt(u.createdAt)}</div><div>Último login</div><div>${dt(u.lastLoginAt)}</div><div>1.º depósito</div><div>${dt(u.firstDepositAt)}</div><div>Resultado real</div><div class="${pnl >= 0 ? 'up' : 'down'}">${usd(pnl)}</div></div>
+    <div class="sec">Saldos</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
+    <button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>
+    <div class="sec">Verificação</div>
+    ${u.kyc ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${esc(u.kyc.personal.age)} anos</div></div><button class="btn btn-o btn-full" onclick="openKyc('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="dim">Ainda não submeteu verificação.</div>'}
+    <div class="sec">Depósitos</div>${deps.length ? deps.map(p => `<div class="feed-i"><div class="ft"><b>${cur(p.amount, p.currency)}</b><span>${dt(p.createdAt)}</span></div>${stPill(p.status)}</div>`).join('') : '<div class="dim">Sem depósitos.</div>'}
+    <div class="sec">Levantamentos</div>${wds.length ? wds.map(w => `<div class="feed-i"><div class="ft"><b>${usd(w.amount)} · ${esc(w.method)}</b><span class="mono">${esc(w.destination)}</span></div>${stPill(w.status)}</div>`).join('') : '<div class="dim">Sem levantamentos.</div>'}
+    <div class="sec">Últimas operações</div>${trades.length ? trades.map(t => `<div class="feed-i"><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${dt(t.closedAt)} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span></div><span class="fv ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span></div>`).join('') : '<div class="dim">Sem operações.</div>'}
+    <div class="sec">Acesso</div>
+    <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>`);
+}
+async function saveBalances(id) {
+  const real = parseFloat($('edReal').value.replace(',', '.')), demoRaw = $('edDemo').value.trim();
+  try {
+    if (!(real >= 0)) throw new Error('Saldo real inválido');
+    await api('/api/admin/user-balance', { method: 'POST', body: { userId: id, walletType: 'real', amount: real } });
+    if (demoRaw !== '') await api('/api/admin/user-balance', { method: 'POST', body: { userId: id, walletType: 'demo', amount: parseFloat(demoRaw.replace(',', '.')) } });
+    toast('Saldos atualizados'); await refresh(); openUser(id);
+  } catch (e) { toast(e.message, 'bad'); }
+}
+async function toggleBlock(id, blocked) {
+  closeMenus();
+  if (!confirm(blocked ? 'Bloquear esta conta? O utilizador perde o acesso de imediato.' : 'Desbloquear esta conta?')) return;
+  try { await api(`/api/admin/user/${id}/block`, { method: 'POST', body: { blocked } }); toast(blocked ? 'Conta bloqueada' : 'Conta desbloqueada'); await refresh(); if ($('drawer').classList.contains('on')) openUser(id); } catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ================= KYC ================= */
+function vKyc() {
+  const tab = sub.kyc || 'pending', all = D.users.filter(u => u.kyc).sort((a, b) => new Date(b.kyc.submittedAt) - new Date(a.kyc.submittedAt));
+  const list = tab === 'all' ? all : all.filter(u => u.kyc.status === tab), n = s => all.filter(u => u.kyc.status === s).length;
+  return `<div class="page">${crumbs('Painel', 'Verificações')}
+  <div class="ph"><div><h1>Verificações de identidade</h1><p>Rever documentos, confirmar maioridade e libertar levantamentos</p></div></div>
+  <div class="tabs">${[['pending', 'Em análise'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('kyc','${k}')">${l}<span class="n">${k === 'all' ? all.length : n(k)}</span></button>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Nome legal</th><th>Idade</th><th>Documento</th><th>Residência</th><th>Submetido</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${list.length ? list.map(u => { const p = u.kyc.personal, d = u.kyc.document; return `<tr><td>${uCell(u)}</td><td>${esc(p.firstName)} ${esc(p.lastName)}</td><td class="${p.age < 18 ? 'down' : ''}">${esc(p.age)}</td><td>${DOC[d.type] || esc(d.type)}<br><span class="dim mono" style="font-size:11px">${esc(d.number)}</span></td><td class="muted">${esc(region(p.country))}</td><td class="muted">${dt(u.kyc.submittedAt)}</td><td>${kycPill(u)}</td><td><div class="ra"><button class="btn btn-gh" onclick="openKyc('${u.id}')">${ico('i-eye')}Rever</button></div></td></tr>`; }).join('') : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
+  </tbody></table></div></div>`;
+}
+async function loadDoc(uid, w) { const k = uid + '/' + w; if (imgCache[k]) return imgCache[k]; const r = await api(`/api/admin/kyc/${uid}/file/${w}`); return imgCache[k] = URL.createObjectURL(await r.blob()); }
+function openKyc(id) {
+  const u = userById(id); if (!u || !u.kyc) return;
+  const p = u.kyc.personal, d = u.kyc.document, pend = u.kyc.status === 'pending', expired = new Date(d.expiry) < new Date();
+  const files = ['front', 'back', 'selfie'].filter(w => d.type !== 'passport' || w !== 'back'), names = { front: 'Frente', back: 'Verso', selfie: 'Selfie' };
+  openDrawer('Verificação de identidade', `
+    <div class="u" style="margin-bottom:12px">${av(u, 40)}<div><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div><div style="margin-left:auto">${kycPill(u)}</div></div>
+    ${p.age < 18 ? '<span class="pill r" style="margin-bottom:8px">Menor de 18 anos</span> ' : ''}${expired ? '<span class="pill r">Documento expirado</span>' : ''}
+    <div class="sec">Documentos</div><div class="docs">${files.map(w => `<div class="doc" id="doc-${w}" onclick="zoomDoc('${w}')"><span>${names[w]}</span>A carregar…</div>`).join('')}</div>
+    <div class="sec">Dados pessoais</div>
+    <div class="kv"><div>Nome</div><div>${esc(p.firstName)} ${esc(p.lastName)}</div><div>Nascimento</div><div>${esc(p.dob)} · <b class="${p.age >= 18 ? 'up' : 'down'}">${esc(p.age)} anos</b></div><div>Nacionalidade</div><div>${esc(region(p.nationality))}</div><div>Residência</div><div>${esc(region(p.country))}</div><div>Morada</div><div>${esc(p.address)}, ${esc(p.postalCode)} ${esc(p.city)}</div><div>Telefone</div><div>${esc(p.phone || '—')}</div></div>
+    <div class="sec">Documento</div>
+    <div class="kv"><div>Tipo</div><div>${DOC[d.type] || esc(d.type)}</div><div>Número</div><div class="mono">${esc(d.number)}</div><div>Validade</div><div class="${expired ? 'down' : ''}">${esc(d.expiry)}</div><div>País emissor</div><div>${esc(region(d.issuingCountry))}</div><div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div>${u.kyc.reviewedAt ? `<div>Revisto</div><div>${dt(u.kyc.reviewedAt)}</div>` : ''}${u.kyc.rejectionReason ? `<div>Motivo</div><div class="down">${esc(u.kyc.rejectionReason)}</div>` : ''}</div>
+    ${pend ? `<div class="sec">Decisão</div><input class="inp" id="rejReason" placeholder="Motivo da rejeição (obrigatório para rejeitar)">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn btn-r" style="padding:10px" onclick="decideKyc('${u.id}','rejected')">${ico('i-x')}Rejeitar</button><button class="btn btn-g" style="padding:10px" onclick="decideKyc('${u.id}','approved')">${ico('i-check')}Aprovar</button></div>` : ''}`);
+  files.forEach(async w => { try { const url = await loadDoc(u.id, w), el = $('doc-' + w); if (el) { el.innerHTML = `<span>${names[w]}</span><img src="${url}" alt="">`; el.dataset.url = url; } } catch (_) { const el = $('doc-' + w); if (el) el.innerHTML = `<span>${names[w]}</span>Indisponível`; } });
+}
+function zoomDoc(w) { const el = $('doc-' + w), url = el && el.dataset.url; if (!url) return; const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${url}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); }
+async function decideKyc(id, status) {
+  const reason = $('rejReason') ? $('rejReason').value.trim() : '';
+  if (status === 'rejected' && !reason) { $('rejReason').focus(); return toast('Indique o motivo da rejeição', 'bad'); }
+  try { await api(`/api/admin/kyc/${id}`, { method: 'POST', body: { status, reason } }); toast(status === 'approved' ? 'Verificação aprovada' : 'Verificação rejeitada'); closeDrawer(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ================= DEPOSITS ================= */
+const statCard = (icon, label, v, note) => `<div class="stat"><div class="st"><span class="si">${ico(icon)}</span>${label}</div><b>${v}</b><small>${note}</small></div>`;
+function vDeposits() {
+  const tab = sub.deposits || 'all', list = D.payments.filter(p => tab === 'all' || p.status === tab).slice().reverse(), paid = D.payments.filter(p => p.status === 'paid');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return `<div class="page">${crumbs('Painel', 'Finanças', 'Depósitos')}
+  <div class="ph"><div><h1>Depósitos</h1><p>Pagamentos pela SumUp · ${D.sumup.enabled ? `<span class="up">ligado (${esc(D.sumup.currency)})</span>` : '<span class="down">por configurar</span>'}</p></div></div>
+  <div class="stats">${statCard('i-in', 'Total creditado', usd(paid.reduce((s, p) => s + (p.creditedUsd || 0), 0)), `${paid.length} pagamentos`)}${statCard('i-cal', 'Hoje', usd(paid.filter(p => new Date(p.paidAt) >= today).reduce((s, p) => s + (p.creditedUsd || 0), 0)), 'Creditado hoje')}${statCard('i-clock', 'Pendentes', D.payments.filter(p => p.status === 'pending').length, 'Checkouts por concluir')}${statCard('i-wallet', 'Bónus MAX100', usd(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0)), 'Total atribuído')}</div>
+  <div class="tabs">${[['all', 'Todos'], ['paid', 'Pagos'], ['pending', 'Pendentes'], ['failed', 'Falhados'], ['expired', 'Expirados']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('deposits','${k}')">${l}</button>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Pago</th><th>Creditado</th><th>Bónus</th><th>Estado</th><th>Data</th><th>Referência</th></tr></thead><tbody>
+  ${list.length ? list.map(p => `<tr><td>${uCell(userById(p.userId))}</td><td>${cur(p.amount, p.currency)}</td><td class="up">${p.creditedUsd ? usd(p.creditedUsd) : '—'}</td><td>${p.bonusUsd ? usd(p.bonusUsd) : '—'}</td><td>${stPill(p.status)}</td><td class="muted">${dt(p.createdAt)}</td><td class="mono dim" style="font-size:11px">${esc(p.id)}</td></tr>`).join('')
+    : `<tr><td colspan="7"><div class="empty">${D.sumup.enabled ? 'Ainda sem depósitos' : 'Configure a SumUp em Definições para receber depósitos'}</div></td></tr>`}
+  </tbody></table></div></div>`;
+}
+
+/* ================= WITHDRAWALS ================= */
+function vWithdrawals() {
+  const tab = sub.withdrawals || 'pending', list = D.withdrawals.filter(w => tab === 'all' || w.status === tab).slice().reverse();
+  const pend = D.withdrawals.filter(w => w.status === 'pending'), paidW = D.withdrawals.filter(w => w.status === 'paid');
+  return `<div class="page">${crumbs('Painel', 'Finanças', 'Levantamentos')}
+  <div class="ph"><div><h1>Levantamentos</h1><p>O valor fica retido até marcar como pago ou rejeitar (rejeitar devolve o saldo)</p></div></div>
+  <div class="stats">${statCard('i-out', 'Por pagar', pend.length, usd(pend.reduce((s, w) => s + w.amount, 0)))}${statCard('i-check', 'Pagos', paidW.length, usd(paidW.reduce((s, w) => s + w.amount, 0)))}${statCard('i-x', 'Rejeitados', D.withdrawals.filter(w => w.status === 'rejected').length, 'Valor devolvido')}${statCard('i-shield', 'Clientes verificados', D.users.filter(u => kst(u) === 'approved').length, 'Podem levantar')}</div>
+  <div class="tabs">${[['pending', 'Pendentes'], ['paid', 'Pagos'], ['rejected', 'Rejeitados'], ['all', 'Todos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('withdrawals','${k}')">${l}</button>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>Pedido</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${list.length ? list.map(w => `<tr><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(w.destination)}</span><button class="ib" style="width:26px;height:26px;display:inline-grid;vertical-align:middle" data-v="${esc(w.destination)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}</button></td><td class="muted">${dt(w.createdAt)}</td><td>${stPill(w.status)}</td>
+    <td><div class="ra">${w.status === 'pending' ? `<button class="btn btn-g" onclick="decideWd('${w.id}','paid')">${ico('i-check')}Pago</button><button class="btn btn-o" onclick="decideWd('${w.id}','rejected')">${ico('i-x')}Rejeitar</button>` : `<span class="dim">${dt(w.reviewedAt)}</span>`}</div></td></tr>`).join('')
+    : `<tr><td colspan="7"><div class="empty">Nada por aqui</div></td></tr>`}
+  </tbody></table></div></div>`;
+}
+async function decideWd(id, status) {
+  if (!confirm(status === 'paid' ? 'Confirma que já enviou este pagamento ao cliente?' : 'Rejeitar e devolver o valor ao saldo do cliente?')) return;
+  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body: { status } }); toast(status === 'paid' ? 'Marcado como pago' : 'Levantamento rejeitado'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ================= TRADES ================= */
+function vTrades() {
+  const acc = sub.trades || 'real', closed = D.trades.filter(t => acc === 'all' || t.accountType === acc).slice(-300).reverse(), open = D.openTrades.filter(t => acc === 'all' || t.accountType === acc);
+  const res = closed.reduce((s, t) => s + (t.amount - t.payoutReturn), 0), wins = closed.filter(t => t.result === 'WIN').length;
+  const row = (t, isOpen) => `<tr><td>${uCell(userById(t.userId))}</td><td><b>${esc(t.symbol)}</b></td><td><span class="pill ${t.direction === 'CALL' ? 'g' : 'r'}">${t.direction === 'CALL' ? 'Subir' : 'Descer'}</span></td><td>${usd(t.amount)}</td>
+    <td class="muted mono">${t.entryPrice} → ${isOpen ? '…' : t.closePrice}</td>
+    <td>${isOpen ? '<span class="pill b">Aberta</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span>`}</td>
+    <td><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${t.accountType === 'real' ? 'Real' : 'Demo'}</span></td><td class="muted">${isOpen ? Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000)) + 's' : dt(t.closedAt)}</td></tr>`;
+  return `<div class="page">${crumbs('Painel', 'Mercado', 'Operações')}
+  <div class="ph"><div><h1>Operações</h1><p>Abertas em tempo real e histórico recente</p></div><div class="tabs2">${[['real', 'Real'], ['demo', 'Demo'], ['all', 'Todas']].map(([k, l]) => `<button class="${acc === k ? 'on' : ''}" onclick="go('trades','${k}')">${l}</button>`).join('')}</div></div>
+  <div class="stats">${statCard('i-activity', 'Abertas agora', open.length, usd(open.reduce((s, t) => s + t.amount, 0)) + ' em jogo')}${statCard('i-candles', 'Volume', usd(closed.reduce((s, t) => s + t.amount, 0)), closed.length + ' operações')}${statCard('i-scale', 'Resultado da casa', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res)}</span>`, 'Nas operações listadas')}${statCard('i-gauge', 'Acerto dos clientes', pct(wins, closed.length) + '%', `${wins} ganhas`)}</div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Mercado</th><th>Direção</th><th>Valor</th><th>Entrada → Fecho</th><th>Resultado</th><th>Conta</th><th>Fecho</th></tr></thead><tbody>
+  ${open.map(t => row(t, true)).join('')}${closed.slice(0, 150).map(t => row(t, false)).join('')}
+  ${!open.length && !closed.length ? '<tr><td colspan="8"><div class="empty">Sem operações</div></td></tr>' : ''}
+  </tbody></table></div></div>`;
+}
+
+/* ================= MARKETS ================= */
+const CAT = { crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices' };
+function vMarkets() {
+  return `<div class="page">${crumbs('Painel', 'Mercado', 'Mercados')}
+  <div class="ph"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div></div>
+  <div class="tbl"><table><thead><tr><th>Ativo</th><th>Categoria</th><th>Preço</th><th>Hoje</th><th>Payout %</th><th>Ativo</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra"><button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button></div></td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+}
+async function saveAsset(sym) {
+  const payout = Number(document.getElementById('pay-' + sym).value), active = document.getElementById('act-' + sym).classList.contains('on');
+  if (!(payout >= 10 && payout <= 98)) return toast('Payout entre 10 e 98', 'bad');
+  try { await api('/api/admin/asset', { method: 'POST', body: { symbol: sym, payout, active } }); toast(`${sym} atualizado`); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ================= SETTINGS ================= */
+function vSettings() {
+  const hook = location.origin + '/api/sumup/webhook', row = (k, v) => `<div>${k}</div><div>${v}</div>`;
+  return `<div class="page">${crumbs('Painel', 'Admin', 'Definições')}
+  <div class="ph"><div><h1>Definições</h1><p>Integrações e configuração do servidor</p></div></div>
+  <div class="row2">
+    <div class="card"><div class="ch"><div><b>SumUp · Depósitos</b><span>Pagamentos com cartão</span></div>${D.sumup.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill r">Por configurar</span>'}</div>
+      <div class="kv">${row('Moeda', esc(D.sumup.currency))}${row('Webhook', `<span class="mono" style="font-size:11px">${esc(hook)}</span>`)}</div>
+      <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p></div>
+    <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
+      <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span> (chave da consola da Anthropic). O assistente só lê os dados e não altera nada.</p></div>
+    <div class="card"><div class="ch"><div><b>Segurança</b><span>Proteções ativas</span></div><span class="pill g">Ativo</span></div>
+      <div class="kv">${row('Sessões', 'Token aleatório por login')}${row('Palavras-passe', 'Encriptadas (scrypt)')}${row('Documentos KYC', 'Pasta privada')}${row('Admin', 'ADMIN_KEY')}</div></div>
+    <div class="card"><div class="ch"><div><b>Armazenamento</b><span>Onde ficam os dados</span></div></div>
+      <p class="muted" style="line-height:1.7">No plano gratuito do Render o disco apaga-se a cada deploy. Adicione um Persistent Disk em <span class="mono">/var/data</span> e a variável <span class="mono">DATA_DIR=/var/data</span>.</p></div>
+  </div></div>`;
+}
+
+/* ================= COMMAND PALETTE ================= */
+let palIdx = 0, palItems = [];
+function openPalette() { closeMenus(); $('palBg').classList.add('on'); $('palIn').value = ''; palIdx = 0; renderPalette(); setTimeout(() => $('palIn').focus(), 30); }
+function closePalette() { $('palBg').classList.remove('on'); }
+function renderPalette() {
+  const q = $('palIn').value.trim().toLowerCase(), pages = [];
+  NAV.filter(n => n.id).forEach(n => { pages.push({ k: n.tag || 'Páginas', icon: n.icon, t: n.label, s: n.desc, run: () => go(n.id) }); (n.group || []).forEach(g => pages.push({ k: 'Páginas', icon: g.icon, t: g.label, s: g.desc, run: () => go(g.id, g.s) })); });
+  const users = D ? D.users.map(u => ({ k: 'Utilizador', av: u.avatar, ini: initials(u), t: u.name, s: `@${u.username || ''} · ${u.email}`, run: () => { closePalette(); openUser(u.id); } })) : [];
+  palItems = [...pages, ...(q ? users : users.slice(0, 3))].filter(i => !q || `${i.t} ${i.s}`.toLowerCase().includes(q)).slice(0, 30);
+  palIdx = Math.min(palIdx, Math.max(0, palItems.length - 1));
+  $('palList').innerHTML = palItems.length ? palItems.map((i, n) => `<button class="pal-i ${n === palIdx ? 'on' : ''}" data-n="${n}"><span class="pi" style="${i.av ? `background-image:url('${esc(i.av)}')` : ''}">${i.av ? '' : i.ini ? `<b style="font-size:10px">${esc(i.ini)}</b>` : ico(i.icon || 'i-file')}</span><span><b>${esc(i.t)}</b><span>${esc(i.s)}</span></span><small>${i.k}</small></button>`).join('') : '<div class="empty">Sem resultados</div>';
+  $('palList').querySelectorAll('.pal-i').forEach(b => {
+    b.onclick = () => palItems[Number(b.dataset.n)].run();
+    b.onmouseenter = () => { palIdx = Number(b.dataset.n); $('palList').querySelectorAll('.pal-i').forEach(x => x.classList.toggle('on', x === b)); };
+  });
+}
+function palKey(e) {
+  if (e.key === 'ArrowDown') { palIdx = Math.min(palIdx + 1, palItems.length - 1); renderPalette(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { palIdx = Math.max(palIdx - 1, 0); renderPalette(); e.preventDefault(); }
+  else if (e.key === 'Enter' && palItems[palIdx]) { e.preventDefault(); palItems[palIdx].run(); }
+  else if (e.key === 'Escape') closePalette();
+}
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && D) { e.preventDefault(); openPalette(); }
+  if (e.key === 'Escape') { closeDrawer(); closePalette(); closeModal(); closeMenus(); }
+});
+
+/* ================= BOOT ================= */
+function start() {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  renderNav(); renderBell(); render();
+  api('/api/admin/assistant/status').then(r => r.json()).then(s => { aiStatus = s; }).catch(() => {});
+  setInterval(() => {
+    const busy = $('drawer').classList.contains('on') || $('modalBg').classList.contains('on') || $('palBg').classList.contains('on') || (document.activeElement && document.activeElement.matches('input,select,textarea'));
+    if (!busy) refresh();
+  }, 20000);
+}
+(async function boot() {
+  if (!KEY) return;
+  try { D = await (await api('/api/admin/data')).json(); lastFetch = Date.now(); start(); } catch (_) {}
+})();

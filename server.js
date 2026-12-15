@@ -717,6 +717,78 @@ app.post('/api/admin/user/:id/block', (req, res) => {
   res.json({ success: true });
 });
 
+app.post('/api/admin/users', (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'Nome e email válidos são obrigatórios.' });
+  if (!password || String(password).length < 6) return res.status(400).json({ error: 'A palavra-passe precisa de 6+ caracteres.' });
+  if (db.users.some(u => u.email.toLowerCase() === String(email).toLowerCase())) return res.status(400).json({ error: 'Este email já está registado.' });
+  const user = newUser({ name: String(name).trim(), email: String(email).trim(), password: hashPassword(password), createdBy: 'admin' });
+  db.users.push(user);
+  saveDB();
+  res.json({ user: safeUser(user) });
+});
+
+// ---------- AI assistant (Anthropic API; set ANTHROPIC_API_KEY) ----------
+function platformSnapshot() {
+  const now = Date.now(), day = 86400000;
+  const daily = (items, key, val) => Array.from({ length: 14 }, (_, i) => {
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (13 - i));
+    const end = start.getTime() + day;
+    return { date: start.toISOString().slice(0, 10), value: items.filter(x => { const t = new Date(x[key]).getTime(); return t >= start.getTime() && t < end; }).reduce((s, x) => s + val(x), 0) };
+  });
+  const paid = (db.payments || []).filter(p => p.status === 'paid');
+  const real = db.tradesHistory.filter(t => t.accountType === 'real');
+  return {
+    generatedAt: new Date().toISOString(),
+    users: {
+      total: db.users.length,
+      new7d: db.users.filter(u => now - new Date(u.createdAt) < 7 * day).length,
+      kyc: ['approved', 'pending', 'rejected'].reduce((o, k) => (o[k] = db.users.filter(u => u.kyc && u.kyc.status === k).length, o), { none: db.users.filter(u => !u.kyc).length }),
+      blocked: db.users.filter(u => u.blocked).length,
+      recent: db.users.slice(-10).reverse().map(u => ({ name: u.name, username: u.username, email: u.email, createdAt: u.createdAt, kyc: u.kyc ? u.kyc.status : 'none', realBalance: u.wallets.real }))
+    },
+    registrationsDaily: daily(db.users, 'createdAt', () => 1),
+    deposits: { count: paid.length, totalUsd: paid.reduce((s, p) => s + (p.creditedUsd || 0), 0), pending: (db.payments || []).filter(p => p.status === 'pending').length },
+    depositsDailyUsd: daily(paid, 'paidAt', p => p.creditedUsd || 0),
+    withdrawals: { pending: (db.withdrawals || []).filter(w => w.status === 'pending').length, pendingUsd: (db.withdrawals || []).filter(w => w.status === 'pending').reduce((s, w) => s + w.amount, 0), paidUsd: (db.withdrawals || []).filter(w => w.status === 'paid').reduce((s, w) => s + w.amount, 0) },
+    trading: { realTrades: real.length, realVolumeUsd: real.reduce((s, t) => s + t.amount, 0), houseResultUsd: real.reduce((s, t) => s + (t.amount - t.payoutReturn), 0), openNow: activeTrades.size,
+      bySymbol: Object.entries(real.reduce((o, t) => (o[t.symbol] = (o[t.symbol] || 0) + t.amount, o), {})).sort((a, b) => b[1] - a[1]).slice(0, 8) },
+    balances: { realTotalUsd: db.users.reduce((s, u) => s + (u.wallets.real || 0), 0) }
+  };
+}
+
+app.post('/api/admin/assistant', async (req, res) => {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return res.status(503).json({ error: 'AI_DISABLED' });
+  const history = Array.isArray(req.body && req.body.messages) ? req.body.messages.slice(-12) : [];
+  const messages = history.filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string').map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!messages.length || messages[messages.length - 1].role !== 'user') return res.status(400).json({ error: 'Bad request' });
+  const system = `You are the analytics assistant inside the MAX BROKER admin dashboard. Answer in the same language as the admin (usually European Portuguese). Be concise and use short markdown lists.
+You can only READ the data below; you cannot change anything. If asked to change data (create users, edit balances, approve), explain which page of the dashboard does it.
+When a chart helps, add exactly one fenced block:
+\`\`\`chart
+{"type":"bar"|"line","title":"...","labels":["..."],"values":[numbers],"color":"#00E676"}
+\`\`\`
+Use any colour the admin asks for. Never invent numbers that are not in the data.
+DATA (JSON): ${JSON.stringify(platformSnapshot())}`;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 1200, system, messages }),
+      signal: AbortSignal.timeout(60000)
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'AI error');
+    res.json({ reply: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n') });
+  } catch (e) {
+    console.error('Assistant error:', e.message);
+    res.status(502).json({ error: 'AI_ERROR' });
+  }
+});
+
+app.get('/api/admin/assistant/status', (req, res) => res.json({ enabled: !!process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }));
+
 app.get('/api/admin/kyc', (req, res) => {
   const list = db.users.filter(u => u.kyc).map(u => ({ userId: u.id, email: u.email, name: u.name, kyc: u.kyc }));
   res.json({ kyc: list.sort((a, b) => (b.kyc.submittedAt || '').localeCompare(a.kyc.submittedAt || '')) });
