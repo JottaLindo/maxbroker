@@ -1887,8 +1887,83 @@ app.post('/api/admin/withdrawals/:id', FULL, (req, res) => {
   w.reviewedBy = req.admin.username;
   logAdmin(req, 'withdrawal_' + status, `${w.amount} ${user ? user.email : ''}`);
   saveDB();
-  if (user) sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
+  if (user) { sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets }); sendToUser(user.id, { type: 'WITHDRAWAL_UPDATED', id: w.id, status, amount: w.amount }); }
   res.json({ success: true });
+});
+
+// ==================== PUSH NOTIFICATIONS (installed app / browser) ====================
+const webpush = require('web-push');
+let pushOn = false;
+function pushSetup() {
+  let pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pub || !priv) {
+    if (!db.vapid) { db.vapid = webpush.generateVAPIDKeys(); saveDB(); }
+    pub = db.vapid.publicKey; priv = db.vapid.privateKey;
+  }
+  try { webpush.setVapidDetails('mailto:' + (MAIL.from || 'resellworld2@gmail.com'), pub, priv); pushOn = true; } catch (e) { console.error('[push] setup', e.message); }
+  return pub;
+}
+const PUSH_TXT = {
+  en: { dep: ['Deposit confirmed', '{x} has been added to your balance.'], kycOk: ['Account verified', 'You can now request withdrawals.'], kycNo: ['Verification declined', 'Open the app to see why.'],
+        wdPaid: ['Withdrawal sent', 'Your withdrawal of {x} has been paid.'], wdNo: ['Withdrawal declined', '{x} is back in your balance.'],
+        follower: ['New follower', '{n} started following you.'], trade: ['{n} opened a trade', '{s} · {d} · {x}'], gift: ['You received a bankroll!', '{n} sent you {x}.'], up: 'Up', down: 'Down' },
+  pt: { dep: ['Depósito confirmado', '{x} foram adicionados ao teu saldo.'], kycOk: ['Conta verificada', 'Já podes pedir levantamentos.'], kycNo: ['Verificação recusada', 'Abre a app para ver o motivo.'],
+        wdPaid: ['Levantamento enviado', 'O teu levantamento de {x} foi pago.'], wdNo: ['Levantamento recusado', '{x} voltaram para o teu saldo.'],
+        follower: ['Novo seguidor', '{n} começou a seguir-te.'], trade: ['{n} abriu uma trade', '{s} · {d} · {x}'], gift: ['Recebeste uma banca!', '{n} enviou-te {x}.'], up: 'Subir', down: 'Descer' },
+  es: { dep: ['Depósito confirmado', 'Se añadieron {x} a tu saldo.'], kycOk: ['Cuenta verificada', 'Ya puedes solicitar retiros.'], kycNo: ['Verificación rechazada', 'Abre la app para ver el motivo.'],
+        wdPaid: ['Retiro enviado', 'Tu retiro de {x} ha sido pagado.'], wdNo: ['Retiro rechazado', '{x} han vuelto a tu saldo.'],
+        follower: ['Nuevo seguidor', '{n} empezó a seguirte.'], trade: ['{n} abrió una operación', '{s} · {d} · {x}'], gift: ['¡Recibiste una banca!', '{n} te envió {x}.'], up: 'Sube', down: 'Baja' },
+  fr: { dep: ['Dépôt confirmé', '{x} ont été ajoutés à votre solde.'], kycOk: ['Compte vérifié', 'Vous pouvez demander des retraits.'], kycNo: ['Vérification refusée', 'Ouvrez l’app pour voir pourquoi.'],
+        wdPaid: ['Retrait envoyé', 'Votre retrait de {x} a été payé.'], wdNo: ['Retrait refusé', '{x} sont revenus sur votre solde.'],
+        follower: ['Nouvel abonné', '{n} vous suit désormais.'], trade: ['{n} a ouvert un trade', '{s} · {d} · {x}'], gift: ['Vous avez reçu une bankroll !', '{n} vous a envoyé {x}.'], up: 'Hausse', down: 'Baisse' }
+};
+const usd = v => '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lastTradePush = new Map();
+function pushMessage(user, p) {
+  const L = PUSH_TXT[user.lang] || PUSH_TXT[String(user.lang || '').slice(0, 2)] || PUSH_TXT.en;
+  const f = (pair, v) => ({ title: pair[0].replace('{n}', v.n || ''), body: pair[1].replace('{x}', v.x || '').replace('{n}', v.n || '').replace('{s}', v.s || '').replace('{d}', v.d || '') });
+  switch (p.type) {
+    case 'DEPOSIT_CONFIRMED': return Object.assign(f(L.dep, { x: usd(p.payment.credited) }), { url: '/traderoom.html', tag: 'dep' });
+    case 'KYC_UPDATED': return p.kyc && p.kyc.status === 'approved' ? Object.assign(f(L.kycOk, {}), { tag: 'kyc' }) : p.kyc && p.kyc.status === 'rejected' ? Object.assign(f(L.kycNo, {}), { tag: 'kyc' }) : null;
+    case 'WITHDRAWAL_UPDATED': return Object.assign(f(p.status === 'paid' ? L.wdPaid : L.wdNo, { x: usd(p.amount) }), { tag: 'wd' });
+    case 'NEW_FOLLOWER': return Object.assign(f(L.follower, { n: p.from.name || '@' + p.from.username }), { url: '/traderoom.html?u=' + encodeURIComponent(p.from.username) });
+    case 'BONUS_RECEIVED': return Object.assign(f(L.gift, { n: p.from.name || '@' + p.from.username, x: usd(p.amount) }), { tag: 'gift' });
+    case 'FOLLOW_TRADE': {
+      const k = user.id + '|' + p.trader.username, now = Date.now();
+      if (now - (lastTradePush.get(k) || 0) < 120000) return null; // at most one per trader every 2 minutes
+      lastTradePush.set(k, now);
+      return Object.assign(f(L.trade, { n: p.trader.name || '@' + p.trader.username, s: p.trade.symbol.replace('/USDC', ''), d: p.trade.direction === 'CALL' ? L.up : L.down, x: usd(p.trade.amount) }),
+        { url: '/traderoom.html?u=' + encodeURIComponent(p.trader.username), tag: 'ft-' + p.trader.username });
+    }
+  }
+  return null;
+}
+function pushFor(userId, payload) {
+  if (!pushOn) return;
+  const user = db.users.find(u => u.id === userId);
+  if (!user || !user.pushSubs || !user.pushSubs.length) return;
+  const m = pushMessage(user, payload); if (!m) return;
+  const body = JSON.stringify(Object.assign({ url: '/traderoom.html' }, m));
+  for (const sub of user.pushSubs.slice()) {
+    webpush.sendNotification(sub, body, { TTL: 3600 }).catch(e => {
+      if (e.statusCode === 404 || e.statusCode === 410) { user.pushSubs = user.pushSubs.filter(x => x.endpoint !== sub.endpoint); saveDB(); }
+    });
+  }
+}
+app.get('/api/push/key', (req, res) => res.json({ key: pushSetup.key || null, enabled: pushOn }));
+app.post('/api/push/subscribe', requireUser, (req, res) => {
+  const sub = req.body && req.body.subscription;
+  if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return res.status(400).json({ error: 'Bad subscription' });
+  const u = req.user;
+  u.pushSubs = (u.pushSubs || []).filter(x => x.endpoint !== sub.endpoint);
+  u.pushSubs.push({ endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } });
+  u.pushSubs = u.pushSubs.slice(-5);
+  saveDB(); res.json({ ok: true });
+});
+app.post('/api/push/unsubscribe', requireUser, (req, res) => {
+  const ep = req.body && req.body.endpoint;
+  req.user.pushSubs = (req.user.pushSubs || []).filter(x => !ep || x.endpoint !== ep);
+  saveDB(); res.json({ ok: true });
 });
 
 // ==================== REAL-TIME OTC ENGINE ====================
@@ -1962,7 +2037,9 @@ function publicTrade(t) {
 
 function sendToUser(userId, payload) {
   const msg = JSON.stringify(payload);
-  wss.clients.forEach(c => { if (c.userId === userId && c.readyState === WebSocket.OPEN) c.send(msg); });
+  let online = false;
+  wss.clients.forEach(c => { if (c.userId === userId && c.readyState === WebSocket.OPEN) { c.send(msg); online = true; } });
+  if (!online) pushFor(userId, payload);
 }
 
 function checkExpiredTrades(now) {
@@ -2117,6 +2194,7 @@ async function start() {
     }
   }
   refundInterruptedTrades();
+  pushSetup.key = pushSetup();
   listen();
 }
 function listen() {

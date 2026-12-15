@@ -12,6 +12,7 @@
     "google-auth-library": "^9.15.1",
     "nodemailer": "^6.10.1",
     "pg": "^8.23.1",
+    "web-push": "^3.6.7",
     "ws": "^8.16.0"
   }
 }
