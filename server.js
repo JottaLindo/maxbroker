@@ -926,7 +926,7 @@ function creditPayment(p, method, extra) {
   }
   Object.assign(p, extra || {}, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
   saveDB();
-  sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
+  sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets, wager: user.wager || null, firstDepositAt: user.firstDepositAt });
   sendToUser(user.id, { type: 'DEPOSIT_CONFIRMED', payment: { id: p.id, amount: p.amount, currency: p.currency, credited: p.creditedUsd, bonus } });
 }
 

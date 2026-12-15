@@ -3337,6 +3337,8 @@ function connect() {
         toast('ok', t('tDepositDone'), '+' + money(m.payment.credited));
         break;
       case 'WALLET_UPDATED':
+        if (m.wager !== undefined) user.wager = m.wager;
+        if (m.firstDepositAt) user.firstDepositAt = m.firstDepositAt;
         user.wallets = m.wallets; persistUser(); renderAccount(); renderProfile();
         break;
       case 'TICK':
