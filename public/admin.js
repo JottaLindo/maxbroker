@@ -189,6 +189,7 @@ function render() {
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
   if (view === 'assistant') afterAssistant();
+  if (view === 'settings') loadMailStatus();
 }
 
 /* ================= OVERVIEW ================= */
@@ -518,6 +519,7 @@ function openUser(id) {
     <div class="sec">Depósitos</div>${deps.length ? deps.map(p => `<div class="feed-i"><div class="ft"><b>${cur(p.amount, p.currency)}</b><span>${dt(p.createdAt)}</span></div>${stPill(p.status)}</div>`).join('') : '<div class="dim">Sem depósitos.</div>'}
     <div class="sec">Levantamentos</div>${wds.length ? wds.map(w => `<div class="feed-i"><div class="ft"><b>${usd(w.amount)} · ${esc(w.method)}</b><span class="mono">${esc(w.destination)}</span></div>${stPill(w.status)}</div>`).join('') : '<div class="dim">Sem levantamentos.</div>'}
     <div class="sec">Últimas operações</div>${trades.length ? trades.map(t => `<div class="feed-i"><div class="ft"><b>${esc(t.symbol)} · ${t.direction === 'CALL' ? 'Subir' : 'Descer'} · ${usd(t.amount)}</b><span>${dt(t.closedAt)} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span></div><span class="fv ${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span></div>`).join('') : '<div class="dim">Sem operações.</div>'}
+    ${can() ? `<div class="sec">Password</div><button class="btn btn-gh btn-full" onclick="resetLink('${u.id}')">${ico('i-key')}Link para nova password</button>` : ''}
     ${can() ? `<div class="sec">Acesso</div>
     <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>` : ''}`);
   if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
@@ -699,6 +701,10 @@ function vSettings() {
       <div class="kv">${row('Conta', esc((D.skrill && D.skrill.email) || '—'))}${row('Moeda', esc((D.skrill && D.skrill.currency) || 'EUR'))}${row('Status URL', `<span class="mono" style="font-size:11px">${esc(location.origin + '/api/skrill/status')}</span>`)}${row('Em uso', esc(({ stripe: 'Stripe', skrill: 'Skrill', sumup: 'SumUp' })[D.provider] || '—'))}</div>
       ${can() ? `<button class="btn btn-w btn-full" id="skrillTestBtn" onclick="testSkrill()">${ico('i-activity')}Testar ligação à Skrill</button>` : ''}
       <div id="skrillTest"></div></div>
+    <div class="card"><div class="ch"><div><b>Email · recuperar password</b><span>Envio dos links de nova password</span></div><span id="mailPill" class="pill n">…</span></div>
+      <p class="muted" style="line-height:1.7">Render → Environment. Gmail: <span class="mono">SMTP_HOST=smtp.gmail.com</span>, <span class="mono">SMTP_USER</span> (o teu Gmail), <span class="mono">SMTP_PASS</span> (palavra-passe de app). Ou Resend: <span class="mono">RESEND_API_KEY</span> + <span class="mono">MAIL_FROM</span>.</p>
+      <div id="mailInfo" class="muted" style="font-size:12.5px;margin:6px 0"></div>
+      ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>` : ''}</div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
       <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span>. O assistente só lê os dados e não altera nada.</p>
       <div class="sec">Armazenamento</div><p class="muted" style="line-height:1.7">Persistent Disk em <span class="mono">/var/data</span> + <span class="mono">DATA_DIR=/var/data</span> para os dados não se apagarem.</p></div>
@@ -803,6 +809,27 @@ function start() {
   } catch (_) {}
 })();
 
+async function loadMailStatus() {
+  try {
+    const st = await (await api('/api/admin/mail/status')).json();
+    if (!$('mailPill')) return;
+    $('mailPill').className = 'pill ' + (st.enabled ? 'g' : 'r'); $('mailPill').textContent = st.enabled ? 'Ligado' : 'Por configurar';
+    $('mailInfo').innerHTML = st.enabled ? `Via ${esc(st.via)} · remetente ${esc(st.from || '—')}` + (st.lastError ? `<br><span class="down">Último erro: ${esc(st.lastError.message)}</span>` : '') : 'Sem email configurado: os clientes veem "contacte o suporte". Pode gerar o link à mão em Utilizadores → Ver → "Link para nova password".';
+  } catch (_) {}
+}
+async function testMail() {
+  const b = $('mailBtn'); b.disabled = true;
+  try { await api('/api/admin/mail/test', { method: 'POST', body: { to: $('mailTo').value } }); toast('Email de teste enviado'); }
+  catch (e) { toast(e.message, 'bad'); }
+  b.disabled = false; loadMailStatus();
+}
+async function resetLink(id) {
+  if (!confirm('Gerar um link para esta pessoa escolher uma nova password? É válido 30 minutos e só pode ser usado uma vez. Envie-o apenas ao dono da conta.')) return;
+  try {
+    const d = await (await api(`/api/admin/user/${id}/reset-link`, { method: 'POST' })).json();
+    try { await navigator.clipboard.writeText(d.link); toast('Link copiado · válido 30 min'); } catch (_) { prompt('Copie o link:', d.link); }
+  } catch (e) { toast(e.message, 'bad'); }
+}
 async function testSkrill() {
   const b = $('skrillTestBtn'); b.disabled = true; b.innerHTML = 'A testar…';
   try {

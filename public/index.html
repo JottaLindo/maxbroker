@@ -252,6 +252,16 @@
       background: rgba(255, 59, 105, 0.1); border: 1px solid rgba(255, 59, 105, 0.32); color: #FF9BB3;
       padding: 11px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; margin-bottom: 14px;
     }
+    .fg-bg { position: fixed; inset: 0; z-index: 100; background: rgba(3,5,9,.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .fg-bg.show { opacity: 1; pointer-events: auto; }
+    .fg-card .hidden { display: none !important; }
+    .fg-card { position: relative; width: 100%; max-width: 400px; background: #0D121D; border: 1px solid #1E2536; border-radius: 22px; padding: 26px 22px 22px; text-align: center; transform: translateY(10px) scale(.98); transition: transform .3s; }
+    .fg-bg.show .fg-card { transform: none; }
+    .fg-card h3 { font-size: 20px; font-weight: 800; margin: 12px 0 6px; }
+    .fg-card p { color: #8A96AD; font-size: 14.5px; line-height: 1.5; margin-bottom: 14px; }
+    .fg-ic { width: 56px; height: 56px; margin: 0 auto; border-radius: 16px; background: rgba(0,230,118,.1); display: grid; place-items: center; }
+    .fg-x { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border-radius: 10px; border: none; background: transparent; color: #8A96AD; font-size: 24px; cursor: pointer; }
+    .fg-card .input { text-align: left; }
     .notice.info { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.3); color: #9DDCFB; }
     .notice.show { display: flex; animation: shake .35s ease; }
     .notice.info.show { animation: none; }
@@ -417,6 +427,20 @@
 
       <div class="notice" id="notice"><span id="noticeText"></span></div>
 
+      <div class="fg-bg" id="forgotBox" onclick="if (event.target === this) closeForgot()">
+        <div class="fg-card">
+          <button type="button" class="fg-x" onclick="closeForgot()" aria-label="Close">&times;</button>
+          <div class="fg-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3 data-i18n="fgTitle"></h3>
+          <form id="fgForm" onsubmit="sendForgot(event)" novalidate>
+            <p data-i18n="fgText"></p>
+            <input type="email" id="fgEmail" class="input" autocomplete="email" inputmode="email" data-ph="phEmail" placeholder="Email address" />
+            <button type="submit" class="btn-primary" id="fgBtn" style="margin-top:12px"><span data-i18n="fgSend"></span></button>
+          </form>
+          <div id="fgDone" class="hidden"><p id="fgDoneText"></p><button type="button" class="btn-primary" style="margin-top:12px" onclick="closeForgot()"><span data-i18n="fgOk"></span></button></div>
+        </div>
+      </div>
+
       <form id="authForm" novalidate onsubmit="handleAuth(event)">
         <div class="field hidden" id="fName">
           <div class="input-wrap">
@@ -531,6 +555,7 @@
       toRegister: 'New to MAX BROKER?', toRegisterLink: 'Create an account',
       secNote: 'Secure connection · SSL encrypted',
       legal: 'Terms of Service · Privacy Policy · Support',
+      fgTitle: 'Reset your password', fgText: 'Enter your account email and we will send you a link to choose a new password.', fgSend: 'Send reset link', fgOk: 'OK', fgSent: 'If an account exists for {e}, a reset link is on its way. Check your inbox and spam folder. The link is valid for 30 minutes.', fgNoMail: 'Password recovery by email is not available yet. Please contact support and we will send you a reset link.', fgTooMany: 'Too many requests. Please try again in an hour.', fgErr: 'Could not send. Please try again.',
       forgotMsg: 'Password recovery is coming soon. Please contact support to reset your password.',
       googleSoon: 'Google sign-in is being activated and will be available shortly.',
       netErr: 'Server connection error. Please try again.',
@@ -556,6 +581,7 @@
       toRegister: 'Novo na MAX BROKER?', toRegisterLink: 'Criar uma conta',
       secNote: 'Ligação segura · Encriptação SSL',
       legal: 'Termos de Serviço · Política de Privacidade · Suporte',
+      fgTitle: 'Recuperar palavra-passe', fgText: 'Introduza o email da sua conta e enviamos um link para escolher uma nova palavra-passe.', fgSend: 'Enviar link', fgOk: 'OK', fgSent: 'Se existir uma conta com {e}, o link está a caminho. Veja a caixa de entrada e o spam. O link é válido durante 30 minutos.', fgNoMail: 'A recuperação por email ainda não está disponível. Contacte o suporte e enviamos-lhe um link.', fgTooMany: 'Demasiados pedidos. Tente novamente daqui a uma hora.', fgErr: 'Não foi possível enviar. Tente novamente.',
       forgotMsg: 'A recuperação de palavra-passe estará disponível em breve. Contacte o suporte para a redefinir.',
       googleSoon: 'O login com o Google está a ser ativado e ficará disponível em breve.',
       netErr: 'Erro de ligação ao servidor. Tente novamente.',
@@ -581,6 +607,7 @@
       toRegister: '¿Nuevo en MAX BROKER?', toRegisterLink: 'Crear una cuenta',
       secNote: 'Conexión segura · Cifrado SSL',
       legal: 'Términos de Servicio · Política de Privacidad · Soporte',
+      fgTitle: 'Recuperar contraseña', fgText: 'Introduce el email de tu cuenta y te enviaremos un enlace para elegir una nueva contraseña.', fgSend: 'Enviar enlace', fgOk: 'OK', fgSent: 'Si existe una cuenta con {e}, el enlace va en camino. Revisa tu bandeja de entrada y spam. El enlace es válido 30 minutos.', fgNoMail: 'La recuperación por email aún no está disponible. Contacta con soporte y te enviaremos un enlace.', fgTooMany: 'Demasiadas solicitudes. Inténtalo dentro de una hora.', fgErr: 'No se pudo enviar. Inténtalo de nuevo.',
       forgotMsg: 'La recuperación de contraseña estará disponible pronto. Contacta con soporte para restablecerla.',
       googleSoon: 'El acceso con Google se está activando y estará disponible en breve.',
       netErr: 'Error de conexión con el servidor. Inténtalo de nuevo.',
@@ -606,6 +633,7 @@
       toRegister: 'Nouveau sur MAX BROKER ?', toRegisterLink: 'Créer un compte',
       secNote: 'Connexion sécurisée · Chiffrement SSL',
       legal: 'Conditions d’utilisation · Politique de confidentialité · Support',
+      fgTitle: 'Réinitialiser le mot de passe', fgText: 'Saisissez l’email de votre compte et nous vous enverrons un lien pour choisir un nouveau mot de passe.', fgSend: 'Envoyer le lien', fgOk: 'OK', fgSent: 'Si un compte existe pour {e}, le lien est en route. Vérifiez votre boîte de réception et les spams. Le lien est valable 30 minutes.', fgNoMail: 'La récupération par email n’est pas encore disponible. Contactez le support et nous vous enverrons un lien.', fgTooMany: 'Trop de demandes. Réessayez dans une heure.', fgErr: 'Envoi impossible. Réessayez.',
       forgotMsg: 'La récupération du mot de passe sera bientôt disponible. Contactez le support pour le réinitialiser.',
       googleSoon: 'La connexion Google est en cours d’activation et sera bientôt disponible.',
       netErr: 'Erreur de connexion au serveur. Veuillez réessayer.',
@@ -723,7 +751,30 @@
     $('notice').className = 'notice';
   }
   ['fullName', 'email', 'password'].forEach(id => $(id).addEventListener('input', e => e.target.closest('.field').classList.remove('invalid')));
-  function forgot() { showNotice(t('forgotMsg'), 'info'); }
+  function forgot() {
+    clearErrors();
+    const box = $('forgotBox');
+    $('fgEmail').value = $('email').value || '';
+    box.classList.add('show');
+    setTimeout(() => $('fgEmail').focus(), 60);
+  }
+  // keep the dialog outside animated containers so it centres on the screen
+  document.addEventListener('DOMContentLoaded', () => { const f = document.getElementById('forgotBox'); if (f) document.body.appendChild(f); });
+  if (document.readyState !== 'loading') { const f = document.getElementById('forgotBox'); if (f) document.body.appendChild(f); }
+  function closeForgot() { $('forgotBox').classList.remove('show'); $('fgDone').classList.add('hidden'); $('fgForm').classList.remove('hidden'); }
+  async function sendForgot(e) {
+    e.preventDefault();
+    const email = $('fgEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('fgEmail').focus(); return; }
+    const b = $('fgBtn'); b.disabled = true;
+    try {
+      const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, lang: currentLang }) });
+      const d = await r.json().catch(() => ({}));
+      $('fgDoneText').textContent = r.status === 429 ? t('fgTooMany') : d.mail === false ? t('fgNoMail') : t('fgSent').replace('{e}', email);
+      $('fgForm').classList.add('hidden'); $('fgDone').classList.remove('hidden');
+    } catch (_) { showNotice(t('fgErr')); }
+    b.disabled = false;
+  }
   function googleNotReady() { showNotice(t('googleSoon'), 'info'); }
 
   function setLoading(on) {

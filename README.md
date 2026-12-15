@@ -60,3 +60,10 @@ Set `DATABASE_URL` in Render to a Postgres connection string (e.g. Neon free pla
 The server then loads its data from Postgres at boot and mirrors every change there,
 including KYC files, so nothing is lost on redeploys. If Postgres is unreachable at boot
 the server refuses to start rather than overwrite data.
+
+## Password recovery
+Clients tap "Forgot password?" and get an email with a 30-minute, single-use link to /reset.html.
+Email settings (Render → Environment), either:
+- Gmail SMTP: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=you@gmail.com`, `SMTP_PASS=<Google app password>`
+- or Resend: `RESEND_API_KEY`, `MAIL_FROM=noreply@yourdomain.com`
+Without email, admins can create the link in Users → View → "Link para nova password".

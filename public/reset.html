@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06090F" />
+  <meta name="robots" content="noindex" />
+  <title>MAX BROKER — New password</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: #06090F; color: #F8FAFC; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 48px 48px; }
+    .card { width: 100%; max-width: 420px; background: #0D121D; border: 1px solid #1E2536; border-radius: 22px; padding: 28px 22px 24px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: .4px; margin-bottom: 22px; }
+    .brand span { color: #00E676; }
+    h1 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    p { color: #8A96AD; font-size: 14.5px; line-height: 1.5; margin: 8px 0 18px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #5B6680; letter-spacing: .6px; text-transform: uppercase; margin: 14px 0 7px; }
+    .in { position: relative; }
+    input { width: 100%; height: 52px; border-radius: 14px; background: #131926; border: 1px solid #1E2536; color: #FFF; font: inherit; font-size: 16px; padding: 0 48px 0 14px; outline: none; }
+    input:focus { border-color: #00E676; }
+    .eye { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: none; background: none; color: #8A96AD; cursor: pointer; display: grid; place-items: center; }
+    .bar { height: 4px; border-radius: 2px; background: #1E2536; margin-top: 8px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: #FF3B69; transition: width .25s, background .25s; }
+    button.go { width: 100%; height: 54px; margin-top: 20px; border: none; border-radius: 14px; background: #00E676; color: #04130A; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+    button.go:disabled { opacity: .6; }
+    .err { color: #FF6B8E; font-size: 13.5px; margin-top: 10px; min-height: 18px; }
+    .ok { text-align: center; }
+    .ok .ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: rgba(0,230,118,.12); display: grid; place-items: center; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
+      MAX <span>BROKER</span>
+    </div>
+
+    <form id="form" novalidate>
+      <h1 id="tTitle"></h1>
+      <p id="tText"></p>
+      <label id="tNew"></label>
+      <div class="in"><input id="pw1" type="password" autocomplete="new-password" /><button type="button" class="eye" onclick="toggle()" aria-label="Show"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="bar"><i id="bar"></i></div>
+      <label id="tRepeat"></label>
+      <div class="in"><input id="pw2" type="password" autocomplete="new-password" /></div>
+      <div class="err" id="err"></div>
+      <button class="go" id="go" type="submit"></button>
+    </form>
+
+    <div class="ok hidden" id="done">
+      <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h1 id="tDone"></h1>
+      <p id="tDoneText"></p>
+    </div>
+  </div>
+
+  <script>
+    const T = {
+      en: { title: 'Choose a new password', text: 'Use at least 6 characters. You will be signed out on other devices.', nw: 'New password', rep: 'Repeat password', go: 'Save new password', short: 'Use at least 6 characters.', diff: 'The passwords do not match.', bad: 'This link is invalid or has expired. Ask for a new one on the sign-in page.', net: 'Could not save. Please try again.', done: 'Password updated', doneText: 'Taking you to MAX BROKER…' },
+      pt: { title: 'Escolha uma nova palavra-passe', text: 'Use pelo menos 6 caracteres. Vai sair da conta nos outros aparelhos.', nw: 'Nova palavra-passe', rep: 'Repetir palavra-passe', go: 'Guardar nova palavra-passe', short: 'Use pelo menos 6 caracteres.', diff: 'As palavras-passe não coincidem.', bad: 'Este link é inválido ou expirou. Peça um novo na página de entrada.', net: 'Não foi possível guardar. Tente novamente.', done: 'Palavra-passe atualizada', doneText: 'A entrar na MAX BROKER…' },
+      es: { title: 'Elige una nueva contraseña', text: 'Usa al menos 6 caracteres. Se cerrará la sesión en otros dispositivos.', nw: 'Nueva contraseña', rep: 'Repetir contraseña', go: 'Guardar nueva contraseña', short: 'Usa al menos 6 caracteres.', diff: 'Las contraseñas no coinciden.', bad: 'Este enlace no es válido o ha caducado. Pide uno nuevo en la página de acceso.', net: 'No se pudo guardar. Inténtalo de nuevo.', done: 'Contraseña actualizada', doneText: 'Entrando en MAX BROKER…' },
+      fr: { title: 'Choisissez un nouveau mot de passe', text: 'Au moins 6 caractères. Vous serez déconnecté des autres appareils.', nw: 'Nouveau mot de passe', rep: 'Répéter le mot de passe', go: 'Enregistrer', short: 'Au moins 6 caractères.', diff: 'Les mots de passe ne correspondent pas.', bad: 'Ce lien est invalide ou a expiré. Demandez-en un nouveau sur la page de connexion.', net: 'Enregistrement impossible. Réessayez.', done: 'Mot de passe mis à jour', doneText: 'Connexion à MAX BROKER…' }
+    };
+    const L = T[localStorage.getItem('maxbroker_lang')] || T[(navigator.language || 'en').slice(0, 2)] || T.en;
+    const $ = id => document.getElementById(id);
+    $('tTitle').textContent = L.title; $('tText').textContent = L.text; $('tNew').textContent = L.nw; $('tRepeat').textContent = L.rep;
+    $('go').textContent = L.go; $('tDone').textContent = L.done; $('tDoneText').textContent = L.doneText;
+    const q = new URLSearchParams(location.search), token = q.get('token'), uid = q.get('u');
+    if (!token || !uid) { $('err').textContent = L.bad; $('go').disabled = true; }
+    history.replaceState(null, '', location.pathname); // keep the token out of history/screenshots
+    function toggle() { ['pw1', 'pw2'].forEach(i => $(i).type = $(i).type === 'password' ? 'text' : 'password'); }
+    $('pw1').addEventListener('input', () => {
+      const v = $('pw1').value, sc = (v.length >= 6) + (v.length >= 10) + /[A-Z]/.test(v) + /\d/.test(v) + /[^\w]/.test(v);
+      $('bar').style.width = (sc * 20) + '%'; $('bar').style.background = sc >= 4 ? '#00E676' : sc >= 2 ? '#FFB020' : '#FF3B69';
+    });
+    $('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const a = $('pw1').value, b = $('pw2').value;
+      if (a.length < 6) return $('err').textContent = L.short;
+      if (a !== b) return $('err').textContent = L.diff;
+      $('err').textContent = ''; $('go').disabled = true;
+      try {
+        const r = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, u: uid, password: a }) });
+        const d = await r.json();
+        if (!r.ok) { $('err').textContent = d.error === 'INVALID_LINK' ? L.bad : L.net; $('go').disabled = d.error === 'INVALID_LINK'; return; }
+        localStorage.setItem('maxbroker_token', d.token);
+        localStorage.setItem('maxbroker_user', JSON.stringify(d.user));
+        $('form').classList.add('hidden'); $('done').classList.remove('hidden');
+        setTimeout(() => location.href = '/traderoom.html', 1400);
+      } catch (_) { $('err').textContent = L.net; $('go').disabled = false; }
+    });
+  </script>
+</body>
+</html>

@@ -452,6 +452,77 @@ app.post('/api/auth', (req, res) => {
   return res.json({ user: safeUser(user), token: createSession(user) });
 });
 
+// ==================== PASSWORD RECOVERY ====================
+// Email goes out through SMTP (e.g. Gmail app password) or Resend, whichever is configured.
+const MAIL = {
+  from: (process.env.MAIL_FROM || process.env.SMTP_USER || '').trim(),
+  smtpHost: (process.env.SMTP_HOST || '').trim(), smtpUser: (process.env.SMTP_USER || '').trim(), smtpPass: (process.env.SMTP_PASS || '').trim(),
+  smtpPort: Number(process.env.SMTP_PORT || 465), resendKey: (process.env.RESEND_API_KEY || '').trim()
+};
+const mailReady = () => !!((MAIL.smtpHost && MAIL.smtpUser && MAIL.smtpPass) || (MAIL.resendKey && MAIL.from));
+let mailer = null, lastMailError = null;
+async function sendMail(to, subject, html, text) {
+  if (MAIL.smtpHost && MAIL.smtpUser && MAIL.smtpPass) {
+    if (!mailer) mailer = require('nodemailer').createTransport({ host: MAIL.smtpHost, port: MAIL.smtpPort, secure: MAIL.smtpPort === 465, auth: { user: MAIL.smtpUser, pass: MAIL.smtpPass } });
+    await mailer.sendMail({ from: `MAX BROKER <${MAIL.from}>`, to, subject, html, text });
+    return;
+  }
+  if (MAIL.resendKey) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + MAIL.resendKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: `MAX BROKER <${MAIL.from}>`, to: [to], subject, html, text }) });
+    if (!r.ok) throw new Error('Resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return;
+  }
+  throw new Error('Email is not configured');
+}
+const RESET_TTL = 30 * 60000;
+function createResetLink(user, base) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  user.reset = { hash: crypto.createHash('sha256').update(token).digest('hex'), exp: Date.now() + RESET_TTL };
+  saveDB();
+  return `${base}/reset.html?token=${token}&u=${encodeURIComponent(user.id)}`;
+}
+const RESET_TXT = {
+  en: ['Reset your MAX BROKER password', 'We received a request to reset your password. The link is valid for 30 minutes.', 'Choose a new password', 'If you did not ask for this, ignore this email — your password stays the same.'],
+  pt: ['Redefinir a palavra-passe da MAX BROKER', 'Recebemos um pedido para redefinir a sua palavra-passe. O link é válido durante 30 minutos.', 'Escolher nova palavra-passe', 'Se não foi você, ignore este email — a sua palavra-passe não muda.'],
+  es: ['Restablece tu contraseña de MAX BROKER', 'Hemos recibido una solicitud para restablecer tu contraseña. El enlace es válido durante 30 minutos.', 'Elegir nueva contraseña', 'Si no lo has pedido tú, ignora este correo: tu contraseña no cambia.'],
+  fr: ['Réinitialisez votre mot de passe MAX BROKER', 'Nous avons reçu une demande de réinitialisation. Le lien est valable 30 minutes.', 'Choisir un nouveau mot de passe', 'Si vous n’êtes pas à l’origine de cette demande, ignorez cet email.']
+};
+const forgotHits = new Map();
+app.post('/api/auth/forgot', async (req, res) => {
+  const ip = req.ip || 'x', now = Date.now();
+  const hits = (forgotHits.get(ip) || []).filter(t => now - t < 3600000);
+  if (hits.length >= 6) return res.status(429).json({ error: 'TOO_MANY' });
+  hits.push(now); forgotHits.set(ip, hits);
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const lang = RESET_TXT[req.body && req.body.lang] ? req.body.lang : 'en';
+  const user = email && db.users.find(u => (u.email || '').toLowerCase() === email && !u.blocked);
+  // Same answer whether or not the account exists, so emails can't be probed.
+  res.json({ ok: true, mail: mailReady() });
+  if (!user || !mailReady()) return;
+  const link = createResetLink(user, publicBase(req));
+  const [subj, intro, cta, foot] = RESET_TXT[lang];
+  const html = `<div style="background:#06090F;padding:32px 16px;font-family:Inter,Arial,sans-serif"><div style="max-width:460px;margin:0 auto;background:#0D121D;border:1px solid #1E2536;border-radius:18px;padding:28px;color:#F8FAFC">
+    <div style="font-weight:800;font-size:18px;letter-spacing:.4px">MAX <span style="color:#00E676">BROKER</span></div>
+    <h1 style="font-size:20px;margin:22px 0 10px">${subj}</h1><p style="color:#AAB4C8;line-height:1.55;margin:0 0 22px">${intro}</p>
+    <a href="${link}" style="display:inline-block;background:#00E676;color:#04130A;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:12px">${cta}</a>
+    <p style="color:#5B6680;font-size:12px;line-height:1.5;margin:24px 0 0">${foot}</p></div></div>`;
+  sendMail(user.email, subj, html, `${intro}\n\n${link}\n\n${foot}`).then(() => { lastMailError = null; }).catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; console.error('Reset email failed:', e.message); });
+});
+app.post('/api/auth/reset', (req, res) => {
+  const b = req.body || {};
+  const user = db.users.find(u => u.id === b.u);
+  const token = String(b.token || '');
+  const ok = user && user.reset && user.reset.exp > Date.now() && token.length > 20 &&
+    crypto.timingSafeEqual(Buffer.from(crypto.createHash('sha256').update(token).digest('hex')), Buffer.from(user.reset.hash));
+  if (!ok) return res.status(400).json({ error: 'INVALID_LINK' });
+  if (String(b.password || '').length < 6) return res.status(400).json({ error: 'SHORT_PASSWORD' });
+  user.password = hashPassword(String(b.password));
+  user.reset = null;
+  for (const [k, v] of Object.entries(db.sessions || {})) if (v.userId === user.id) delete db.sessions[k];   // sign out everywhere
+  saveDB();
+  res.json({ user: safeUser(user), token: createSession(user) });
+});
+
 // ==================== GOOGLE SIGN-IN ====================
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '106452985167-iqhcn81v9bc4qnlfj5vhtjov0k762lre.apps.googleusercontent.com';
 let googleClient = null;
@@ -1580,6 +1651,22 @@ app.get('/api/admin/kyc/:userId/file/:which', async (req, res) => {
   if (!full) return res.status(404).end();
   res.set('Cache-Control', 'no-store');
   res.sendFile(full);
+});
+
+// Admin: make a one-time reset link (works even before email is set up). Logged.
+app.post('/api/admin/user/:id/reset-link', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  const link = createResetLink(user, publicBase(req));
+  logAdmin(req, 'reset_link', user.email);
+  res.json({ link, expiresInMin: RESET_TTL / 60000 });
+});
+app.get('/api/admin/mail/status', (req, res) => res.json({ enabled: mailReady(), via: MAIL.smtpHost ? 'smtp' : MAIL.resendKey ? 'resend' : null, from: MAIL.from || null, lastError: lastMailError }));
+app.post('/api/admin/mail/test', FULL, async (req, res) => {
+  const to = String((req.body && req.body.to) || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
+  try { await sendMail(to, 'MAX BROKER · teste de email', '<p>O envio de emails está a funcionar.</p>', 'O envio de emails está a funcionar.'); res.json({ ok: true }); }
+  catch (e) { lastMailError = { message: e.message, at: new Date().toISOString() }; res.status(502).json({ error: e.message }); }
 });
 
 app.post('/api/admin/user/:id/pro', FULL, (req, res) => {
