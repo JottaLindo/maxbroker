@@ -1307,19 +1307,19 @@ const T3 = {
         badUsername: 'Utilisez 3 à 20 lettres, chiffres, _ ou .', badImage: 'Image trop lourde', depositAct: 'Dépôt', withdrawAct: 'Retrait', noActivity: "Pas encore d'activité.", addBio: 'Ajoutez une bio dans Modifier le profil.' }
 };
 const T4 = {
-  en: { cardPay: 'Card or Wallet', payWithSumup: 'Continue to secure payment', depNote: 'You will be redirected to SumUp to pay. Your balance is credited automatically once the payment is confirmed.',
+  en: { cardPay: 'Card or Wallet', payWithSumup: 'Continue to secure payment', depNote: 'You will be redirected to our secure payment partner. Your balance is credited automatically once the payment is confirmed.',
         usdNote: 'Credited in USD at the current exchange rate.', depRange: 'Amount must be between {min} and {max}', depErr: 'Could not start the payment. Try again.',
         depChecking: 'Confirming your payment…', depPending: 'Payment still processing. Your balance will update automatically.', depFailed: 'Payment was not completed',
         depSoonTitle: 'Deposits are being set up', depSoonText: 'Card deposits will be available very soon.' },
-  pt: { cardPay: 'Cartão ou Wallet', payWithSumup: 'Continuar para pagamento seguro', depNote: 'Vai ser redirecionado para a SumUp para pagar. O saldo é creditado automaticamente assim que o pagamento for confirmado.',
+  pt: { cardPay: 'Cartão ou Wallet', payWithSumup: 'Continuar para pagamento seguro', depNote: 'Vai ser redirecionado para o nosso parceiro de pagamento seguro. O saldo é creditado automaticamente assim que o pagamento for confirmado.',
         usdNote: 'Creditado em USD à taxa de câmbio atual.', depRange: 'O valor tem de estar entre {min} e {max}', depErr: 'Não foi possível iniciar o pagamento. Tente novamente.',
         depChecking: 'A confirmar o seu pagamento…', depPending: 'Pagamento ainda em processamento. O saldo atualiza automaticamente.', depFailed: 'O pagamento não foi concluído',
         depSoonTitle: 'Depósitos em configuração', depSoonText: 'Os depósitos com cartão vão estar disponíveis muito em breve.' },
-  es: { cardPay: 'Tarjeta o Wallet', payWithSumup: 'Continuar al pago seguro', depNote: 'Serás redirigido a SumUp para pagar. Tu saldo se acredita automáticamente cuando se confirme el pago.',
+  es: { cardPay: 'Tarjeta o Wallet', payWithSumup: 'Continuar al pago seguro', depNote: 'Serás redirigido a nuestro socio de pago seguro. Tu saldo se acredita automáticamente cuando se confirme el pago.',
         usdNote: 'Acreditado en USD al tipo de cambio actual.', depRange: 'El importe debe estar entre {min} y {max}', depErr: 'No se pudo iniciar el pago. Inténtalo de nuevo.',
         depChecking: 'Confirmando tu pago…', depPending: 'El pago sigue en proceso. Tu saldo se actualizará automáticamente.', depFailed: 'El pago no se completó',
         depSoonTitle: 'Depósitos en configuración', depSoonText: 'Los depósitos con tarjeta estarán disponibles muy pronto.' },
-  fr: { cardPay: 'Carte ou Wallet', payWithSumup: 'Continuer vers le paiement sécurisé', depNote: 'Vous serez redirigé vers SumUp pour payer. Votre solde est crédité automatiquement une fois le paiement confirmé.',
+  fr: { cardPay: 'Carte ou Wallet', payWithSumup: 'Continuer vers le paiement sécurisé', depNote: 'Vous serez redirigé vers notre partenaire de paiement sécurisé. Votre solde est crédité automatiquement une fois le paiement confirmé.',
         usdNote: 'Crédité en USD au taux de change actuel.', depRange: 'Le montant doit être entre {min} et {max}', depErr: 'Impossible de lancer le paiement. Réessayez.',
         depChecking: 'Confirmation de votre paiement…', depPending: 'Paiement en cours. Votre solde se mettra à jour automatiquement.', depFailed: "Le paiement n'a pas abouti",
         depSoonTitle: 'Dépôts en cours de configuration', depSoonText: 'Les dépôts par carte seront disponibles très bientôt.' }
@@ -2047,8 +2047,8 @@ function renderDeposit() {
     <div class="lbl">${t('method')}</div>
     <div class="sumup-card">
       <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS.CARD()}</svg>
-      <div><b>${t('cardPay')}</b><span>Visa · Mastercard · Apple Pay · Google Pay</span></div>
-      <span class="kyc-badge approved">SumUp</span>
+      <div><b>${t('cardPay')}</b><span>${depCfg.provider === 'skrill' ? 'Visa · Mastercard · Skrill · Rapid Transfer' : 'Visa · Mastercard · Apple Pay · Google Pay'}</span></div>
+      <span class="kyc-badge approved">${depCfg.provider === 'skrill' ? 'Skrill' : 'SumUp'}</span>
     </div>
     <div class="lbl">${t('amount')} (${depCfg.currency})</div>
     <div class="amt-big"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
@@ -2085,12 +2085,12 @@ async function confirmDeposit() {
   if (!(v >= depCfg.min) || v > depCfg.max) return toast('bad', t('depRange').replace('{min}', depCfg.min).replace('{max}', depCfg.max));
   const btn = $('depBtn'); btn.disabled = true; btn.style.opacity = .7;
   try {
-    const r = await fetch('/api/deposits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: v, applyBonus: promoOn }) });
+    const r = await fetch('/api/deposits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: v, applyBonus: promoOn, lang }) });
     const d = await r.json();
     if (!r.ok || !d.url) throw new Error(d.error || 'ERR');
     location.href = d.url;   // SumUp secure payment page
   } catch (e) {
-    toast('bad', t('depErr'), e.message === 'RATE_UNAVAILABLE' ? 'FX' : e.message === 'PROVIDER_ERROR' ? 'SumUp' : '');
+    toast('bad', t('depErr'), e.message === 'RATE_UNAVAILABLE' ? 'FX' : e.message === 'PROVIDER_ERROR' ? (depCfg.provider === 'skrill' ? 'Skrill' : 'SumUp') : '');
     btn.disabled = false; btn.style.opacity = 1;
   }
 }

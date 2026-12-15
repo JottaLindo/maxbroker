@@ -492,20 +492,73 @@ function noteSumupError(step, e) {
   console.error('SumUp', step, lastSumupError.status, lastSumupError.message);
 }
 
+// ==================== SKRILL DEPOSITS ====================
+// Quick Checkout: we ask Skrill for a session (prepare_only=1), send the client to pay.skrill.com,
+// and Skrill POSTs the result to /api/skrill/status signed with md5sig (uses the account's secret word).
+const SKRILL = {
+  email: (process.env.SKRILL_EMAIL || '').trim(),
+  secret: (process.env.SKRILL_SECRET_WORD || '').trim(),
+  currency: (process.env.SKRILL_CURRENCY || 'EUR').trim().toUpperCase()
+};
+const skrillReady = () => !!(SKRILL.email && SKRILL.secret);
+let lastSkrillError = null;
+function noteSkrillError(stage, e) { lastSkrillError = { stage, message: String(e && e.message || e).slice(0, 300), at: new Date().toISOString() }; console.error('Skrill', stage, lastSkrillError.message); }
+const SKRILL_LANG = { en: 'EN', pt: 'PT', es: 'ES', fr: 'FR' };
+async function skrillSession(fields) {
+  const r = await fetch('https://pay.skrill.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ pay_to_email: SKRILL.email, prepare_only: '1' }, fields)).toString() });
+  const text = (await r.text()).trim();
+  if (!r.ok || !/^[A-Za-z0-9]{16,64}$/.test(text)) {
+    let msg = text.slice(0, 200);
+    try { const j = JSON.parse(text); msg = [j.code, j.message].filter(Boolean).join(' · ') || msg; } catch (_) {}
+    const e = new Error(msg || ('Skrill HTTP ' + r.status)); e.status = r.status; throw e;
+  }
+  return text;
+}
+const md5 = x => crypto.createHash('md5').update(String(x)).digest('hex').toUpperCase();
+function skrillSigOk(b) {
+  const expect = md5(`${b.merchant_id || ''}${b.transaction_id || ''}${md5(SKRILL.secret)}${b.mb_amount || ''}${b.mb_currency || ''}${b.status || ''}`);
+  const got = String(b.md5sig || '').toUpperCase();
+  return got.length === 32 && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expect));
+}
+const activeProvider = () => skrillReady() ? 'skrill' : (sumupReady() ? 'sumup' : null);
+const providerCurrency = () => activeProvider() === 'skrill' ? SKRILL.currency : SUMUP.currency;
+
 app.get('/api/deposits/config', (req, res) => {
-  res.json({ enabled: sumupReady(), currency: SUMUP.currency, min: MIN_DEPOSIT, max: MAX_DEPOSIT });
+  const prov = activeProvider();
+  res.json({ enabled: !!prov, provider: prov, currency: providerCurrency(), min: MIN_DEPOSIT, max: MAX_DEPOSIT });
 });
 
 app.post('/api/deposits/checkout', requireUser, async (req, res) => {
-  if (!sumupReady()) return res.status(503).json({ error: 'DEPOSITS_DISABLED' });
+  const prov = activeProvider();
+  if (!prov) return res.status(503).json({ error: 'DEPOSITS_DISABLED' });
   const user = req.user;
   const amount = round(Number(req.body && req.body.amount), 2);
   if (!(amount >= MIN_DEPOSIT) || amount > MAX_DEPOSIT) return res.status(400).json({ error: 'BAD_AMOUNT' });
-  const rate = await rateToUsd(SUMUP.currency);
-  if (!rate) { noteSumupError('exchange_rate', new Error('Could not fetch ' + SUMUP.currency + '→USD rate')); return res.status(503).json({ error: 'RATE_UNAVAILABLE' }); }
+  const cur = providerCurrency();
+  const rate = await rateToUsd(cur);
+  if (!rate) { (prov === 'skrill' ? noteSkrillError : noteSumupError)('exchange_rate', new Error('Could not fetch ' + cur + '→USD rate')); return res.status(503).json({ error: 'RATE_UNAVAILABLE' }); }
 
   const ref = 'dep_' + crypto.randomBytes(10).toString('hex');
   const base = publicBase(req);
+  if (prov === 'skrill') {
+    try {
+      const sid = await skrillSession({
+        transaction_id: ref, amount: amount.toFixed(2), currency: cur,
+        return_url: `${base}/traderoom.html?deposit=${ref}`, cancel_url: `${base}/traderoom.html`,
+        status_url: `${base}/api/skrill/status`, language: SKRILL_LANG[req.body && req.body.lang] || 'EN',
+        merchant_fields: 'user_ref', user_ref: user.id,
+        recipient_description: 'MAX BROKER', logo_url: `${base}/assets/logo-icon.svg`,
+        detail1_description: 'MAX BROKER', detail1_text: 'Account deposit'
+      });
+      db.payments = db.payments || [];
+      db.payments.push({ id: ref, provider: 'skrill', userId: user.id, amount, currency: cur, rate, applyBonus: !!(req.body && req.body.applyBonus), status: 'pending', createdAt: new Date().toISOString() });
+      saveDB();
+      return res.json({ ref, url: 'https://pay.skrill.com/?sid=' + encodeURIComponent(sid), provider: 'skrill' });
+    } catch (e) {
+      noteSkrillError('create_session', e);
+      return res.status(502).json({ error: 'PROVIDER_ERROR', provider: 'skrill' });
+    }
+  }
   try {
     const { co, mode } = await createSumupCheckout({
       amount,
@@ -529,27 +582,32 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
   }
 });
 
+function creditPayment(p, method, extra) {
+  if (p.status !== 'pending') return;
+  const user = db.users.find(u => u.id === p.userId);
+  if (!user) return;
+  const usd = round(p.amount * p.rate, 2);
+  const first = !user.firstDepositAt;
+  const bonus = p.applyBonus && first ? usd : 0;
+  user.wallets.real = round((user.wallets.real || 0) + usd + bonus, 2);
+  if (first) user.firstDepositAt = new Date().toISOString();
+  user.deposits = user.deposits || [];
+  user.deposits.push({ amount: usd, credited: round(usd + bonus, 2), method, paid: p.amount, currency: p.currency, at: new Date().toISOString() });
+  Object.assign(p, extra || {}, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
+  saveDB();
+  sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
+  sendToUser(user.id, { type: 'DEPOSIT_CONFIRMED', payment: { id: p.id, amount: p.amount, currency: p.currency, credited: p.creditedUsd, bonus } });
+}
+
 const settling = new Set();
 async function settlePayment(p) {
-  if (p.status !== 'pending' || settling.has(p.id)) return p;
+  if (p.status !== 'pending' || p.provider === 'skrill' || settling.has(p.id)) return p;
   settling.add(p.id);
   try {
     const co = await sumup('GET', `/v0.1/checkouts/${encodeURIComponent(p.checkoutId)}`);
     if (p.status !== 'pending') return p;
     if (co.status === 'PAID') {
-      const user = db.users.find(u => u.id === p.userId);
-      if (!user) return p;
-      const usd = round(p.amount * p.rate, 2);
-      const first = !user.firstDepositAt;
-      const bonus = p.applyBonus && first ? usd : 0;
-      user.wallets.real = round((user.wallets.real || 0) + usd + bonus, 2);
-      if (first) user.firstDepositAt = new Date().toISOString();
-      user.deposits = user.deposits || [];
-      user.deposits.push({ amount: usd, credited: round(usd + bonus, 2), method: 'SumUp', paid: p.amount, currency: p.currency, at: new Date().toISOString() });
-      Object.assign(p, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
-      saveDB();
-      sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
-      sendToUser(user.id, { type: 'DEPOSIT_CONFIRMED', payment: { id: p.id, amount: p.amount, currency: p.currency, credited: p.creditedUsd, bonus } });
+      creditPayment(p, 'SumUp');
     } else if (['FAILED', 'EXPIRED'].includes(co.status)) {
       p.status = co.status.toLowerCase();
       saveDB();
@@ -577,11 +635,34 @@ app.post('/api/sumup/webhook', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Skrill posts the payment result here. Only trusted if md5sig matches our secret word
+// and the payee, reference, amount and currency all match what we created.
+app.post('/api/skrill/status', express.urlencoded({ extended: false, limit: '20kb' }), (req, res) => {
+  const b = req.body || {};
+  try {
+    if (!skrillReady() || !skrillSigOk(b)) { noteSkrillError('status_signature', new Error('Invalid md5sig for ' + (b.transaction_id || '?'))); return res.status(400).send('bad signature'); }
+    if (String(b.pay_to_email || '').toLowerCase() !== SKRILL.email.toLowerCase()) { noteSkrillError('status_payee', new Error('pay_to_email mismatch')); return res.status(400).send('bad payee'); }
+    const p = (db.payments || []).find(x => x.id === b.transaction_id && x.provider === 'skrill');
+    if (!p) return res.send('ok');
+    const st = String(b.status);
+    if (st === '2') {
+      if (String(b.currency).toUpperCase() !== p.currency || Math.abs(Number(b.amount) - p.amount) > 0.001) { noteSkrillError('status_amount', new Error(`Amount mismatch on ${p.id}: ${b.amount} ${b.currency}`)); return res.status(400).send('bad amount'); }
+      creditPayment(p, 'Skrill', { providerTxn: String(b.mb_transaction_id || '') });
+    } else if (st === '-1' || st === '-2') {
+      if (p.status === 'pending') { p.status = st === '-1' ? 'cancelled' : 'failed'; p.failedReason = b.failed_reason_code || null; saveDB(); }
+    } else if (st === '-3') {
+      p.chargeback = true; p.chargebackAt = new Date().toISOString(); saveDB();
+      console.error('Skrill chargeback on', p.id);
+    }
+    res.send('ok');
+  } catch (e) { noteSkrillError('status', e); res.status(500).send('error'); }
+});
+
 // Safety net: re-check pending payments from the last 24h every minute.
 setInterval(() => {
   if (!sumupReady()) return;
   const since = Date.now() - 86400000;
-  (db.payments || []).filter(p => p.status === 'pending' && new Date(p.createdAt).getTime() > since).forEach(settlePayment);
+  (db.payments || []).filter(p => p.provider !== 'skrill' && p.status === 'pending' && new Date(p.createdAt).getTime() > since).forEach(settlePayment);
 }, 60000);
 
 // ==================== PROFILE ====================
@@ -876,6 +957,8 @@ app.get('/api/admin/data', (req, res) => {
   res.json({
     now: new Date().toISOString(),
     sumup: { enabled: sumupReady(), currency: SUMUP.currency },
+    skrill: { enabled: skrillReady(), currency: SKRILL.currency, email: SKRILL.email ? SKRILL.email.replace(/^(.).*(@.*)$/, '$1•••$2') : null },
+    provider: activeProvider(),
     assets: db.assets,
     users: db.users.map(u => Object.assign(safeUser(u), { deposits: u.deposits || [] })),
     payments: (db.payments || []).slice(-2000),
@@ -968,6 +1051,21 @@ DATA (JSON): ${JSON.stringify(platformSnapshot())}`;
 
 app.get('/api/admin/assistant/status', (req, res) => res.json({ enabled: !!process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }));
 
+app.get('/api/admin/skrill/status', (req, res) => res.json({ enabled: skrillReady(), currency: SKRILL.currency, lastError: lastSkrillError }));
+app.post('/api/admin/skrill/test', FULL, async (req, res) => {
+  const steps = [];
+  if (!skrillReady()) { steps.push({ name: 'Configuração', ok: false, info: 'Faltam SKRILL_EMAIL ou SKRILL_SECRET_WORD no Render.' }); return res.json({ ok: false, steps }); }
+  steps.push({ name: 'Configuração', ok: true, info: 'Email e palavra secreta definidos' });
+  const rate = await rateToUsd(SKRILL.currency);
+  steps.push({ name: 'Câmbio ' + SKRILL.currency + '→USD', ok: !!rate, info: rate ? String(rate) : 'Sem acesso aos serviços de câmbio' });
+  try {
+    await skrillSession({ transaction_id: 'test_' + crypto.randomBytes(8).toString('hex'), amount: '10.00', currency: SKRILL.currency, return_url: `${publicBase(req)}/traderoom.html`, status_url: `${publicBase(req)}/api/skrill/status` });
+    steps.push({ name: 'Criar pagamento', ok: true, info: 'Aceite pela Skrill (nada foi cobrado)' });
+  } catch (e) {
+    steps.push({ name: 'Criar pagamento', ok: false, info: `${e.status || ''} ${e.message}`.trim() });
+  }
+  res.json({ ok: steps.every(x => x.ok), steps });
+});
 app.get('/api/admin/sumup/status', (req, res) => res.json({ enabled: sumupReady(), currency: SUMUP.currency, merchantCode: SUMUP.merchant ? SUMUP.merchant.slice(0, 4) + '…' : null, lastError: lastSumupError }));
 
 app.post('/api/admin/sumup/test', FULL, async (req, res) => {

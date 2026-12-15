@@ -38,3 +38,12 @@ and a 60-second safety check).
 
 ## Admin dashboard
 Open `/admin.html` and enter `ADMIN_KEY`.
+
+## Skrill deposits (Quick Checkout)
+Set in Render → Environment:
+- `SKRILL_EMAIL` – the merchant Skrill account email
+- `SKRILL_SECRET_WORD` – the secret word set in Skrill → Settings → Developer settings
+- `SKRILL_CURRENCY` – optional, default `EUR`
+
+When Skrill is configured it is used instead of SumUp. Skrill posts results to `/api/skrill/status`;
+the server checks `md5sig`, the payee email, reference, amount and currency before crediting.
