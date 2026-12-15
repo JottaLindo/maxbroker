@@ -31,82 +31,82 @@ const KYC_DIR = path.join(DATA_DIR, 'private_uploads', 'kyc'); // never served p
 // vol = relative move per 300ms tick.
 const MARKETS = {
   // Crypto (quoted in USDC)
-  'BTC/USDC':  { name: 'Bitcoin',        category: 'crypto',      price: 90000,   decimals: 2, vol: 0.00011, payout: 92, ref: 'BTC-USD' },
-  'ETH/USDC':  { name: 'Ethereum',       category: 'crypto',      price: 3000,    decimals: 2, vol: 0.00014, payout: 91, ref: 'ETH-USD' },
-  'SOL/USDC':  { name: 'Solana',         category: 'crypto',      price: 140,     decimals: 3, vol: 0.00018, payout: 90, ref: 'SOL-USD' },
-  'XRP/USDC':  { name: 'XRP',            category: 'crypto',      price: 2.1,     decimals: 4, vol: 0.00018, payout: 89, ref: 'XRP-USD' },
-  'BNB/USDC':  { name: 'BNB',            category: 'crypto',      price: 650,     decimals: 2, vol: 0.00013, payout: 88, ref: 'BNB-USD' },
-  'ADA/USDC':  { name: 'Cardano',        category: 'crypto',      price: 0.65,    decimals: 5, vol: 0.00019, payout: 90, ref: 'ADA-USD' },
-  'DOGE/USDC': { name: 'Dogecoin',       category: 'crypto',      price: 0.18,    decimals: 5, vol: 0.00022, payout: 89, ref: 'DOGE-USD' },
-  'LTC/USDC':  { name: 'Litecoin',       category: 'crypto',      price: 90,      decimals: 2, vol: 0.00016, payout: 87, ref: 'LTC-USD' },
-  'AVAX/USDC': { name: 'Avalanche', category: 'crypto', price: 25, decimals: 3, vol: 0.0002, payout: 88, ref: 'AVAX-USD' },
-  'DOT/USDC': { name: 'Polkadot', category: 'crypto', price: 5, decimals: 4, vol: 0.0002, payout: 87, ref: 'DOT-USD' },
-  'LINK/USDC': { name: 'Chainlink', category: 'crypto', price: 15, decimals: 3, vol: 0.00019, payout: 88, ref: 'LINK-USD' },
+  'BTC/USDC':  { name: 'Bitcoin',        category: 'crypto',      price: 90000,   decimals: 2, vol: 0.00011, payout: 86, ref: 'BTC-USD' },
+  'ETH/USDC':  { name: 'Ethereum',       category: 'crypto',      price: 3000,    decimals: 2, vol: 0.00014, payout: 86, ref: 'ETH-USD' },
+  'SOL/USDC':  { name: 'Solana',         category: 'crypto',      price: 140,     decimals: 3, vol: 0.00018, payout: 86, ref: 'SOL-USD' },
+  'XRP/USDC':  { name: 'XRP',            category: 'crypto',      price: 2.1,     decimals: 4, vol: 0.00018, payout: 86, ref: 'XRP-USD' },
+  'BNB/USDC':  { name: 'BNB',            category: 'crypto',      price: 650,     decimals: 2, vol: 0.00013, payout: 86, ref: 'BNB-USD' },
+  'ADA/USDC':  { name: 'Cardano',        category: 'crypto',      price: 0.65,    decimals: 5, vol: 0.00019, payout: 86, ref: 'ADA-USD' },
+  'DOGE/USDC': { name: 'Dogecoin',       category: 'crypto',      price: 0.18,    decimals: 5, vol: 0.00022, payout: 86, ref: 'DOGE-USD' },
+  'LTC/USDC':  { name: 'Litecoin',       category: 'crypto',      price: 90,      decimals: 2, vol: 0.00016, payout: 86, ref: 'LTC-USD' },
+  'AVAX/USDC': { name: 'Avalanche', category: 'crypto', price: 25, decimals: 3, vol: 0.0002, payout: 86, ref: 'AVAX-USD' },
+  'DOT/USDC': { name: 'Polkadot', category: 'crypto', price: 5, decimals: 4, vol: 0.0002, payout: 86, ref: 'DOT-USD' },
+  'LINK/USDC': { name: 'Chainlink', category: 'crypto', price: 15, decimals: 3, vol: 0.00019, payout: 86, ref: 'LINK-USD' },
   'SHIB/USDC': { name: 'Shiba Inu', category: 'crypto', price: 1e-05, decimals: 8, vol: 0.00025, payout: 86, ref: 'SHIB-USD' },
   'UNI/USDC': { name: 'Uniswap', category: 'crypto', price: 8, decimals: 3, vol: 0.0002, payout: 86, ref: 'UNI-USD' },
   'ATOM/USDC': { name: 'Cosmos', category: 'crypto', price: 5, decimals: 4, vol: 0.0002, payout: 86, ref: 'ATOM-USD' },
   'NEAR/USDC': { name: 'NEAR Protocol', category: 'crypto', price: 3, decimals: 4, vol: 0.00022, payout: 86, ref: 'NEAR-USD' },
-  'APT/USDC': { name: 'Aptos', category: 'crypto', price: 6, decimals: 4, vol: 0.00022, payout: 85, ref: 'APT-USD' },
-  'ARB/USDC': { name: 'Arbitrum', category: 'crypto', price: 0.5, decimals: 5, vol: 0.00024, payout: 85, ref: 'ARB-USD' },
-  'OP/USDC': { name: 'Optimism', category: 'crypto', price: 1, decimals: 4, vol: 0.00024, payout: 85, ref: 'OP-USD' },
-  'PEPE/USDC': { name: 'Pepe', category: 'crypto', price: 1e-05, decimals: 9, vol: 0.0003, payout: 85, ref: 'PEPE-USD' },
-  'SUI/USDC': { name: 'Sui', category: 'crypto', price: 2, decimals: 4, vol: 0.00024, payout: 87, ref: 'SUI-USD' },
+  'APT/USDC': { name: 'Aptos', category: 'crypto', price: 6, decimals: 4, vol: 0.00022, payout: 86, ref: 'APT-USD' },
+  'ARB/USDC': { name: 'Arbitrum', category: 'crypto', price: 0.5, decimals: 5, vol: 0.00024, payout: 86, ref: 'ARB-USD' },
+  'OP/USDC': { name: 'Optimism', category: 'crypto', price: 1, decimals: 4, vol: 0.00024, payout: 86, ref: 'OP-USD' },
+  'PEPE/USDC': { name: 'Pepe', category: 'crypto', price: 1e-05, decimals: 9, vol: 0.0003, payout: 86, ref: 'PEPE-USD' },
+  'SUI/USDC': { name: 'Sui', category: 'crypto', price: 2, decimals: 4, vol: 0.00024, payout: 86, ref: 'SUI-USD' },
   'BCH/USDC': { name: 'Bitcoin Cash', category: 'crypto', price: 400, decimals: 2, vol: 0.00017, payout: 86, ref: 'BCH-USD' },
   'XLM/USDC': { name: 'Stellar', category: 'crypto', price: 0.3, decimals: 5, vol: 0.0002, payout: 86, ref: 'XLM-USD' },
-  'HBAR/USDC': { name: 'Hedera', category: 'crypto', price: 0.2, decimals: 5, vol: 0.00022, payout: 85, ref: 'HBAR-USD' },
+  'HBAR/USDC': { name: 'Hedera', category: 'crypto', price: 0.2, decimals: 5, vol: 0.00022, payout: 86, ref: 'HBAR-USD' },
   'AAVE/USDC': { name: 'Aave', category: 'crypto', price: 200, decimals: 2, vol: 0.0002, payout: 86, ref: 'AAVE-USD' },
-  'ETC/USDC': { name: 'Ethereum Classic', category: 'crypto', price: 20, decimals: 3, vol: 0.0002, payout: 85, ref: 'ETC-USD' },
-  'FIL/USDC': { name: 'Filecoin', category: 'crypto', price: 4, decimals: 4, vol: 0.00022, payout: 84, ref: 'FIL-USD' },
+  'ETC/USDC': { name: 'Ethereum Classic', category: 'crypto', price: 20, decimals: 3, vol: 0.0002, payout: 86, ref: 'ETC-USD' },
+  'FIL/USDC': { name: 'Filecoin', category: 'crypto', price: 4, decimals: 4, vol: 0.00022, payout: 86, ref: 'FIL-USD' },
   // Forex
-  'EUR/USD':   { name: 'Euro / US Dollar',              category: 'forex', price: 1.08,  decimals: 5, vol: 0.000028, payout: 88, fx: ['EUR', 'USD'] },
-  'GBP/USD':   { name: 'British Pound / US Dollar',     category: 'forex', price: 1.27,  decimals: 5, vol: 0.000030, payout: 87, fx: ['GBP', 'USD'] },
+  'EUR/USD':   { name: 'Euro / US Dollar',              category: 'forex', price: 1.08,  decimals: 5, vol: 0.000028, payout: 86, fx: ['EUR', 'USD'] },
+  'GBP/USD':   { name: 'British Pound / US Dollar',     category: 'forex', price: 1.27,  decimals: 5, vol: 0.000030, payout: 86, fx: ['GBP', 'USD'] },
   'USD/JPY':   { name: 'US Dollar / Japanese Yen',      category: 'forex', price: 150,   decimals: 3, vol: 0.000030, payout: 86, fx: ['USD', 'JPY'] },
   'AUD/USD':   { name: 'Australian Dollar / US Dollar', category: 'forex', price: 0.66,  decimals: 5, vol: 0.000032, payout: 86, fx: ['AUD', 'USD'] },
-  'USD/CAD':   { name: 'US Dollar / Canadian Dollar',   category: 'forex', price: 1.37,  decimals: 5, vol: 0.000026, payout: 85, fx: ['USD', 'CAD'] },
-  'USD/CHF':   { name: 'US Dollar / Swiss Franc',       category: 'forex', price: 0.88,  decimals: 5, vol: 0.000027, payout: 85, fx: ['USD', 'CHF'] },
-  'EUR/GBP':   { name: 'Euro / British Pound',          category: 'forex', price: 0.85,  decimals: 5, vol: 0.000024, payout: 84, fx: ['EUR', 'GBP'] },
-  'EUR/JPY':   { name: 'Euro / Japanese Yen',           category: 'forex', price: 162,   decimals: 3, vol: 0.000032, payout: 85, fx: ['EUR', 'JPY'] },
-  'GBP/JPY': { name: 'British Pound / Japanese Yen', category: 'forex', price: 190, decimals: 3, vol: 0.00003, payout: 84, fx: ['GBP', 'JPY'] },
-  'EUR/CHF': { name: 'Euro / Swiss Franc', category: 'forex', price: 0.94, decimals: 5, vol: 0.00003, payout: 84, fx: ['EUR', 'CHF'] },
-  'NZD/USD': { name: 'New Zealand Dollar / US Dollar', category: 'forex', price: 0.59, decimals: 5, vol: 0.00003, payout: 84, fx: ['NZD', 'USD'] },
-  'AUD/JPY': { name: 'Australian Dollar / Japanese Yen', category: 'forex', price: 98, decimals: 3, vol: 0.00003, payout: 84, fx: ['AUD', 'JPY'] },
-  'EUR/AUD': { name: 'Euro / Australian Dollar', category: 'forex', price: 1.64, decimals: 5, vol: 0.00003, payout: 84, fx: ['EUR', 'AUD'] },
-  'GBP/CHF': { name: 'British Pound / Swiss Franc', category: 'forex', price: 1.12, decimals: 5, vol: 0.00003, payout: 84, fx: ['GBP', 'CHF'] },
-  'EUR/CAD': { name: 'Euro / Canadian Dollar', category: 'forex', price: 1.48, decimals: 5, vol: 0.00003, payout: 84, fx: ['EUR', 'CAD'] },
-  'CAD/JPY': { name: 'Canadian Dollar / Japanese Yen', category: 'forex', price: 109, decimals: 3, vol: 0.00003, payout: 84, fx: ['CAD', 'JPY'] },
-  'USD/MXN': { name: 'US Dollar / Mexican Peso', category: 'forex', price: 18.5, decimals: 4, vol: 0.00003, payout: 84, fx: ['USD', 'MXN'] },
-  'USD/BRL': { name: 'US Dollar / Brazilian Real', category: 'forex', price: 5.5, decimals: 4, vol: 0.00003, payout: 84, fx: ['USD', 'BRL'] },
-  'USD/ZAR': { name: 'US Dollar / South African Rand', category: 'forex', price: 18, decimals: 4, vol: 0.00003, payout: 84, fx: ['USD', 'ZAR'] },
-  'USD/TRY': { name: 'US Dollar / Turkish Lira', category: 'forex', price: 40, decimals: 4, vol: 0.00003, payout: 84, fx: ['USD', 'TRY'] },
+  'USD/CAD':   { name: 'US Dollar / Canadian Dollar',   category: 'forex', price: 1.37,  decimals: 5, vol: 0.000026, payout: 86, fx: ['USD', 'CAD'] },
+  'USD/CHF':   { name: 'US Dollar / Swiss Franc',       category: 'forex', price: 0.88,  decimals: 5, vol: 0.000027, payout: 86, fx: ['USD', 'CHF'] },
+  'EUR/GBP':   { name: 'Euro / British Pound',          category: 'forex', price: 0.85,  decimals: 5, vol: 0.000024, payout: 86, fx: ['EUR', 'GBP'] },
+  'EUR/JPY':   { name: 'Euro / Japanese Yen',           category: 'forex', price: 162,   decimals: 3, vol: 0.000032, payout: 86, fx: ['EUR', 'JPY'] },
+  'GBP/JPY': { name: 'British Pound / Japanese Yen', category: 'forex', price: 190, decimals: 3, vol: 0.00003, payout: 86, fx: ['GBP', 'JPY'] },
+  'EUR/CHF': { name: 'Euro / Swiss Franc', category: 'forex', price: 0.94, decimals: 5, vol: 0.00003, payout: 86, fx: ['EUR', 'CHF'] },
+  'NZD/USD': { name: 'New Zealand Dollar / US Dollar', category: 'forex', price: 0.59, decimals: 5, vol: 0.00003, payout: 86, fx: ['NZD', 'USD'] },
+  'AUD/JPY': { name: 'Australian Dollar / Japanese Yen', category: 'forex', price: 98, decimals: 3, vol: 0.00003, payout: 86, fx: ['AUD', 'JPY'] },
+  'EUR/AUD': { name: 'Euro / Australian Dollar', category: 'forex', price: 1.64, decimals: 5, vol: 0.00003, payout: 86, fx: ['EUR', 'AUD'] },
+  'GBP/CHF': { name: 'British Pound / Swiss Franc', category: 'forex', price: 1.12, decimals: 5, vol: 0.00003, payout: 86, fx: ['GBP', 'CHF'] },
+  'EUR/CAD': { name: 'Euro / Canadian Dollar', category: 'forex', price: 1.48, decimals: 5, vol: 0.00003, payout: 86, fx: ['EUR', 'CAD'] },
+  'CAD/JPY': { name: 'Canadian Dollar / Japanese Yen', category: 'forex', price: 109, decimals: 3, vol: 0.00003, payout: 86, fx: ['CAD', 'JPY'] },
+  'USD/MXN': { name: 'US Dollar / Mexican Peso', category: 'forex', price: 18.5, decimals: 4, vol: 0.00003, payout: 86, fx: ['USD', 'MXN'] },
+  'USD/BRL': { name: 'US Dollar / Brazilian Real', category: 'forex', price: 5.5, decimals: 4, vol: 0.00003, payout: 86, fx: ['USD', 'BRL'] },
+  'USD/ZAR': { name: 'US Dollar / South African Rand', category: 'forex', price: 18, decimals: 4, vol: 0.00003, payout: 86, fx: ['USD', 'ZAR'] },
+  'USD/TRY': { name: 'US Dollar / Turkish Lira', category: 'forex', price: 40, decimals: 4, vol: 0.00003, payout: 86, fx: ['USD', 'TRY'] },
   // Commodities
   'XAU/USD':   { name: 'Gold',      category: 'commodities', price: 2650, decimals: 2, vol: 0.000050, payout: 86, ref: 'PAXG-USD' },
-  'XAG/USD':   { name: 'Silver',    category: 'commodities', price: 31,   decimals: 3, vol: 0.000070, payout: 85 },
-  'WTI/USD':   { name: 'Crude Oil WTI', category: 'commodities', price: 70, decimals: 2, vol: 0.000080, payout: 84 },
-  'BRENT/USD': { name: 'Brent Crude Oil', category: 'commodities', price: 74, decimals: 2, vol: 0.000080, payout: 84 },
-  'XPT/USD':   { name: 'Platinum', category: 'commodities', price: 950, decimals: 2, vol: 0.000070, payout: 84 },
-  'NGAS/USD':  { name: 'Natural Gas', category: 'commodities', price: 3.2, decimals: 4, vol: 0.00012, payout: 83 },
-  'COPPER/USD': { name: 'Copper', category: 'commodities', price: 4.4, decimals: 4, vol: 0.00007, payout: 83 },
+  'XAG/USD':   { name: 'Silver',    category: 'commodities', price: 31,   decimals: 3, vol: 0.000070, payout: 86 },
+  'WTI/USD':   { name: 'Crude Oil WTI', category: 'commodities', price: 70, decimals: 2, vol: 0.000080, payout: 86 },
+  'BRENT/USD': { name: 'Brent Crude Oil', category: 'commodities', price: 74, decimals: 2, vol: 0.000080, payout: 86 },
+  'XPT/USD':   { name: 'Platinum', category: 'commodities', price: 950, decimals: 2, vol: 0.000070, payout: 86 },
+  'NGAS/USD':  { name: 'Natural Gas', category: 'commodities', price: 3.2, decimals: 4, vol: 0.00012, payout: 86 },
+  'COPPER/USD': { name: 'Copper', category: 'commodities', price: 4.4, decimals: 4, vol: 0.00007, payout: 86 },
   // Indices
-  'US500':     { name: 'US 500',     category: 'indices', price: 6000,  decimals: 1, vol: 0.000040, payout: 84 },
-  'US100':     { name: 'US Tech 100', category: 'indices', price: 21000, decimals: 1, vol: 0.000050, payout: 84 },
-  'DE40':      { name: 'Germany 40', category: 'indices', price: 20000, decimals: 1, vol: 0.000045, payout: 83 },
-  'UK100':     { name: 'UK 100', category: 'indices', price: 8300, decimals: 1, vol: 0.000040, payout: 83 },
-  'JP225':     { name: 'Japan 225', category: 'indices', price: 39000, decimals: 1, vol: 0.000050, payout: 83 },
-  'FR40':      { name: 'France 40', category: 'indices', price: 7500, decimals: 1, vol: 0.000045, payout: 83 },
-  'EU50':      { name: 'Euro Stoxx 50', category: 'indices', price: 5000, decimals: 1, vol: 0.000045, payout: 83 },
-  'US30':      { name: 'Wall Street 30', category: 'indices', price: 43000, decimals: 1, vol: 0.000040, payout: 84 },
-  'AAPL': { name: 'Apple', category: 'stocks', price: 230, decimals: 2, vol: 0.00009, payout: 84 },
-  'TSLA': { name: 'Tesla', category: 'stocks', price: 350, decimals: 2, vol: 0.00009, payout: 84 },
-  'NVDA': { name: 'NVIDIA', category: 'stocks', price: 140, decimals: 2, vol: 0.00009, payout: 84 },
-  'AMZN': { name: 'Amazon', category: 'stocks', price: 210, decimals: 2, vol: 0.00009, payout: 84 },
-  'MSFT': { name: 'Microsoft', category: 'stocks', price: 430, decimals: 2, vol: 0.00009, payout: 84 },
-  'GOOGL': { name: 'Alphabet', category: 'stocks', price: 180, decimals: 2, vol: 0.00009, payout: 84 },
-  'META': { name: 'Meta Platforms', category: 'stocks', price: 600, decimals: 2, vol: 0.00009, payout: 84 },
-  'NFLX': { name: 'Netflix', category: 'stocks', price: 900, decimals: 2, vol: 0.00009, payout: 84 },
-  'AMD': { name: 'AMD', category: 'stocks', price: 140, decimals: 2, vol: 0.00009, payout: 84 },
-  'COIN': { name: 'Coinbase', category: 'stocks', price: 260, decimals: 2, vol: 0.00009, payout: 84 },
-  'JPM': { name: 'JPMorgan Chase', category: 'stocks', price: 240, decimals: 2, vol: 0.00009, payout: 84 },
-  'KO': { name: 'Coca-Cola', category: 'stocks', price: 62, decimals: 2, vol: 0.00009, payout: 84 }
+  'US500':     { name: 'US 500',     category: 'indices', price: 6000,  decimals: 1, vol: 0.000040, payout: 86 },
+  'US100':     { name: 'US Tech 100', category: 'indices', price: 21000, decimals: 1, vol: 0.000050, payout: 86 },
+  'DE40':      { name: 'Germany 40', category: 'indices', price: 20000, decimals: 1, vol: 0.000045, payout: 86 },
+  'UK100':     { name: 'UK 100', category: 'indices', price: 8300, decimals: 1, vol: 0.000040, payout: 86 },
+  'JP225':     { name: 'Japan 225', category: 'indices', price: 39000, decimals: 1, vol: 0.000050, payout: 86 },
+  'FR40':      { name: 'France 40', category: 'indices', price: 7500, decimals: 1, vol: 0.000045, payout: 86 },
+  'EU50':      { name: 'Euro Stoxx 50', category: 'indices', price: 5000, decimals: 1, vol: 0.000045, payout: 86 },
+  'US30':      { name: 'Wall Street 30', category: 'indices', price: 43000, decimals: 1, vol: 0.000040, payout: 86 },
+  'AAPL': { name: 'Apple', category: 'stocks', price: 230, decimals: 2, vol: 0.00009, payout: 86 },
+  'TSLA': { name: 'Tesla', category: 'stocks', price: 350, decimals: 2, vol: 0.00009, payout: 86 },
+  'NVDA': { name: 'NVIDIA', category: 'stocks', price: 140, decimals: 2, vol: 0.00009, payout: 86 },
+  'AMZN': { name: 'Amazon', category: 'stocks', price: 210, decimals: 2, vol: 0.00009, payout: 86 },
+  'MSFT': { name: 'Microsoft', category: 'stocks', price: 430, decimals: 2, vol: 0.00009, payout: 86 },
+  'GOOGL': { name: 'Alphabet', category: 'stocks', price: 180, decimals: 2, vol: 0.00009, payout: 86 },
+  'META': { name: 'Meta Platforms', category: 'stocks', price: 600, decimals: 2, vol: 0.00009, payout: 86 },
+  'NFLX': { name: 'Netflix', category: 'stocks', price: 900, decimals: 2, vol: 0.00009, payout: 86 },
+  'AMD': { name: 'AMD', category: 'stocks', price: 140, decimals: 2, vol: 0.00009, payout: 86 },
+  'COIN': { name: 'Coinbase', category: 'stocks', price: 260, decimals: 2, vol: 0.00009, payout: 86 },
+  'JPM': { name: 'JPMorgan Chase', category: 'stocks', price: 240, decimals: 2, vol: 0.00009, payout: 86 },
+  'KO': { name: 'Coca-Cola', category: 'stocks', price: 62, decimals: 2, vol: 0.00009, payout: 86 }
 };
 
 const DEFAULT_DB = { assets: {}, users: [], tradesHistory: [] };
@@ -131,12 +131,13 @@ function loadDB(data) {
       price: m.price,
       decimals: m.decimals,
       volatility: m.vol,
-      payout: prev.payout !== undefined ? prev.payout : m.payout,
+      payout: prev.payout !== undefined && data.payoutV2 ? prev.payout : m.payout, // v2: everything reset to 86% once
       active: prev.active !== undefined ? prev.active : true,
       dayOpen: m.price
     };
   }
   data.assets = assets;
+  data.payoutV2 = true;
   return data;
 }
 
@@ -323,7 +324,7 @@ async function seedReferencePrices() {
   changed.forEach(buildHistory);
   if (changed.length) {
     console.log('Seeded reference prices for', changed.length, 'markets');
-    broadcast({ type: 'INIT', assets: db.assets, history: lastCandles(60) });
+    broadcast({ type: 'INIT', assets: db.assets, history: lastCandles(60), feePct: TRADE_FEE_PCT });
   }
 }
 
@@ -1588,9 +1589,10 @@ setInterval(() => {
   checkExpiredTrades(now);
 }, 300);
 
+const TRADE_FEE_PCT = Math.max(0, Math.min(20, Number(process.env.TRADE_FEE_PCT || 2)));
 function publicTrade(t) {
   return {
-    id: t.id, symbol: t.symbol, direction: t.direction, amount: t.amount, payout: t.payout,
+    id: t.id, symbol: t.symbol, direction: t.direction, amount: t.amount, payout: t.payout, fee: t.fee || 0,
     entryPrice: t.entryPrice, openedAt: t.openedAt, expiresAt: t.expiresAt, accountType: t.accountType
   };
 }
@@ -1604,13 +1606,14 @@ function checkExpiredTrades(now) {
   for (const [tradeId, trade] of activeTrades.entries()) {
     if (now < trade.expiresAt) continue;
     const currentPrice = db.assets[trade.symbol].price;
+    const net = round(trade.amount - (trade.fee || 0), 2);   // the fee never enters the trade
     let result = 'DRAW';
-    let payoutReturn = trade.amount;
+    let payoutReturn = net;
     const up = currentPrice > trade.entryPrice;
     const down = currentPrice < trade.entryPrice;
     if ((trade.direction === 'CALL' && up) || (trade.direction === 'PUT' && down)) {
       result = 'WIN';
-      payoutReturn = round(trade.amount * (1 + trade.payout / 100), 2);
+      payoutReturn = round(net * (1 + trade.payout / 100), 2);
     } else if (up || down) {
       result = 'LOSS';
       payoutReturn = 0;
@@ -1650,7 +1653,7 @@ function broadcast(payload) {
 const DURATIONS = [30, 60, 120, 300, 900];
 
 wss.on('connection', (ws) => {
-  ws.send(JSON.stringify({ type: 'INIT', assets: db.assets, history: lastCandles(60) }));
+  ws.send(JSON.stringify({ type: 'INIT', assets: db.assets, history: lastCandles(60), feePct: TRADE_FEE_PCT }));
 
   ws.on('message', (raw) => {
     let msg;
@@ -1698,6 +1701,7 @@ wss.on('connection', (ws) => {
         direction: msg.direction,
         amount,
         payout: asset.payout,
+        fee: round(amount * TRADE_FEE_PCT / 100, 2),
         entryPrice: asset.price,
         openedAt: now,
         expiresAt: now + durationSec * 1000,
