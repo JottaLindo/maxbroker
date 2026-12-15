@@ -50,7 +50,25 @@
   function spawnShot(now) {
     const ang = (205 + Math.random() * 18) * Math.PI / 180, sp = 900 + Math.random() * 700;
     shots.push({ x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.35, vx: Math.cos(ang) * sp, vy: -Math.sin(ang) * sp, len: 140 + Math.random() * 160, born: now, life: 900 + Math.random() * 600 });
-    nextShot = now + 1200 + Math.random() * 2600;
+    nextShot = now + 450 + Math.random() * 1100;
+  }
+  // live chart behind the title: a trend that keeps growing, scrolling to the left
+  const CH = { pts: [], v: 0, acc: 0, step: 0.11 };
+  for (let i = 0; i < 90; i++) { CH.v += 0.55 + (Math.random() - 0.42) * 3.2; CH.pts.push(CH.v); }
+  function drawChart(dt) {
+    CH.acc += dt;
+    while (CH.acc > CH.step) { CH.acc -= CH.step; CH.v += 0.5 + (Math.random() - 0.42) * 3.4; CH.pts.push(CH.v); if (CH.pts.length > 90) CH.pts.shift(); }
+    const n = CH.pts.length, frac = CH.acc / CH.step, lo = Math.min(...CH.pts), hi = Math.max(...CH.pts);
+    const top = H * 0.30, bot = H * 0.72, xs = W * 0.88 / (n - 2);
+    const P = CH.pts.map((v, i) => [(i - frac) * xs, bot - (v - lo) / (hi - lo || 1) * (bot - top)]);
+    const g = cx.createLinearGradient(0, top, 0, H); g.addColorStop(0, 'rgba(0,230,118,0.10)'); g.addColorStop(1, 'rgba(0,230,118,0)');
+    cx.beginPath(); P.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.lineTo(W, P[n - 1][1]); cx.lineTo(W, H); cx.lineTo(P[0][0], H); cx.closePath(); cx.fillStyle = g; cx.fill();
+    const lg = cx.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, 'rgba(0,230,118,0)'); lg.addColorStop(.3, 'rgba(0,230,118,.45)'); lg.addColorStop(1, 'rgba(124,255,192,.95)');
+    cx.beginPath(); P.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
+    cx.strokeStyle = lg; cx.lineWidth = 2.4; cx.lineJoin = 'round'; cx.shadowColor = 'rgba(0,230,118,.7)'; cx.shadowBlur = 12; cx.stroke(); cx.shadowBlur = 0;
+    const [hx, hy] = P[n - 1], pul = (Math.sin(performance.now() / 260) + 1) / 2;
+    cx.fillStyle = `rgba(0,230,118,${.18 + pul * .2})`; cx.beginPath(); cx.arc(hx, hy, 9 + pul * 8, 0, 6.283); cx.fill();
+    cx.fillStyle = '#BFFFE0'; cx.beginPath(); cx.arc(hx, hy, 4, 0, 6.283); cx.fill();
   }
   let lastTs = performance.now();
   let heroOn = true;
@@ -67,7 +85,8 @@
       }
       cx.globalAlpha = 1;
       const now = performance.now(), dt = Math.min(0.05, (now - lastTs) / 1000);
-      if (now > nextShot) { spawnShot(now); if (Math.random() < .25) spawnShot(now); }
+      drawChart(dt);
+      if (now > nextShot) { spawnShot(now); if (Math.random() < .4) spawnShot(now); if (Math.random() < .12) spawnShot(now); }
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i], age = (now - s.born) / s.life;
         if (age >= 1) { shots.splice(i, 1); continue; }

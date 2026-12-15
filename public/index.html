@@ -414,14 +414,6 @@
     <canvas id="lxStars" aria-hidden="true"></canvas>
     <div class="lx-aurora" aria-hidden="true"></div>
     <div class="lx-planet" id="lxPlanet" aria-hidden="true"></div>
-    <svg class="lx-chart" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="lxLine" x1="0" x2="1"><stop offset="0" stop-color="#00E676" stop-opacity="0"/><stop offset=".25" stop-color="#00E676" stop-opacity=".6"/><stop offset="1" stop-color="#7CFFC0"/></linearGradient>
-        <linearGradient id="lxArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00E676" stop-opacity=".16"/><stop offset="1" stop-color="#00E676" stop-opacity="0"/></linearGradient>
-      </defs>
-      <path class="area" d="M0 250 L80 236 L150 246 L230 210 L300 222 L380 186 L440 200 L520 160 L590 176 L660 140 L720 152 L800 120 L860 132 L940 96 L1000 112 L1080 74 L1140 88 L1220 52 L1290 64 L1360 30 L1440 18 L1440 300 L0 300 Z"/>
-      <path d="M0 250 L80 236 L150 246 L230 210 L300 222 L380 186 L440 200 L520 160 L590 176 L660 140 L720 152 L800 120 L860 132 L940 96 L1000 112 L1080 74 L1140 88 L1220 52 L1290 64 L1360 30 L1440 18"/>
-    </svg>
     <div class="lx-hero-in">
       <div class="lx-word lx-in s2">
         <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -1007,6 +999,6 @@
   // invite links: maxbroker.onrender.com/?ref=username
   (function () { try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[\w.]{2,30}$/.test(r)) { localStorage.setItem('maxbroker_ref', r); if (typeof switchMode === 'function') setTimeout(() => switchMode('register'), 0); } } catch (_) {} })();
 </script>
-<script src="/landing.js?v=2"></script>
+<script src="/landing.js?v=3"></script>
 </body>
 </html>
