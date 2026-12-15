@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06090F" />
+  <title>MAX BROKER — Secure payment</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: #06090F; color: #F8FAFC; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: calc(20px + env(safe-area-inset-top, 0)) 16px 30px;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 48px 48px; }
+    .top { width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; letter-spacing: .3px; color: #FFF; text-decoration: none; }
+    .brand span { color: #00E676; }
+    .back { color: #8A96AD; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .card { width: 100%; max-width: 460px; background: #0D121D; border: 1px solid #1E2536; border-radius: 20px; padding: 20px; }
+    .amt { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #1E2536; }
+    .amt span { color: #8A96AD; font-size: 14px; }
+    .amt b { font-size: 28px; font-weight: 800; }
+    #sumup-card { min-height: 280px; }
+    .msg { text-align: center; color: #8A96AD; font-size: 14px; padding: 30px 0; line-height: 1.5; }
+    .ok { color: #00E676; font-weight: 700; }
+    .bad { color: #FF3B69; font-weight: 700; }
+    .note { margin-top: 14px; display: flex; gap: 8px; align-items: center; justify-content: center; color: #5B6680; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="brand" href="/traderoom.html">
+      <svg width="30" height="30" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
+      MAX <span>BROKER</span>
+    </a>
+    <a class="back" id="back" href="/traderoom.html">Cancel</a>
+  </div>
+  <div class="card">
+    <div class="amt"><span id="lbl">Deposit</span><b id="amt"></b></div>
+    <div id="sumup-card"><div class="msg" id="msg">…</div></div>
+  </div>
+  <div class="note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span id="sec">Secure payment processed by SumUp</span></div>
+
+  <script>
+    const T = {
+      en: { lbl: 'Deposit', back: 'Cancel', sec: 'Secure payment processed by SumUp', load: 'Loading secure payment form…', ok: 'Payment received. Returning to MAX BROKER…', fail: 'The payment was not completed. You can try again.', err: 'Could not load the payment form.' },
+      pt: { lbl: 'Depósito', back: 'Cancelar', sec: 'Pagamento seguro processado pela SumUp', load: 'A carregar o formulário de pagamento seguro…', ok: 'Pagamento recebido. A voltar à MAX BROKER…', fail: 'O pagamento não foi concluído. Pode tentar novamente.', err: 'Não foi possível carregar o formulário de pagamento.' },
+      es: { lbl: 'Depósito', back: 'Cancelar', sec: 'Pago seguro procesado por SumUp', load: 'Cargando el formulario de pago seguro…', ok: 'Pago recibido. Volviendo a MAX BROKER…', fail: 'El pago no se completó. Puedes intentarlo de nuevo.', err: 'No se pudo cargar el formulario de pago.' },
+      fr: { lbl: 'Dépôt', back: 'Annuler', sec: 'Paiement sécurisé traité par SumUp', load: 'Chargement du formulaire de paiement sécurisé…', ok: 'Paiement reçu. Retour à MAX BROKER…', fail: "Le paiement n'a pas abouti. Vous pouvez réessayer.", err: 'Impossible de charger le formulaire de paiement.' }
+    };
+    const lang = T[localStorage.getItem('maxbroker_lang')] ? localStorage.getItem('maxbroker_lang') : 'en';
+    const t = T[lang];
+    const q = new URLSearchParams(location.search);
+    const ref = q.get('ref'), id = q.get('id'), amount = Number(q.get('a') || 0), cur = (q.get('c') || 'EUR').toUpperCase();
+    const sym = { EUR: '€', USD: '$', GBP: '£', BRL: 'R$' }[cur] || cur + ' ';
+    document.getElementById('lbl').textContent = t.lbl;
+    document.getElementById('back').textContent = t.back;
+    document.getElementById('sec').textContent = t.sec;
+    document.getElementById('amt').textContent = sym + amount.toFixed(2);
+    document.getElementById('msg').textContent = t.load;
+    const done = () => { location.href = '/traderoom.html?deposit=' + encodeURIComponent(ref); };
+
+    const s = document.createElement('script');
+    s.src = 'https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js';
+    s.onload = () => {
+      try {
+        SumUpCard.mount({
+          id: 'sumup-card',
+          checkoutId: id,
+          locale: { pt: 'pt-PT', es: 'es-ES', fr: 'fr-FR' }[lang] || 'en-GB',
+          showAmount: false,
+          onResponse: (type) => {
+            if (type === 'success') { document.getElementById('sumup-card').innerHTML = `<div class="msg ok">${t.ok}</div>`; setTimeout(done, 1200); }
+            if (type === 'fail' || type === 'error') {
+              const n = document.createElement('div'); n.className = 'msg bad'; n.textContent = t.fail;
+              document.getElementById('sumup-card').prepend(n);
+            }
+          }
+        });
+      } catch (_) { document.getElementById('msg').textContent = t.err; }
+    };
+    s.onerror = () => { document.getElementById('msg').textContent = t.err; };
+    document.head.appendChild(s);
+  </script>
+</body>
+</html>

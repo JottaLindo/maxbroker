@@ -445,6 +445,46 @@ async function rateToUsd(cur) {
   return null;
 }
 
+// SumUp accounts differ: some identify the merchant by code, others by email (pay_to_email);
+// some have Hosted Checkout, others only the embeddable Payment Widget. We try them in order
+// and remember the first combination SumUp accepts.
+const SUMUP_MODES = [
+  { id: 'code+hosted', email: false, hosted: true },
+  { id: 'email+hosted', email: true, hosted: true },
+  { id: 'code+widget', email: false, hosted: false },
+  { id: 'email+widget', email: true, hosted: false }
+];
+let sumupMode = null, sumupEmail = null;
+async function loadSumupEmail() {
+  if (sumupEmail) return sumupEmail;
+  try { const me = await sumup('GET', '/v0.1/me'); sumupEmail = (me.account && me.account.username) || (me.merchant_profile && me.merchant_profile.email) || null; } catch (_) {}
+  return sumupEmail;
+}
+function checkoutBody(base, mode) {
+  const b = Object.assign({}, base);
+  if (mode.email) b.pay_to_email = sumupEmail; else b.merchant_code = SUMUP.merchant;
+  if (mode.hosted) b.hosted_checkout = { enabled: true };
+  return b;
+}
+async function createSumupCheckout(base) {
+  const order = sumupMode ? [sumupMode, ...SUMUP_MODES.filter(m => m.id !== sumupMode.id)] : SUMUP_MODES;
+  let lastErr = null;
+  for (const mode of order) {
+    if (mode.email && !(await loadSumupEmail())) continue;
+    try {
+      const co = await sumup('POST', '/v0.1/checkouts', checkoutBody(base, mode));
+      if (mode.hosted && !co.hosted_checkout_url) { try { await sumup('DELETE', `/v0.1/checkouts/${encodeURIComponent(co.id)}`); } catch (_) {} continue; }
+      if (!sumupMode || sumupMode.id !== mode.id) console.log('SumUp mode:', mode.id);
+      sumupMode = mode;
+      return { co, mode };
+    } catch (e) {
+      lastErr = e;
+      if (e.status !== 400 && e.status !== 422) throw e;
+    }
+  }
+  throw lastErr || new Error('No SumUp checkout mode accepted');
+}
+
 // Last SumUp problem, shown in the admin Settings page.
 let lastSumupError = null;
 function noteSumupError(step, e) {
@@ -467,24 +507,22 @@ app.post('/api/deposits/checkout', requireUser, async (req, res) => {
   const ref = 'dep_' + crypto.randomBytes(10).toString('hex');
   const base = publicBase(req);
   try {
-    const co = await sumup('POST', '/v0.1/checkouts', {
+    const { co, mode } = await createSumupCheckout({
       amount,
       currency: SUMUP.currency,
       checkout_reference: ref,
-      merchant_code: SUMUP.merchant,
       description: `MAX BROKER deposit · ${user.username || user.email}`,
       redirect_url: `${base}/traderoom.html?deposit=${ref}`,
-      return_url: `${base}/api/sumup/webhook`,
-      hosted_checkout: { enabled: true }
+      return_url: `${base}/api/sumup/webhook`
     });
-    if (!co.hosted_checkout_url) throw new Error('No hosted checkout URL');
+    const payUrl = mode.hosted ? co.hosted_checkout_url : `${base}/pay.html?ref=${ref}&id=${encodeURIComponent(co.id)}&a=${amount}&c=${SUMUP.currency}`;
     db.payments = db.payments || [];
     db.payments.push({
       id: ref, userId: user.id, checkoutId: co.id, amount, currency: SUMUP.currency, rate,
       applyBonus: !!(req.body && req.body.applyBonus), status: 'pending', createdAt: new Date().toISOString()
     });
     saveDB();
-    res.json({ ref, url: co.hosted_checkout_url });
+    res.json({ ref, url: payUrl });
   } catch (e) {
     noteSumupError('create_checkout', e);
     res.status(502).json({ error: 'PROVIDER_ERROR', status: e.status || null });
@@ -950,18 +988,25 @@ app.post('/api/admin/sumup/test', FULL, async (req, res) => {
   }
   const rate = await rateToUsd(SUMUP.currency);
   steps.push({ name: 'Câmbio ' + SUMUP.currency + '→USD', ok: !!rate, info: rate ? String(rate) : 'Sem acesso aos serviços de câmbio' });
-  try {
-    const co = await sumup('POST', '/v0.1/checkouts', {
-      amount: 1, currency: SUMUP.currency, checkout_reference: 'test_' + crypto.randomBytes(8).toString('hex'),
-      merchant_code: SUMUP.merchant, description: 'MAX BROKER connection test',
-      redirect_url: `${publicBase(req)}/traderoom.html`, hosted_checkout: { enabled: true }
-    });
-    steps.push({ name: 'Criar pagamento', ok: !!co.hosted_checkout_url, info: co.hosted_checkout_url ? 'Página de pagamento criada' : 'A SumUp não devolveu a página de pagamento (Hosted Checkout)' });
-    try { await sumup('DELETE', `/v0.1/checkouts/${encodeURIComponent(co.id)}`); } catch (_) {}
-  } catch (e) {
-    noteSumupError('test_checkout', e);
-    steps.push({ name: 'Criar pagamento', ok: false, info: `SumUp respondeu ${e.status || ''}: ${e.message}` });
+  await loadSumupEmail();
+  const names = { 'code+hosted': 'Pagamento · código + página SumUp', 'email+hosted': 'Pagamento · email + página SumUp', 'code+widget': 'Pagamento · código + formulário no site', 'email+widget': 'Pagamento · email + formulário no site' };
+  let any = null;
+  for (const mode of SUMUP_MODES) {
+    if (mode.email && !sumupEmail) { steps.push({ name: names[mode.id], ok: false, info: 'Email da conta não disponível', optional: true }); continue; }
+    try {
+      const co = await sumup('POST', '/v0.1/checkouts', checkoutBody({ amount: 1, currency: SUMUP.currency, checkout_reference: 'test_' + crypto.randomBytes(8).toString('hex'), description: 'MAX BROKER connection test', redirect_url: `${publicBase(req)}/traderoom.html` }, mode));
+      const ok = mode.hosted ? !!co.hosted_checkout_url : !!co.id;
+      steps.push({ name: names[mode.id], ok, info: ok ? 'Aceite' : 'Sem página de pagamento', optional: true });
+      if (ok && !any) any = mode;
+      try { await sumup('DELETE', `/v0.1/checkouts/${encodeURIComponent(co.id)}`); } catch (_) {}
+    } catch (e) {
+      steps.push({ name: names[mode.id], ok: false, info: `${e.status || ''} ${e.message}`, optional: true });
+    }
   }
+  if (any) sumupMode = any;
+  steps.push({ name: 'Depósitos', ok: !!any, info: any ? `A usar: ${names[any.id]}` : 'Nenhuma forma foi aceite pela SumUp' });
+  res.json({ ok: !!any, steps });
+  return;
   res.json({ ok: steps.every(x => x.ok), steps });
 });
 
