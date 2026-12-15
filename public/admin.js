@@ -189,7 +189,7 @@ function render() {
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
   if (view === 'assistant') afterAssistant();
-  if (view === 'settings') loadMailStatus();
+  if (view === 'settings') { loadMailStatus(); loadHof(); }
 }
 
 /* ================= OVERVIEW ================= */
@@ -707,6 +707,12 @@ function vSettings() {
       ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>
       <button class="btn btn-o btn-full" id="mailPrevBtn" onclick="previewMail()" style="margin-top:8px">${ico('i-mail')}Enviar exemplos (boas-vindas + recuperação)</button>
       <div class="muted" style="font-size:12px;margin-top:6px">Ver no browser: <a href="/api/email-preview/welcome?lang=pt" target="_blank">boas-vindas</a> · <a href="/api/email-preview/reset?lang=pt" target="_blank">recuperação</a></div>` : ''}</div>
+    <div class="card"><div class="ch"><div><b>Hall of Fame</b><span>Resultados da outra corretora da empresa</span></div><span id="hofPill" class="pill n">…</span></div>
+      <p class="muted" style="line-height:1.7">Aparece na página Top traders, separado do ranking ao vivo e com o nome da corretora de origem. Cole uma linha por pessoa: <span class="mono">Nome — @utilizador — +$1,234.56</span></p>
+      ${can() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input class="inp" id="hofSrc" placeholder="Corretora de origem"><input class="inp" id="hofPer" placeholder="Período (ex.: novembro 2026)"></div>
+      <textarea class="inp" id="hofTxt" rows="7" style="width:100%;margin-top:8px;font-family:inherit;resize:vertical" placeholder="1. Nome — @utilizador — +$12,345.67"></textarea>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:12.5px;line-height:1.5"><input type="checkbox" id="hofOk" style="margin-top:3px">Confirmo que estes resultados são reais, que tenho os registos que os provam e a autorização de cada pessoa para mostrar o nome e o lucro.</label>
+      <div style="display:flex;gap:8px"><button class="btn btn-w" style="flex:1" onclick="saveHof()">${ico('i-check')}Guardar</button><button class="btn btn-o" onclick="saveHof(true)">Remover tudo</button></div>` : ''}</div>
     <div class="card"><div class="ch"><div><b>Assistente IA</b><span>Análise dos dados com Claude</span></div>${aiStatus && aiStatus.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill n">Desligado</span>'}</div>
       <p class="muted" style="line-height:1.7">Render → Environment: <span class="mono">ANTHROPIC_API_KEY</span>. O assistente só lê os dados e não altera nada.</p>
       <div class="sec">Armazenamento</div><p class="muted" style="line-height:1.7">Persistent Disk em <span class="mono">/var/data</span> + <span class="mono">DATA_DIR=/var/data</span> para os dados não se apagarem.</p></div>
@@ -811,6 +817,28 @@ function start() {
   } catch (_) {}
 })();
 
+async function loadHof() {
+  try {
+    const h = await (await api('/api/admin/hof')).json();
+    $('hofPill').className = 'pill ' + (h.items.length ? 'g' : 'n'); $('hofPill').textContent = h.items.length ? h.items.length + ' pessoas' : 'Vazio';
+    if ($('hofSrc')) { $('hofSrc').value = h.source || ''; $('hofPer').value = h.period || ''; $('hofTxt').value = h.items.map((x, i) => `${i + 1}. ${x.name} — @${x.username} — +$${x.profit.toLocaleString('en-US', { minimumFractionDigits: 2 })}`).join('\n'); }
+  } catch (_) {}
+}
+function parseHof(txt) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const parts = l.replace(/^\d+[.)]\s*/, '').split(/\s+[—–-]\s+/);
+    const money = parts.find(x => /\$|\d[\d,.]*$/.test(x) && /\d/.test(x) && !x.startsWith('@')) || '';
+    return { name: (parts[0] || '').trim(), username: ((parts.find(x => x.trim().startsWith('@')) || '').trim()), profit: Number(money.replace(/[^\d.]/g, '')) };
+  });
+}
+async function saveHof(clear) {
+  const items = clear ? [] : parseHof($('hofTxt').value);
+  if (!clear && items.some(x => !x.name || !(x.profit > 0))) return toast('Há linhas sem nome ou sem lucro.', 'bad');
+  try {
+    await api('/api/admin/hof', { method: 'POST', body: { source: $('hofSrc').value, period: $('hofPer').value, items, confirm: $('hofOk').checked } });
+    toast(clear ? 'Hall of Fame removido' : 'Hall of Fame guardado'); if (clear) $('hofTxt').value = ''; loadHof();
+  } catch (e) { toast(e.message, 'bad'); }
+}
 async function loadMailStatus() {
   try {
     const st = await (await api('/api/admin/mail/status')).json();

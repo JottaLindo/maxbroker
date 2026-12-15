@@ -1764,6 +1764,24 @@ app.post('/api/admin/user/:id/reset-link', FULL, (req, res) => {
   logAdmin(req, 'reset_link', user.email);
   res.json({ link, expiresInMin: RESET_TTL / 60000 });
 });
+// Hall of Fame: results from the company's other broker, entered by the owner, shown apart from the live ranking.
+function hofPublic() { const h = db.hallOfFame; return h && h.items && h.items.length ? { source: h.source, period: h.period, items: h.items } : null; }
+app.get('/api/hall-of-fame', requireUser, (req, res) => res.json(hofPublic() || { items: [] }));
+app.get('/api/admin/hof', (req, res) => res.json(db.hallOfFame || { source: '', period: '', items: [] }));
+app.post('/api/admin/hof', FULL, (req, res) => {
+  const b = req.body || {};
+  const source = String(b.source || '').trim().slice(0, 60), period = String(b.period || '').trim().slice(0, 40);
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 25).map(x => ({
+    name: String(x.name || '').trim().slice(0, 40), username: String(x.username || '').replace(/^@/, '').trim().slice(0, 30),
+    profit: round(Number(x.profit) || 0, 2)
+  })).filter(x => x.name && x.profit > 0);
+  if (items.length && (!source || !period)) return res.status(400).json({ error: 'Indique a corretora de origem e o período.' });
+  if (items.length && b.confirm !== true) return res.status(400).json({ error: 'Confirme que tem os registos e a autorização de cada pessoa.' });
+  items.sort((a, c) => c.profit - a.profit);
+  db.hallOfFame = { source, period, items, confirmedBy: req.admin && req.admin.username, updatedAt: new Date().toISOString() };
+  saveDB(); logAdmin(req, 'hall_of_fame', `${items.length} entradas · ${source} · ${period}`);
+  res.json(db.hallOfFame);
+});
 app.get('/api/admin/mail/status', (req, res) => res.json({ enabled: mailReady(), via: mailVia(), from: MAIL.from || null, lastError: lastMailError }));
 // Send both real templates (welcome + password reset) to an address so they can be checked.
 app.post('/api/admin/mail/preview', FULL, async (req, res) => {
