@@ -401,6 +401,31 @@
       padding: 10px 18px calc(20px + var(--safe-b)); transform: translateY(105%); transition: transform .45s var(--ease);
     }
     .sheet.on { transform: none; }
+    .fs { padding-bottom: calc(26px + var(--safe-b, 0px)); }
+    .fs-title { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -.3px; margin: 4px 0 18px; }
+    .fs-opt { width: 100%; display: flex; align-items: center; gap: 15px; padding: 12px 4px; text-align: left; border-radius: 18px; transition: background .2s; }
+    .fs-opt:active { background: rgba(255,255,255,.04); }
+    .fs-tile { width: 56px; height: 56px; border-radius: 18px; background: #151A25; border: 1px solid rgba(255,255,255,.05); display: grid; place-items: center; flex-shrink: 0; color: #FFF; }
+    .fs-tile b { font-size: 26px; font-weight: 600; }
+    .fs-tile svg.i { width: 24px; height: 24px; }
+    .fs-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .fs-txt b { font-size: 18px; font-weight: 600; letter-spacing: -.3px; color: #FFF; }
+    .fs-txt span { font-size: 14px; color: var(--text-2); line-height: 1.35; }
+    .fs-chev { width: 20px; height: 20px; color: var(--text-3); flex-shrink: 0; }
+    .fs-cap { text-align: center; color: var(--text-2); font-size: 15px; font-weight: 500; margin-top: 4px; }
+    .fs-big { text-align: center; font-size: 38px; font-weight: 700; letter-spacing: -1px; margin: 4px 0 18px; }
+    .fs-box { border: 1px solid var(--border); border-radius: 20px; padding: 14px 14px 12px; margin-bottom: 14px; }
+    .fs-line { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; font-size: 15.5px; color: var(--text); }
+    .fs-line span { color: #D6DCE8; font-weight: 500; }
+    .fs-line b { font-weight: 600; }
+    .fs-switch { width: 100%; margin-top: 10px; height: 46px; border-radius: 13px; background: #151A25; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15.5px; font-weight: 700; color: #FFF; }
+    .fs-switch svg.i { width: 20px; height: 20px; }
+    .fs-card { width: 100%; display: flex; align-items: center; gap: 14px; padding: 18px 18px 18px 20px; margin-bottom: 12px; border-radius: 22px; background: #11151F; border: 1px solid rgba(255,255,255,.04); text-align: left; transition: transform .15s, background .2s; }
+    .fs-card:active { transform: scale(.985); background: #141927; }
+    .fs-dot { width: 30px; height: 30px; border-radius: 50%; background: #FFF; color: #0A0D14; display: grid; place-items: center; flex-shrink: 0; }
+    .fs-dot svg.i { width: 17px; height: 17px; stroke-width: 2.6; }
+    .fs-link { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 10px 0 2px; color: var(--green); font-size: 16px; font-weight: 700; }
+    .fs-link svg.i { width: 20px; height: 20px; }
     .grab { width: 42px; height: 5px; border-radius: 3px; background: var(--border-hi); margin: 0 auto 14px; }
     .sheet h3 { font-size: 22px; font-weight: 900; letter-spacing: -.4px; display: flex; align-items: center; justify-content: space-between; }
     .sheet h3 button { width: 36px; height: 36px; border-radius: 11px; background: var(--input); display: grid; place-items: center; color: var(--text-2); }
@@ -809,6 +834,7 @@
     <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
     <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
     <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
     <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
     <symbol id="ic-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
@@ -943,8 +969,8 @@
         <div class="cash-card">
           <div class="cash-ic">$</div>
           <div class="cash-t"><span id="cashLbl"></span><b id="cashVal"></b></div>
-          <button class="sq" onclick="openDeposit()" aria-label="Deposit"><svg class="i"><use href="#ic-plus"/></svg></button>
-          <button class="sq" onclick="openSheet('accSheet')" aria-label="More"><svg class="i"><use href="#ic-dots"/></svg></button>
+          <button class="sq" onclick="openAddSheet()" aria-label="Deposit"><svg class="i"><use href="#ic-plus"/></svg></button>
+          <button class="sq" onclick="openCashSheet()" aria-label="More"><svg class="i"><use href="#ic-dots"/></svg></button>
         </div>
 
         <div class="tabs p-tabs">
@@ -1115,6 +1141,45 @@
   <h3><span data-t="language"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
   <div class="langs" id="langs" style="padding:16px 0 4px"></div>
 </div>
+<div class="sheet fs" id="addSheet">
+  <div class="grab"></div>
+  <div class="fs-title" data-t="selectMethod"></div>
+  <button class="fs-opt" onclick="closeSheets(); openDeposit()">
+    <span class="fs-tile"><b>$</b></span>
+    <span class="fs-txt"><b data-t="addCash"></b><span data-t="addCashSub"></span></span>
+    <svg class="i fs-chev"><use href="#ic-chev"/></svg>
+  </button>
+  <button class="fs-opt" onclick="closeSheets(); hasDemo() ? pickAccount('demo') : createDemo()">
+    <span class="fs-tile"><svg class="i"><use href="#ic-flask"/></svg></span>
+    <span class="fs-txt"><b data-t="practiceDemo"></b><span data-t="practiceDemoSub"></span></span>
+    <svg class="i fs-chev"><use href="#ic-chev"/></svg>
+  </button>
+</div>
+
+<div class="sheet fs" id="cashSheet">
+  <div class="grab"></div>
+  <div class="fs-cap" data-t="totalCash"></div>
+  <div class="fs-big" id="csTotal">$0</div>
+  <div class="fs-box">
+    <div class="fs-line"><span data-t="realAccount"></span><b id="csReal">$0</b></div>
+    <div class="fs-line"><span data-t="demoAccount"></span><b id="csDemo">—</b></div>
+    <button class="fs-switch" onclick="openSheet('accSheet')"><svg class="i"><use href="#ic-swap"/></svg><span data-t="switchAccount"></span></button>
+  </div>
+  <button class="fs-card" onclick="closeSheets(); openDeposit()">
+    <span class="fs-txt"><b data-t="navDeposit"></b><span data-t="depositSub"></span></span>
+    <span class="fs-dot"><svg class="i"><use href="#ic-plus"/></svg></span>
+  </button>
+  <button class="fs-card" onclick="closeSheets(); openWithdraw()">
+    <span class="fs-txt"><b data-t="withdrawT"></b><span data-t="withdrawSub"></span></span>
+    <span class="fs-dot"><svg class="i"><use href="#ic-arrow-up"/></svg></span>
+  </button>
+  <button class="fs-card" onclick="openSheet('rewSheet')">
+    <span class="fs-txt"><b data-t="rewardsT"></b><span data-t="rewardsSub"></span></span>
+    <span class="fs-dot"><svg class="i"><use href="#ic-gift"/></svg></span>
+  </button>
+  <button class="fs-link" onclick="closeSheets(); go('profile'); setPTab('act')"><svg class="i"><use href="#ic-clock"/></svg><span data-t="viewHistory"></span></button>
+</div>
+
 <div class="sheet" id="rewSheet">
   <div class="grab"></div>
   <h3><span data-t="rewards"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
@@ -1308,7 +1373,7 @@ const T2 = {
     wdPendingKyc: 'Your verification is under review. Withdrawals open as soon as it is approved.',
     wdDest: 'Wallet address or IBAN', available: 'Available', max: 'Max', wdMin: 'Minimum withdrawal is $10',
     wdSent: 'Withdrawal requested', wdSentS: 'Pending review', wdHistory: 'Recent withdrawals', wdpending: 'Pending', wdpaid: 'Paid', wdrejected: 'Rejected',
-    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
+    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', selectMethod: 'Select method', addCash: 'Add cash', addCashSub: 'Card, Apple Pay or Google Pay', practiceDemo: 'Practice with demo', practiceDemoSub: 'Free virtual balance, no risk', totalCash: 'Total cash', switchAccount: 'Switch account', depositSub: 'Card, Apple Pay or Google Pay', withdrawT: 'Withdraw', withdrawSub: 'Skrill, MB WAY, bank or crypto', rewardsT: 'Rewards', rewardsSub: 'Promo codes and bonuses', viewHistory: 'View transfer history', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
   },
   pt: {
     now: 'Agora', realChip: 'Conta real', demoChip: 'Conta demo', withdraw: 'Levantar', withdrawSub: 'Enviar fundos para a sua carteira ou banco',
@@ -1331,7 +1396,7 @@ const T2 = {
     wdPendingKyc: 'A sua verificação está em análise. Os levantamentos ficam disponíveis assim que for aprovada.',
     wdDest: 'Endereço da carteira ou IBAN', available: 'Disponível', max: 'Máx.', wdMin: 'O levantamento mínimo é $10',
     wdSent: 'Levantamento pedido', wdSentS: 'A aguardar análise', wdHistory: 'Levantamentos recentes', wdpending: 'Pendente', wdpaid: 'Pago', wdrejected: 'Rejeitado',
-    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
+    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', selectMethod: 'Escolher método', addCash: 'Adicionar dinheiro', addCashSub: 'Cartão, Apple Pay ou Google Pay', practiceDemo: 'Praticar em demo', practiceDemoSub: 'Saldo virtual grátis, sem risco', totalCash: 'Saldo total', switchAccount: 'Trocar de conta', depositSub: 'Cartão, Apple Pay ou Google Pay', withdrawT: 'Levantar', withdrawSub: 'Skrill, MB WAY, banco ou crypto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionais e bónus', viewHistory: 'Ver histórico de transferências', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
   },
   es: {
     now: 'Ahora', realChip: 'Cuenta real', demoChip: 'Cuenta demo', withdraw: 'Retirar', withdrawSub: 'Envía fondos a tu monedero o banco',
@@ -1354,7 +1419,7 @@ const T2 = {
     wdPendingKyc: 'Tu verificación está en revisión. Los retiros se activan en cuanto se apruebe.',
     wdDest: 'Dirección del monedero o IBAN', available: 'Disponible', max: 'Máx.', wdMin: 'El retiro mínimo es $10',
     wdSent: 'Retiro solicitado', wdSentS: 'Pendiente de revisión', wdHistory: 'Retiros recientes', wdpending: 'Pendiente', wdpaid: 'Pagado', wdrejected: 'Rechazado',
-    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
+    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', selectMethod: 'Elegir método', addCash: 'Añadir dinero', addCashSub: 'Tarjeta, Apple Pay o Google Pay', practiceDemo: 'Practicar en demo', practiceDemoSub: 'Saldo virtual gratis, sin riesgo', totalCash: 'Saldo total', switchAccount: 'Cambiar de cuenta', depositSub: 'Tarjeta, Apple Pay o Google Pay', withdrawT: 'Retirar', withdrawSub: 'Skrill, MB WAY, banco o cripto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionales y bonos', viewHistory: 'Ver historial de transferencias', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
   },
   fr: {
     now: 'Maintenant', realChip: 'Compte réel', demoChip: 'Compte démo', withdraw: 'Retirer', withdrawSub: 'Envoyer des fonds vers votre portefeuille ou banque',
@@ -1377,7 +1442,7 @@ const T2 = {
     wdPendingKyc: 'Votre vérification est en cours. Les retraits seront disponibles dès son approbation.',
     wdDest: 'Adresse du portefeuille ou IBAN', available: 'Disponible', max: 'Max', wdMin: 'Le retrait minimum est de 10 $',
     wdSent: 'Retrait demandé', wdSentS: 'En attente de vérification', wdHistory: 'Retraits récents', wdpending: 'En attente', wdpaid: 'Payé', wdrejected: 'Refusé',
-    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
+    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', selectMethod: 'Choisir un moyen', addCash: 'Ajouter des fonds', addCashSub: 'Carte, Apple Pay ou Google Pay', practiceDemo: 'S’entraîner en démo', practiceDemoSub: 'Solde virtuel gratuit, sans risque', totalCash: 'Solde total', switchAccount: 'Changer de compte', depositSub: 'Carte, Apple Pay ou Google Pay', withdrawT: 'Retirer', withdrawSub: 'Skrill, MB WAY, banque ou crypto', rewardsT: 'Récompenses', rewardsSub: 'Codes promo et bonus', viewHistory: 'Voir l’historique des transferts', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
   }
 };
 const T3 = {
@@ -2310,6 +2375,14 @@ function renderDepSummary() {
     <div><span>${t('bonus')} MAX100</span><b class="up">+${cs}${bonus.toFixed(2)}</b></div>
     <div class="tot"><span>${t('youGet')}</span><b>≈ ${cs}${(v + bonus).toFixed(2)}</b></div>
     ${depCfg.currency !== 'USD' ? `<div><span style="font-size:12px">${t('usdNote')}</span></div>` : ''}`;
+}
+function openAddSheet() { openSheet('addSheet'); }
+function openCashSheet() {
+  const r = user.wallets.real || 0, d = user.wallets.demo;
+  $('csTotal').textContent = money(r);
+  $('csReal').textContent = money(r);
+  $('csDemo').textContent = d == null ? '—' : money(d);
+  openSheet('cashSheet');
 }
 async function openDeposit() {
   openSheet('depSheet');
