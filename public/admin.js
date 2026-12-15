@@ -189,7 +189,7 @@ function render() {
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
   if (view === 'assistant') afterAssistant();
-  if (view === 'settings') { loadMailStatus(); loadHof(); }
+  if (view === 'settings') { loadMailStatus(); loadHof(); loadBroadcast(); }
 }
 
 /* ================= OVERVIEW ================= */
@@ -707,6 +707,13 @@ function vSettings() {
       ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>
       <button class="btn btn-o btn-full" id="mailPrevBtn" onclick="previewMail()" style="margin-top:8px">${ico('i-mail')}Enviar exemplos (boas-vindas + recuperação)</button>
       <div class="muted" style="font-size:12px;margin-top:6px">Ver no browser: <a href="/api/email-preview/welcome?lang=pt" target="_blank">boas-vindas</a> · <a href="/api/email-preview/reset?lang=pt" target="_blank">recuperação</a></div>` : ''}</div>
+    <div class="card"><div class="ch"><div><b>Notificações</b><span>Enviar para o telemóvel dos utilizadores</span></div><span id="bcPill" class="pill n">…</span></div>
+      ${can() ? `<input class="inp" id="bcTitle" maxlength="60" placeholder="Título (ex.: Novo mercado disponível 🚀)" style="width:100%">
+      <textarea class="inp" id="bcBody" rows="3" maxlength="180" placeholder="Mensagem (até 180 caracteres)" style="width:100%;margin-top:8px;font-family:inherit;resize:vertical"></textarea>
+      <select class="inp" id="bcAud" style="width:100%;margin-top:8px" onchange="bcCount()"><option value="all">Todos com notificações ligadas</option><option value="depositors">Só quem já depositou</option><option value="nodeposit">Só quem ainda não depositou</option><option value="inactive">Sem abrir a app há 7+ dias</option></select>
+      <button class="btn btn-w btn-full" id="bcBtn" style="margin-top:8px" onclick="sendBroadcast()">${ico('i-mail')}Enviar notificação</button>
+      <p class="muted" style="font-size:12px;margin-top:6px">Vai igual para todos, sem tradução automática. No máximo um envio a cada 10 minutos.</p>
+      <div id="bcHist"></div>` : ''}</div>
     <div class="card"><div class="ch"><div><b>Hall of Fame</b><span>Resultados da outra corretora da empresa</span></div><span id="hofPill" class="pill n">…</span></div>
       <p class="muted" style="line-height:1.7">Aparece na página Top traders, separado do ranking ao vivo e com o nome da corretora de origem. Cole uma linha por pessoa: <span class="mono">Nome — @utilizador — +$1,234.56</span></p>
       ${can() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input class="inp" id="hofSrc" placeholder="Corretora de origem"><input class="inp" id="hofPer" placeholder="Período (ex.: novembro 2026)"></div>
@@ -817,6 +824,32 @@ function start() {
   } catch (_) {}
 })();
 
+let bcAudience = {};
+async function loadBroadcast() {
+  try {
+    bcAudience = await (await api('/api/admin/push/audience')).json(); bcCount();
+    const h = await (await api('/api/admin/push/history')).json();
+    if ($('bcHist')) $('bcHist').innerHTML = h.length ? '<div class="sec">Últimos envios</div>' + h.slice(0, 5).map(x => `<div class="feed-i"><span class="fi">${ico('i-mail')}</span><div class="ft"><b>${esc(x.title)}</b><span>${esc(x.body)} · ${x.users} pessoas · ${dt(x.at)}</span></div></div>`).join('') : '';
+  } catch (_) {}
+}
+function bcCount() {
+  const k = $('bcAud') ? $('bcAud').value : 'all', n = bcAudience[k] || 0;
+  if ($('bcPill')) { $('bcPill').className = 'pill ' + (bcAudience.all ? 'g' : 'n'); $('bcPill').textContent = (bcAudience.all || 0) + ' com notificações'; }
+  if ($('bcBtn')) $('bcBtn').innerHTML = ico('i-mail') + `Enviar notificação · ${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+}
+async function sendBroadcast() {
+  const title = $('bcTitle').value.trim(), body = $('bcBody').value.trim(), audience = $('bcAud').value;
+  if (!title || !body) return toast('Escreva o título e a mensagem.', 'bad');
+  const n = bcAudience[audience] || 0;
+  if (!n) return toast('Ninguém neste grupo tem as notificações ligadas.', 'bad');
+  if (!confirm(`Enviar "${title}" para ${n} pessoa(s)?`)) return;
+  const b = $('bcBtn'); b.disabled = true;
+  try {
+    const r = await (await api('/api/admin/push/broadcast', { method: 'POST', body: { title, body, audience } })).json();
+    toast(`Enviada para ${r.users} pessoa(s)`); $('bcTitle').value = ''; $('bcBody').value = ''; loadBroadcast();
+  } catch (e) { toast(e.message, 'bad'); }
+  b.disabled = false;
+}
 async function loadHof() {
   try {
     const h = await (await api('/api/admin/hof')).json();

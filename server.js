@@ -1188,7 +1188,7 @@ app.get('/api/users/:username', requireUser, (req, res) => {
   if (u.private && !self) return res.json({ profile: Object.assign(card, { private: true }) });
   const su = safeUser(u);
   res.json({ profile: Object.assign(card, { bio: u.bio || '', cover: su.cover, joinedAt: u.createdAt, self, referrals: db.users.filter(x => x.referredBy === u.id).length,
-    followers: followersOf(u.id).length, following: (u.following || []).length, isFollowing: (req.user.following || []).includes(u.id) }, realStats(u.id)) });
+    followers: followersOf(u.id).length, following: (u.following || []).length, isFollowing: (req.user.following || []).includes(u.id), copiers: copiersOf(u.id), myCopy: (req.user.copying && req.user.copying[u.id]) ? { amount: req.user.copying[u.id].amount, account: req.user.copying[u.id].account, count: req.user.copying[u.id].count || 0 } : null }, realStats(u.id)) });
 });
 function followersOf(id) { return db.users.filter(x => (x.following || []).includes(id)); }
 // A public profile's trades (open + recent closed). Hidden for private profiles.
@@ -1217,6 +1217,26 @@ app.post('/api/follow', requireUser, (req, res) => {
 app.get('/api/me/follows', requireUser, (req, res) => {
   res.json({ followers: followersOf(req.user.id).length, following: (req.user.following || []).length });
 });
+app.post('/api/copy', requireUser, (req, res) => {
+  const me = req.user, b = req.body || {};
+  const target = db.users.find(u => u.username && u.username.toLowerCase() === String(b.username || '').toLowerCase());
+  if (!target || target.blocked || target.private) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (target.id === me.id) return res.status(400).json({ error: 'SELF' });
+  me.copying = me.copying || {};
+  if (b.on === false) { delete me.copying[target.id]; saveDB(); return res.json({ copying: copiesOf(me) }); }
+  const amount = round(Number(b.amount), 2), account = b.account === 'demo' ? 'demo' : 'real';
+  if (!(amount >= 1) || amount > 10000) return res.status(400).json({ error: 'MIN_AMOUNT' });
+  if (account === 'demo' && me.wallets.demo === null) return res.status(400).json({ error: 'NO_DEMO' });
+  if (!me.copying[target.id] && Object.keys(me.copying).length >= MAX_COPIES) return res.status(400).json({ error: 'MAX_COPIES' });
+  me.copying[target.id] = Object.assign(me.copying[target.id] || { since: new Date().toISOString(), count: 0 }, { amount, account });
+  me.following = me.following || []; if (!me.following.includes(target.id)) me.following.push(target.id);
+  saveDB(); res.json({ copying: copiesOf(me) });
+});
+function copiesOf(u) {
+  return Object.entries(u.copying || {}).map(([id, c]) => { const t = db.users.find(x => x.id === id); return t ? Object.assign(publicCard(t), { amount: c.amount, account: c.account, count: c.count || 0, since: c.since }) : null; }).filter(Boolean);
+}
+const copiersOf = id => db.users.filter(u => u.copying && u.copying[id]).length;
+app.get('/api/me/copies', requireUser, (req, res) => res.json({ copying: copiesOf(req.user) }));
 app.post('/api/settings/reminders', requireUser, (req, res) => {
   const u = req.user; u.remind = Object.assign(u.remind || {}, { off: !(req.body && req.body.on) });
   saveDB(); res.json({ user: safeUser(u) });
@@ -1910,16 +1930,16 @@ function pushSetup() {
 const PUSH_TXT = {
   en: { dep: ['Deposit confirmed', '{x} has been added to your balance.'], kycOk: ['Account verified', 'You can now request withdrawals.'], kycNo: ['Verification declined', 'Open the app to see why.'],
         wdPaid: ['Withdrawal sent', 'Your withdrawal of {x} has been paid.'], wdNo: ['Withdrawal declined', '{x} is back in your balance.'],
-        follower: ['New follower', '{n} started following you.'], trade: ['{n} opened a trade', '{s} · {d} · {x}'], gift: ['You received a bankroll!', '{n} sent you {x}.'], up: 'Up', down: 'Down' },
+        follower: ['New follower', '{n} started following you.'], trade: ['{n} opened a trade', '{s} · {d} · {x}'], gift: ['You received a bankroll!', '{n} sent you {x}.'], copied: ['Trade copied from {n}', '{s} · {d} · {x}'], copySkip: ['Copy trade skipped', 'Not enough balance to copy {n} ({x}).'], up: 'Up', down: 'Down' },
   pt: { dep: ['Depósito confirmado', '{x} foram adicionados ao teu saldo.'], kycOk: ['Conta verificada', 'Já podes pedir levantamentos.'], kycNo: ['Verificação recusada', 'Abre a app para ver o motivo.'],
         wdPaid: ['Levantamento enviado', 'O teu levantamento de {x} foi pago.'], wdNo: ['Levantamento recusado', '{x} voltaram para o teu saldo.'],
-        follower: ['Novo seguidor', '{n} começou a seguir-te.'], trade: ['{n} abriu uma trade', '{s} · {d} · {x}'], gift: ['Recebeste uma banca!', '{n} enviou-te {x}.'], up: 'Subir', down: 'Descer' },
+        follower: ['Novo seguidor', '{n} começou a seguir-te.'], trade: ['{n} abriu uma trade', '{s} · {d} · {x}'], gift: ['Recebeste uma banca!', '{n} enviou-te {x}.'], copied: ['Trade copiada de {n}', '{s} · {d} · {x}'], copySkip: ['Cópia não feita', 'Sem saldo para copiar {n} ({x}).'], up: 'Subir', down: 'Descer' },
   es: { dep: ['Depósito confirmado', 'Se añadieron {x} a tu saldo.'], kycOk: ['Cuenta verificada', 'Ya puedes solicitar retiros.'], kycNo: ['Verificación rechazada', 'Abre la app para ver el motivo.'],
         wdPaid: ['Retiro enviado', 'Tu retiro de {x} ha sido pagado.'], wdNo: ['Retiro rechazado', '{x} han vuelto a tu saldo.'],
-        follower: ['Nuevo seguidor', '{n} empezó a seguirte.'], trade: ['{n} abrió una operación', '{s} · {d} · {x}'], gift: ['¡Recibiste una banca!', '{n} te envió {x}.'], up: 'Sube', down: 'Baja' },
+        follower: ['Nuevo seguidor', '{n} empezó a seguirte.'], trade: ['{n} abrió una operación', '{s} · {d} · {x}'], gift: ['¡Recibiste una banca!', '{n} te envió {x}.'], copied: ['Operación copiada de {n}', '{s} · {d} · {x}'], copySkip: ['Copia no realizada', 'Sin saldo para copiar a {n} ({x}).'], up: 'Sube', down: 'Baja' },
   fr: { dep: ['Dépôt confirmé', '{x} ont été ajoutés à votre solde.'], kycOk: ['Compte vérifié', 'Vous pouvez demander des retraits.'], kycNo: ['Vérification refusée', 'Ouvrez l’app pour voir pourquoi.'],
         wdPaid: ['Retrait envoyé', 'Votre retrait de {x} a été payé.'], wdNo: ['Retrait refusé', '{x} sont revenus sur votre solde.'],
-        follower: ['Nouvel abonné', '{n} vous suit désormais.'], trade: ['{n} a ouvert un trade', '{s} · {d} · {x}'], gift: ['Vous avez reçu une bankroll !', '{n} vous a envoyé {x}.'], up: 'Hausse', down: 'Baisse' }
+        follower: ['Nouvel abonné', '{n} vous suit désormais.'], trade: ['{n} a ouvert un trade', '{s} · {d} · {x}'], gift: ['Vous avez reçu une bankroll !', '{n} vous a envoyé {x}.'], copied: ['Trade copié de {n}', '{s} · {d} · {x}'], copySkip: ['Copie non effectuée', 'Solde insuffisant pour copier {n} ({x}).'], up: 'Hausse', down: 'Baisse' }
 };
 const usd = v => '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const lastTradePush = new Map();
@@ -1932,6 +1952,8 @@ function pushMessage(user, p) {
     case 'WITHDRAWAL_UPDATED': return Object.assign(f(p.status === 'paid' ? L.wdPaid : L.wdNo, { x: usd(p.amount) }), { tag: 'wd' });
     case 'NEW_FOLLOWER': return Object.assign(f(L.follower, { n: p.from.name || '@' + p.from.username }), { url: '/traderoom.html?u=' + encodeURIComponent(p.from.username) });
     case 'BONUS_RECEIVED': return Object.assign(f(L.gift, { n: p.from.name || '@' + p.from.username, x: usd(p.amount) }), { tag: 'gift' });
+    case 'COPY_OPENED': return Object.assign(f(L.copied, { n: p.trader.name || '@' + p.trader.username, s: p.trade.symbol.replace('/USDC', ''), d: p.trade.direction === 'CALL' ? L.up : L.down, x: usd(p.trade.amount) }), { tag: 'copy-' + p.trader.username });
+    case 'COPY_SKIPPED': return Object.assign(f(L.copySkip, { n: p.trader.name || '@' + p.trader.username, x: usd(p.amount) }), { tag: 'copyskip' });
     case 'FOLLOW_TRADE': {
       const k = user.id + '|' + p.trader.username, now = Date.now();
       if (now - (lastTradePush.get(k) || 0) < 120000) return null; // at most one per trader every 2 minutes
@@ -1954,6 +1976,41 @@ function pushFor(userId, payload) {
     });
   }
 }
+// ---- admin broadcast to everyone with notifications on ----
+function broadcastAudience(kind) {
+  const week = Date.now() - 7 * 864e5;
+  return db.users.filter(u => !u.blocked && u.pushSubs && u.pushSubs.length && (
+    kind === 'depositors' ? !!u.firstDepositAt :
+    kind === 'nodeposit' ? !u.firstDepositAt :
+    kind === 'inactive' ? (Date.parse(u.lastSeenAt || u.lastLoginAt || 0) || 0) < week : true));
+}
+app.get('/api/admin/push/audience', (req, res) => {
+  const k = ['all', 'depositors', 'nodeposit', 'inactive'];
+  res.json(Object.fromEntries(k.map(x => [x, broadcastAudience(x).length])));
+});
+app.post('/api/admin/push/broadcast', FULL, (req, res) => {
+  if (!pushOn) return res.status(400).json({ error: 'Notificações indisponíveis' });
+  const b = req.body || {};
+  const title = String(b.title || '').trim().slice(0, 60), body = String(b.body || '').trim().slice(0, 180);
+  if (!title || !body) return res.status(400).json({ error: 'Escreva o título e a mensagem.' });
+  const last = db.lastBroadcastAt ? Date.now() - Date.parse(db.lastBroadcastAt) : Infinity;
+  if (last < 10 * 60 * 1000) return res.status(429).json({ error: 'Espere 10 minutos entre envios.' });
+  const users = broadcastAudience(b.audience);
+  const payload = JSON.stringify({ title, body, url: '/traderoom.html', tag: 'news' });
+  let subs = 0;
+  for (const u of users) for (const sub of u.pushSubs.slice()) {
+    subs++;
+    webpush.sendNotification(sub, payload, { TTL: 24 * 3600 }).catch(e => {
+      if (e.statusCode === 404 || e.statusCode === 410) { u.pushSubs = u.pushSubs.filter(x => x.endpoint !== sub.endpoint); saveDB(); }
+    });
+  }
+  db.lastBroadcastAt = new Date().toISOString();
+  db.broadcasts = (db.broadcasts || []).concat({ title, body, audience: b.audience || 'all', users: users.length, by: req.admin && req.admin.username, at: db.lastBroadcastAt }).slice(-30);
+  logAdmin(req, 'push_broadcast', `${users.length} utilizadores · ${title}`);
+  saveDB(); res.json({ users: users.length, devices: subs });
+});
+app.get('/api/admin/push/history', (req, res) => res.json((db.broadcasts || []).slice().reverse()));
+
 // ---- "we miss you" reminders: someone who hasn't opened the app for a day ----
 // At most one a day, only between 10:00 and 21:00 in their time zone, and we stop after 3 in a row
 // without them coming back. Each person can switch reminders off in Settings.
@@ -2078,7 +2135,7 @@ const TRADE_FEE_PCT = Math.max(0, Math.min(20, Number(process.env.TRADE_FEE_PCT 
 function publicTrade(t) {
   return {
     id: t.id, symbol: t.symbol, direction: t.direction, amount: t.amount, payout: t.payout, fee: t.fee || 0,
-    entryPrice: t.entryPrice, openedAt: t.openedAt, expiresAt: t.expiresAt, accountType: t.accountType
+    entryPrice: t.entryPrice, openedAt: t.openedAt, expiresAt: t.expiresAt, accountType: t.accountType, copiedFrom: t.copiedFrom || undefined
   };
 }
 
@@ -2168,49 +2225,67 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'OPEN_TRADE') {
-      const asset = db.assets[msg.symbol];
       const user = ws.userId && db.users.find(u => u.id === ws.userId);
       if (!user) return fail('NO_USER');
-      if (!asset || !asset.active) return fail('MARKET_CLOSED');
-      if (!['CALL', 'PUT'].includes(msg.direction)) return fail('BAD_DIRECTION');
-
-      const amount = round(Number(msg.amount), 2);
-      const accType = msg.accountType === 'demo' ? 'demo' : 'real';
-      if (!(amount >= 1)) return fail('MIN_AMOUNT');
-      if (accType === 'demo' && user.wallets.demo === null) return fail('NO_DEMO');
-      if ((user.wallets[accType] || 0) < amount) return fail('INSUFFICIENT');
-
-      const durationSec = DURATIONS.includes(Number(msg.durationSec)) ? Number(msg.durationSec) : 60;
-      user.wallets[accType] = round(user.wallets[accType] - amount, 2);
-      if (accType === 'real' && user.wager && user.wager.done < user.wager.required) user.wager.done = round((user.wager.done || 0) + amount, 2);
-
-      const now = Date.now();
-      const trade = {
-        id: 'trd_' + now + '_' + Math.floor(Math.random() * 1000),
-        userId: user.id,
-        symbol: msg.symbol,
-        direction: msg.direction,
-        amount,
-        payout: asset.payout,
-        fee: round(amount * TRADE_FEE_PCT / 100, 2),
-        entryPrice: asset.price,
-        openedAt: now,
-        expiresAt: now + durationSec * 1000,
-        accountType: accType
-      };
-      ws.userId = user.id;
-      activeTrades.set(trade.id, trade);
-      db.openTrades = db.openTrades || [];
-      db.openTrades.push(trade);
-      saveDB();
+      const r = openTradeFor(user, { symbol: msg.symbol, direction: msg.direction, amount: msg.amount, durationSec: msg.durationSec, accountType: msg.accountType });
+      if (r.error) return fail(r.error);
+      const trade = r.trade;
       ws.send(JSON.stringify({ type: 'TRADE_OPENED', trade: publicTrade(trade), wallets: user.wallets }));
       if (!user.private) {
         const note = { type: 'FOLLOW_TRADE', trader: { username: user.username, name: user.name }, trade: publicTrade(trade) };
-        for (const f of followersOf(user.id)) sendToUser(f.id, note);
+        for (const f of followersOf(user.id)) if (!(f.copying && f.copying[user.id] && trade.accountType === 'real')) sendToUser(f.id, note);
+        if (trade.accountType === 'real') copyTrade(user, trade);
       }
     }
   });
 });
+
+// Opens a trade for a user (from the app or copied from a trader). Returns { trade } or { error }.
+function openTradeFor(user, o) {
+  const asset = db.assets[o.symbol];
+  if (!asset || !asset.active) return { error: 'MARKET_CLOSED' };
+  if (!['CALL', 'PUT'].includes(o.direction)) return { error: 'BAD_DIRECTION' };
+  const amount = round(Number(o.amount), 2);
+  const accType = o.accountType === 'demo' ? 'demo' : 'real';
+  if (!(amount >= 1)) return { error: 'MIN_AMOUNT' };
+  if (accType === 'demo' && user.wallets.demo === null) return { error: 'NO_DEMO' };
+  if ((user.wallets[accType] || 0) < amount) return { error: 'INSUFFICIENT' };
+  const now = Date.now();
+  const durationSec = DURATIONS.includes(Number(o.durationSec)) ? Number(o.durationSec) : 60;
+  user.wallets[accType] = round(user.wallets[accType] - amount, 2);
+  if (accType === 'real' && user.wager && user.wager.done < user.wager.required) user.wager.done = round((user.wager.done || 0) + amount, 2);
+  const trade = {
+    id: 'trd_' + now + '_' + Math.floor(Math.random() * 100000),
+    userId: user.id, symbol: o.symbol, direction: o.direction, amount,
+    payout: asset.payout, fee: round(amount * TRADE_FEE_PCT / 100, 2), entryPrice: asset.price,
+    openedAt: now, expiresAt: o.expiresAt || now + durationSec * 1000, accountType: accType
+  };
+  if (o.copiedFrom) trade.copiedFrom = o.copiedFrom;
+  activeTrades.set(trade.id, trade);
+  db.openTrades = db.openTrades || [];
+  db.openTrades.push(trade);
+  saveDB();
+  return { trade };
+}
+
+// ---- Copy trading: when a public trader opens a REAL trade, each copier gets the same market,
+// direction and expiry, with the fixed amount and account they chose. Nothing is copied if they lack balance.
+const MAX_COPIES = 10;
+function copyTrade(trader, src) {
+  for (const u of db.users) {
+    const c = u.copying && u.copying[trader.id];
+    if (!c || u.blocked || u.id === trader.id) continue;
+    if (src.expiresAt - Date.now() < 5000) continue;
+    const r = openTradeFor(u, { symbol: src.symbol, direction: src.direction, amount: c.amount, accountType: c.account, expiresAt: src.expiresAt, copiedFrom: trader.username });
+    if (r.error) {
+      if (!c.lastSkip || Date.now() - Date.parse(c.lastSkip) > 3600e3) { c.lastSkip = new Date().toISOString(); sendToUser(u.id, { type: 'COPY_SKIPPED', trader: { username: trader.username, name: trader.name }, reason: r.error, amount: c.amount, account: c.account }); }
+      continue;
+    }
+    c.count = (c.count || 0) + 1;
+    sendToUser(u.id, { type: 'TRADE_OPENED', trade: publicTrade(r.trade), wallets: u.wallets, copied: true });
+    sendToUser(u.id, { type: 'COPY_OPENED', trader: { username: trader.username, name: trader.name }, trade: publicTrade(r.trade) });
+  }
+}
 
 // Trades that were open when the server stopped (deploy/restart) cannot be settled fairly,
 // because the price feed restarts. Return the stake and record them as refunded.
