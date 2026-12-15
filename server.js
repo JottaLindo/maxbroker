@@ -948,7 +948,35 @@ app.get('/api/users/:username', requireUser, (req, res) => {
   const card = publicCard(u), self = u.id === req.user.id;
   if (u.private && !self) return res.json({ profile: Object.assign(card, { private: true }) });
   const su = safeUser(u);
-  res.json({ profile: Object.assign(card, { bio: u.bio || '', cover: su.cover, joinedAt: u.createdAt, self, referrals: db.users.filter(x => x.referredBy === u.id).length }, realStats(u.id)) });
+  res.json({ profile: Object.assign(card, { bio: u.bio || '', cover: su.cover, joinedAt: u.createdAt, self, referrals: db.users.filter(x => x.referredBy === u.id).length,
+    followers: followersOf(u.id).length, following: (u.following || []).length, isFollowing: (req.user.following || []).includes(u.id) }, realStats(u.id)) });
+});
+function followersOf(id) { return db.users.filter(x => (x.following || []).includes(id)); }
+// A public profile's trades (open + recent closed). Hidden for private profiles.
+app.get('/api/users/:username/trades', requireUser, (req, res) => {
+  const name = String(req.params.username).replace(/^@/, '').toLowerCase();
+  const u = db.users.find(x => (x.username || '').toLowerCase() === name);
+  if (!u || u.blocked) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (u.private && u.id !== req.user.id) return res.json({ open: [], closed: [], private: true });
+  const open = [...activeTrades.values()].filter(t => t.userId === u.id).map(publicTrade);
+  const closed = db.tradesHistory.filter(t => t.userId === u.id && !t.refunded).slice(-40).reverse().map(t => { const { userId, ...rest } = t; return rest; });
+  res.json({ open, closed });
+});
+app.post('/api/follow', requireUser, (req, res) => {
+  const me = req.user, b = req.body || {};
+  const target = db.users.find(u => u.id === b.id);
+  if (!target || target.blocked || target.id === me.id) return res.status(400).json({ error: 'BAD_TARGET' });
+  me.following = (me.following || []).filter(x => x !== target.id);
+  if (b.follow) {
+    if (me.following.length >= 2000) return res.status(400).json({ error: 'LIMIT' });
+    me.following.push(target.id);
+    sendToUser(target.id, { type: 'NEW_FOLLOWER', from: { username: me.username, name: me.name } });
+  }
+  saveDB();
+  res.json({ following: me.following.includes(target.id), followers: followersOf(target.id).length });
+});
+app.get('/api/me/follows', requireUser, (req, res) => {
+  res.json({ followers: followersOf(req.user.id).length, following: (req.user.following || []).length });
 });
 app.post('/api/settings/privacy', requireUser, (req, res) => {
   req.user.private = !!(req.body && req.body.private);
@@ -1713,6 +1741,10 @@ wss.on('connection', (ws) => {
       db.openTrades.push(trade);
       saveDB();
       ws.send(JSON.stringify({ type: 'TRADE_OPENED', trade: publicTrade(trade), wallets: user.wallets }));
+      if (!user.private) {
+        const note = { type: 'FOLLOW_TRADE', trader: { username: user.username, name: user.name }, trade: publicTrade(trade) };
+        for (const f of followersOf(user.id)) sendToUser(f.id, note);
+      }
     }
   });
 });

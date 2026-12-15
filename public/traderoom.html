@@ -418,6 +418,12 @@
     .up-body .p-id { padding: 0 18px; }
     .up-acts { display: flex; gap: 8px; }
     .up-acts button { height: 42px; padding: 0 16px; border-radius: 21px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+    .up-acts .fol { background: #FFF; color: #0A0D14; min-width: 104px; justify-content: center; }
+    .up-acts .fol.on { background: transparent; color: #FFF; border: 1px solid var(--border-hi); }
+    .up-acts .pri { width: 42px; padding: 0; justify-content: center; }
+    .fcount { display: flex; gap: 18px; margin-top: 12px; font-size: 14.5px; color: var(--text-2); }
+    .fcount b { color: #FFF; font-weight: 700; margin-right: 3px; }
+    .up-trades { padding: 6px 0 20px; }
     .up-acts .pri { background: var(--green); color: #04130A; box-shadow: 0 8px 22px -10px rgba(0,230,118,.8); }
     .up-acts .sec2 { background: var(--card); border: 1px solid var(--border); color: #FFF; width: 42px; padding: 0; justify-content: center; }
     .up-acts svg.i { width: 18px; height: 18px; }
@@ -988,6 +994,7 @@
           <h2 id="pName"></h2>
           <div class="p-user" id="pUser"></div>
           <p class="p-bio" id="pBio"></p>
+          <div class="fcount" id="pFollow"></div>
           <div class="p-stats" id="pStats"></div>
         </div>
 
@@ -1433,7 +1440,7 @@ const T2 = {
     wdPendingKyc: 'Your verification is under review. Withdrawals open as soon as it is approved.',
     wdDest: 'Wallet address or IBAN', available: 'Available', max: 'Max', wdMin: 'Minimum withdrawal is $10',
     wdSent: 'Withdrawal requested', wdSentS: 'Pending review', wdHistory: 'Recent withdrawals', wdpending: 'Pending', wdpaid: 'Paid', wdrejected: 'Rejected',
-    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', selectMethod: 'Select method', addCash: 'Add cash', addCashSub: 'Card, Apple Pay or Google Pay', practiceDemo: 'Practice with demo', practiceDemoSub: 'Free virtual balance, no risk', totalCash: 'Total cash', switchAccount: 'Switch account', depositSub: 'Card, Apple Pay or Google Pay', withdrawT: 'Withdraw', withdrawSub: 'Skrill, MB WAY, bank or crypto', rewardsT: 'Rewards', rewardsSub: 'Promo codes and bonuses', viewHistory: 'View transfer history', people: 'People', creator: 'Creator', searchPeoplePh: 'Search people by @username or name', userNotFound: 'User not found.', invited: 'invited', privateProfile: 'This profile is private.', linkCopied: 'Link copied', inviteT: 'Invite friends', inviteSub: 'Share your personal link', inviteText: 'Join me on MAX BROKER', sendBonusT: 'Send bankroll', sendAvail: 'Available to send', sendNotePh: 'Add a message (optional)', sendBonusInfo: 'This is bonus money: it can be traded but not withdrawn. Profits become withdrawable after the first deposit.', sendBtn: 'Send', sendMin: 'Minimum is $1', sendNoAllow: 'Not enough budget to send', sendTooMany: 'Too many transfers, try again later', sendErr: 'Could not send', sentOk: 'Sent', gotBonus: 'You received a bonus of', publicProfile: 'Public profile', on: 'On', off: 'Off', nowPrivate: 'Your profile is now private', nowPublic: 'Your profile is now public', errGeneric: 'Something went wrong', bonusLockedNote: 'Bonus of {b} can be traded but not withdrawn.', bonusNeedDeposit: 'You received a bonus. Make a first deposit to unlock withdrawals of your profits.', bonusNotWithdrawable: 'Bonus money cannot be withdrawn', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
+    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', selectMethod: 'Select method', addCash: 'Add cash', addCashSub: 'Card, Apple Pay or Google Pay', practiceDemo: 'Practice with demo', practiceDemoSub: 'Free virtual balance, no risk', totalCash: 'Total cash', switchAccount: 'Switch account', depositSub: 'Card, Apple Pay or Google Pay', withdrawT: 'Withdraw', withdrawSub: 'Skrill, MB WAY, bank or crypto', rewardsT: 'Rewards', rewardsSub: 'Promo codes and bonuses', viewHistory: 'View transfer history', people: 'People', creator: 'Creator', searchPeoplePh: 'Search people by @username or name', userNotFound: 'User not found.', invited: 'invited', privateProfile: 'This profile is private.', linkCopied: 'Link copied', inviteT: 'Invite friends', inviteSub: 'Share your personal link', inviteText: 'Join me on MAX BROKER', sendBonusT: 'Send bankroll', sendAvail: 'Available to send', sendNotePh: 'Add a message (optional)', sendBonusInfo: 'This is bonus money: it can be traded but not withdrawn. Profits become withdrawable after the first deposit.', sendBtn: 'Send', sendMin: 'Minimum is $1', sendNoAllow: 'Not enough budget to send', sendTooMany: 'Too many transfers, try again later', sendErr: 'Could not send', sentOk: 'Sent', gotBonus: 'You received a bonus of', publicProfile: 'Public profile', on: 'On', off: 'Off', nowPrivate: 'Your profile is now private', nowPublic: 'Your profile is now public', errGeneric: 'Something went wrong', bonusLockedNote: 'Bonus of {b} can be traded but not withdrawn.', bonusNeedDeposit: 'You received a bonus. Make a first deposit to unlock withdrawals of your profits.', bonusNotWithdrawable: 'Bonus money cannot be withdrawn', followBtn: 'Follow', followingBtn: 'Following', followingLbl: 'Following', followersLbl: 'Followers', followerLbl: 'Follower', nowFollowing: 'You follow', followInfo: 'You will be notified when they open trades', upNoOpen: 'No open trades right now.', upNoClosed: 'No closed trades yet.', openedTrade: 'opened a trade', startedFollowing: 'started following you', bonusFrom: 'Bonus from', bonusTo: 'Bankroll sent to', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
   },
   pt: {
     now: 'Agora', realChip: 'Conta real', demoChip: 'Conta demo', withdraw: 'Levantar', withdrawSub: 'Enviar fundos para a sua carteira ou banco',
@@ -1456,7 +1463,7 @@ const T2 = {
     wdPendingKyc: 'A sua verificação está em análise. Os levantamentos ficam disponíveis assim que for aprovada.',
     wdDest: 'Endereço da carteira ou IBAN', available: 'Disponível', max: 'Máx.', wdMin: 'O levantamento mínimo é $10',
     wdSent: 'Levantamento pedido', wdSentS: 'A aguardar análise', wdHistory: 'Levantamentos recentes', wdpending: 'Pendente', wdpaid: 'Pago', wdrejected: 'Rejeitado',
-    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', selectMethod: 'Escolher método', addCash: 'Adicionar dinheiro', addCashSub: 'Cartão, Apple Pay ou Google Pay', practiceDemo: 'Praticar em demo', practiceDemoSub: 'Saldo virtual grátis, sem risco', totalCash: 'Saldo total', switchAccount: 'Trocar de conta', depositSub: 'Cartão, Apple Pay ou Google Pay', withdrawT: 'Levantar', withdrawSub: 'Skrill, MB WAY, banco ou crypto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionais e bónus', viewHistory: 'Ver histórico de transferências', people: 'Pessoas', creator: 'Criador', searchPeoplePh: 'Pesquisar pessoas por @utilizador ou nome', userNotFound: 'Utilizador não encontrado.', invited: 'convidados', privateProfile: 'Este perfil é privado.', linkCopied: 'Link copiado', inviteT: 'Convidar amigos', inviteSub: 'Partilhe o seu link pessoal', inviteText: 'Junta-te a mim na MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponível para enviar', sendNotePh: 'Adicionar mensagem (opcional)', sendBonusInfo: 'Isto é dinheiro bónus: pode ser negociado mas não levantado. Os lucros ficam levantáveis após o primeiro depósito.', sendBtn: 'Enviar', sendMin: 'O mínimo é $1', sendNoAllow: 'Orçamento insuficiente para enviar', sendTooMany: 'Demasiados envios, tente mais tarde', sendErr: 'Não foi possível enviar', sentOk: 'Enviado', gotBonus: 'Recebeste um bónus de', publicProfile: 'Perfil público', on: 'Ligado', off: 'Desligado', nowPrivate: 'O seu perfil está agora privado', nowPublic: 'O seu perfil está agora público', errGeneric: 'Algo correu mal', bonusLockedNote: 'O bónus de {b} pode ser negociado mas não levantado.', bonusNeedDeposit: 'Recebeu um bónus. Faça um primeiro depósito para desbloquear o levantamento dos lucros.', bonusNotWithdrawable: 'O dinheiro bónus não pode ser levantado', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
+    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', selectMethod: 'Escolher método', addCash: 'Adicionar dinheiro', addCashSub: 'Cartão, Apple Pay ou Google Pay', practiceDemo: 'Praticar em demo', practiceDemoSub: 'Saldo virtual grátis, sem risco', totalCash: 'Saldo total', switchAccount: 'Trocar de conta', depositSub: 'Cartão, Apple Pay ou Google Pay', withdrawT: 'Levantar', withdrawSub: 'Skrill, MB WAY, banco ou crypto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionais e bónus', viewHistory: 'Ver histórico de transferências', people: 'Pessoas', creator: 'Criador', searchPeoplePh: 'Pesquisar pessoas por @utilizador ou nome', userNotFound: 'Utilizador não encontrado.', invited: 'convidados', privateProfile: 'Este perfil é privado.', linkCopied: 'Link copiado', inviteT: 'Convidar amigos', inviteSub: 'Partilhe o seu link pessoal', inviteText: 'Junta-te a mim na MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponível para enviar', sendNotePh: 'Adicionar mensagem (opcional)', sendBonusInfo: 'Isto é dinheiro bónus: pode ser negociado mas não levantado. Os lucros ficam levantáveis após o primeiro depósito.', sendBtn: 'Enviar', sendMin: 'O mínimo é $1', sendNoAllow: 'Orçamento insuficiente para enviar', sendTooMany: 'Demasiados envios, tente mais tarde', sendErr: 'Não foi possível enviar', sentOk: 'Enviado', gotBonus: 'Recebeste um bónus de', publicProfile: 'Perfil público', on: 'Ligado', off: 'Desligado', nowPrivate: 'O seu perfil está agora privado', nowPublic: 'O seu perfil está agora público', errGeneric: 'Algo correu mal', bonusLockedNote: 'O bónus de {b} pode ser negociado mas não levantado.', bonusNeedDeposit: 'Recebeu um bónus. Faça um primeiro depósito para desbloquear o levantamento dos lucros.', bonusNotWithdrawable: 'O dinheiro bónus não pode ser levantado', followBtn: 'Seguir', followingBtn: 'A seguir', followingLbl: 'A seguir', followersLbl: 'Seguidores', followerLbl: 'Seguidor', nowFollowing: 'Agora segues', followInfo: 'Vais ser avisado quando abrir operações', upNoOpen: 'Sem operações abertas agora.', upNoClosed: 'Ainda sem operações fechadas.', openedTrade: 'abriu uma operação', startedFollowing: 'começou a seguir-te', bonusFrom: 'Bónus de', bonusTo: 'Banca enviada a', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
   },
   es: {
     now: 'Ahora', realChip: 'Cuenta real', demoChip: 'Cuenta demo', withdraw: 'Retirar', withdrawSub: 'Envía fondos a tu monedero o banco',
@@ -1479,7 +1486,7 @@ const T2 = {
     wdPendingKyc: 'Tu verificación está en revisión. Los retiros se activan en cuanto se apruebe.',
     wdDest: 'Dirección del monedero o IBAN', available: 'Disponible', max: 'Máx.', wdMin: 'El retiro mínimo es $10',
     wdSent: 'Retiro solicitado', wdSentS: 'Pendiente de revisión', wdHistory: 'Retiros recientes', wdpending: 'Pendiente', wdpaid: 'Pagado', wdrejected: 'Rechazado',
-    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', selectMethod: 'Elegir método', addCash: 'Añadir dinero', addCashSub: 'Tarjeta, Apple Pay o Google Pay', practiceDemo: 'Practicar en demo', practiceDemoSub: 'Saldo virtual gratis, sin riesgo', totalCash: 'Saldo total', switchAccount: 'Cambiar de cuenta', depositSub: 'Tarjeta, Apple Pay o Google Pay', withdrawT: 'Retirar', withdrawSub: 'Skrill, MB WAY, banco o cripto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionales y bonos', viewHistory: 'Ver historial de transferencias', people: 'Personas', creator: 'Creador', searchPeoplePh: 'Buscar personas por @usuario o nombre', userNotFound: 'Usuario no encontrado.', invited: 'invitados', privateProfile: 'Este perfil es privado.', linkCopied: 'Enlace copiado', inviteT: 'Invitar amigos', inviteSub: 'Comparte tu enlace personal', inviteText: 'Únete a mí en MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponible para enviar', sendNotePh: 'Añadir mensaje (opcional)', sendBonusInfo: 'Es dinero de bono: se puede operar pero no retirar. Las ganancias se pueden retirar tras el primer depósito.', sendBtn: 'Enviar', sendMin: 'El mínimo es $1', sendNoAllow: 'Presupuesto insuficiente', sendTooMany: 'Demasiados envíos, inténtalo más tarde', sendErr: 'No se pudo enviar', sentOk: 'Enviado', gotBonus: 'Has recibido un bono de', publicProfile: 'Perfil público', on: 'Activado', off: 'Desactivado', nowPrivate: 'Tu perfil ahora es privado', nowPublic: 'Tu perfil ahora es público', errGeneric: 'Algo salió mal', bonusLockedNote: 'El bono de {b} se puede operar pero no retirar.', bonusNeedDeposit: 'Has recibido un bono. Haz un primer depósito para desbloquear el retiro de tus ganancias.', bonusNotWithdrawable: 'El dinero de bono no se puede retirar', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
+    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', selectMethod: 'Elegir método', addCash: 'Añadir dinero', addCashSub: 'Tarjeta, Apple Pay o Google Pay', practiceDemo: 'Practicar en demo', practiceDemoSub: 'Saldo virtual gratis, sin riesgo', totalCash: 'Saldo total', switchAccount: 'Cambiar de cuenta', depositSub: 'Tarjeta, Apple Pay o Google Pay', withdrawT: 'Retirar', withdrawSub: 'Skrill, MB WAY, banco o cripto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionales y bonos', viewHistory: 'Ver historial de transferencias', people: 'Personas', creator: 'Creador', searchPeoplePh: 'Buscar personas por @usuario o nombre', userNotFound: 'Usuario no encontrado.', invited: 'invitados', privateProfile: 'Este perfil es privado.', linkCopied: 'Enlace copiado', inviteT: 'Invitar amigos', inviteSub: 'Comparte tu enlace personal', inviteText: 'Únete a mí en MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponible para enviar', sendNotePh: 'Añadir mensaje (opcional)', sendBonusInfo: 'Es dinero de bono: se puede operar pero no retirar. Las ganancias se pueden retirar tras el primer depósito.', sendBtn: 'Enviar', sendMin: 'El mínimo es $1', sendNoAllow: 'Presupuesto insuficiente', sendTooMany: 'Demasiados envíos, inténtalo más tarde', sendErr: 'No se pudo enviar', sentOk: 'Enviado', gotBonus: 'Has recibido un bono de', publicProfile: 'Perfil público', on: 'Activado', off: 'Desactivado', nowPrivate: 'Tu perfil ahora es privado', nowPublic: 'Tu perfil ahora es público', errGeneric: 'Algo salió mal', bonusLockedNote: 'El bono de {b} se puede operar pero no retirar.', bonusNeedDeposit: 'Has recibido un bono. Haz un primer depósito para desbloquear el retiro de tus ganancias.', bonusNotWithdrawable: 'El dinero de bono no se puede retirar', followBtn: 'Seguir', followingBtn: 'Siguiendo', followingLbl: 'Siguiendo', followersLbl: 'Seguidores', followerLbl: 'Seguidor', nowFollowing: 'Ahora sigues a', followInfo: 'Te avisaremos cuando abra operaciones', upNoOpen: 'Sin operaciones abiertas ahora.', upNoClosed: 'Aún no hay operaciones cerradas.', openedTrade: 'abrió una operación', startedFollowing: 'empezó a seguirte', bonusFrom: 'Bono de', bonusTo: 'Banca enviada a', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
   },
   fr: {
     now: 'Maintenant', realChip: 'Compte réel', demoChip: 'Compte démo', withdraw: 'Retirer', withdrawSub: 'Envoyer des fonds vers votre portefeuille ou banque',
@@ -1502,7 +1509,7 @@ const T2 = {
     wdPendingKyc: 'Votre vérification est en cours. Les retraits seront disponibles dès son approbation.',
     wdDest: 'Adresse du portefeuille ou IBAN', available: 'Disponible', max: 'Max', wdMin: 'Le retrait minimum est de 10 $',
     wdSent: 'Retrait demandé', wdSentS: 'En attente de vérification', wdHistory: 'Retraits récents', wdpending: 'En attente', wdpaid: 'Payé', wdrejected: 'Refusé',
-    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', selectMethod: 'Choisir un moyen', addCash: 'Ajouter des fonds', addCashSub: 'Carte, Apple Pay ou Google Pay', practiceDemo: 'S’entraîner en démo', practiceDemoSub: 'Solde virtuel gratuit, sans risque', totalCash: 'Solde total', switchAccount: 'Changer de compte', depositSub: 'Carte, Apple Pay ou Google Pay', withdrawT: 'Retirer', withdrawSub: 'Skrill, MB WAY, banque ou crypto', rewardsT: 'Récompenses', rewardsSub: 'Codes promo et bonus', viewHistory: 'Voir l’historique des transferts', people: 'Personnes', creator: 'Créateur', searchPeoplePh: 'Rechercher par @pseudo ou nom', userNotFound: 'Utilisateur introuvable.', invited: 'invités', privateProfile: 'Ce profil est privé.', linkCopied: 'Lien copié', inviteT: 'Inviter des amis', inviteSub: 'Partagez votre lien personnel', inviteText: 'Rejoins-moi sur MAX BROKER', sendBonusT: 'Envoyer une bankroll', sendAvail: 'Disponible à envoyer', sendNotePh: 'Ajouter un message (facultatif)', sendBonusInfo: 'Argent bonus : il peut être tradé mais pas retiré. Les gains deviennent retirables après le premier dépôt.', sendBtn: 'Envoyer', sendMin: 'Le minimum est de 1 $', sendNoAllow: 'Budget insuffisant', sendTooMany: 'Trop d’envois, réessayez plus tard', sendErr: 'Envoi impossible', sentOk: 'Envoyé', gotBonus: 'Vous avez reçu un bonus de', publicProfile: 'Profil public', on: 'Activé', off: 'Désactivé', nowPrivate: 'Votre profil est maintenant privé', nowPublic: 'Votre profil est maintenant public', errGeneric: 'Une erreur est survenue', bonusLockedNote: 'Le bonus de {b} peut être tradé mais pas retiré.', bonusNeedDeposit: 'Vous avez reçu un bonus. Faites un premier dépôt pour débloquer le retrait de vos gains.', bonusNotWithdrawable: 'L’argent bonus ne peut pas être retiré', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
+    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', selectMethod: 'Choisir un moyen', addCash: 'Ajouter des fonds', addCashSub: 'Carte, Apple Pay ou Google Pay', practiceDemo: 'S’entraîner en démo', practiceDemoSub: 'Solde virtuel gratuit, sans risque', totalCash: 'Solde total', switchAccount: 'Changer de compte', depositSub: 'Carte, Apple Pay ou Google Pay', withdrawT: 'Retirer', withdrawSub: 'Skrill, MB WAY, banque ou crypto', rewardsT: 'Récompenses', rewardsSub: 'Codes promo et bonus', viewHistory: 'Voir l’historique des transferts', people: 'Personnes', creator: 'Créateur', searchPeoplePh: 'Rechercher par @pseudo ou nom', userNotFound: 'Utilisateur introuvable.', invited: 'invités', privateProfile: 'Ce profil est privé.', linkCopied: 'Lien copié', inviteT: 'Inviter des amis', inviteSub: 'Partagez votre lien personnel', inviteText: 'Rejoins-moi sur MAX BROKER', sendBonusT: 'Envoyer une bankroll', sendAvail: 'Disponible à envoyer', sendNotePh: 'Ajouter un message (facultatif)', sendBonusInfo: 'Argent bonus : il peut être tradé mais pas retiré. Les gains deviennent retirables après le premier dépôt.', sendBtn: 'Envoyer', sendMin: 'Le minimum est de 1 $', sendNoAllow: 'Budget insuffisant', sendTooMany: 'Trop d’envois, réessayez plus tard', sendErr: 'Envoi impossible', sentOk: 'Envoyé', gotBonus: 'Vous avez reçu un bonus de', publicProfile: 'Profil public', on: 'Activé', off: 'Désactivé', nowPrivate: 'Votre profil est maintenant privé', nowPublic: 'Votre profil est maintenant public', errGeneric: 'Une erreur est survenue', bonusLockedNote: 'Le bonus de {b} peut être tradé mais pas retiré.', bonusNeedDeposit: 'Vous avez reçu un bonus. Faites un premier dépôt pour débloquer le retrait de vos gains.', bonusNotWithdrawable: 'L’argent bonus ne peut pas être retiré', followBtn: 'Suivre', followingBtn: 'Abonné', followingLbl: 'Abonnements', followersLbl: 'Abonnés', followerLbl: 'Abonné', nowFollowing: 'Vous suivez', followInfo: 'Vous serez averti de ses nouveaux trades', upNoOpen: 'Aucun trade ouvert pour le moment.', upNoClosed: 'Aucun trade clôturé pour le moment.', openedTrade: 'a ouvert un trade', startedFollowing: 'vous suit maintenant', bonusFrom: 'Bonus de', bonusTo: 'Bankroll envoyée à', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
   }
 };
 const T3 = {
@@ -1842,6 +1849,8 @@ function go(view) {
   if (view === 'profile') {
     renderProfile();
     fetch('/api/withdrawals').then(r => r.json()).then(d => { wdList = d.withdrawals || []; if (pTab === 'act') renderProfile(); }).catch(() => {});
+    fetch('/api/transfers').then(r => r.json()).then(d => { myTransfers = d.transfers || []; if (pTab === 'act') renderProfile(); }).catch(() => {});
+    fetch('/api/me/follows').then(r => r.json()).then(d => { myFollows = d; renderProfile(); }).catch(() => {});
   }
 }
 function toggleSearch() {
@@ -2129,7 +2138,7 @@ function liveLoop(ts) {
   const k = 1 - Math.pow(0.002, dt); // glide factor
   const touched = new Set();
   rows.forEach(row => {
-    const o = openTrades.find(x => x.id === row.dataset.id); if (!o) return;
+    const o = openTrades.find(x => x.id === row.dataset.id) || upOpen.find(x => x.id === row.dataset.id); if (!o) return;
     const a = assets[o.symbol]; if (!a) return;
     if (!touched.has(o.symbol)) { touched.add(o.symbol); const cur = livePx(o.symbol); pxDisp[o.symbol] = cur + (a.price - cur) * k; }
     const p = pxDisp[o.symbol];
@@ -2190,7 +2199,7 @@ function renderTrades() {
 /* =====================================================================
    PROFILE
    ===================================================================== */
-let pPeriod = 1, pTab = 'pos', pSeg = 'open', pCat = 'all';
+let pPeriod = 1, pTab = 'pos', pSeg = 'open', pCat = 'all', myTransfers = [], myFollows = null;
 function initials() { return (user.name || user.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase(); }
 function renderProfile() {
   const cover = $('pCover');
@@ -2203,6 +2212,7 @@ function renderProfile() {
   $('pName').textContent = user.name || '';
   $('pUser').textContent = '@' + (user.username || '');
   $('pBio').textContent = user.bio || '';
+  $('pFollow').innerHTML = myFollows ? `<span><b>${myFollows.following}</b> ${t('followingLbl')}</span><span><b>${myFollows.followers}</b> ${t(myFollows.followers === 1 ? 'followerLbl' : 'followersLbl')}</span>` : '';
   const mine = closedTrades.filter(x => x.accountType === accountType);
   const wins = mine.filter(x => x.result === 'WIN').length;
   const joined = user.createdAt ? new Date(user.createdAt).toLocaleDateString(lang, { month: 'short', year: 'numeric' }) : '';
@@ -2233,7 +2243,8 @@ function renderProfile() {
     const items = [
       ...(user.deposits || []).map(d => ({ at: d.at, html: `<div class="act-row"><div class="aic" style="color:var(--green)">${ico('ic-plus')}</div><div class="meta"><b>${t('depositAct')} · ${d.method}</b><span>${new Date(d.at).toLocaleString(lang)}</span></div><div class="v up">+${money(d.credited)}</div></div>` })),
       ...wdList.map(w => ({ at: w.createdAt, html: `<div class="act-row"><div class="aic">${ico('ic-arrow-down')}</div><div class="meta"><b>${t('withdrawAct')} · ${w.method}</b><span>${new Date(w.createdAt).toLocaleString(lang)}</span></div><div class="v">-${money(w.amount)}<br><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div></div>` })),
-      ...closedTrades.slice(0, 30).map(x => ({ at: x.closedAt, html: closedHTML(x) }))
+      ...closedTrades.slice(0, 30).map(x => ({ at: x.closedAt, html: closedHTML(x) })),
+      ...myTransfers.map(x => ({ at: x.at, html: `<div class="act-row"><div class="aic" style="color:${x.dir === 'in' ? 'var(--green)' : '#FFC44D'}">${ico(x.dir === 'in' ? 'ic-gift' : 'ic-send')}</div><div class="meta"><b>${t(x.dir === 'in' ? 'bonusFrom' : 'bonusTo')} @${esc(x.other ? x.other.username : '?')}</b><span>${new Date(x.at).toLocaleString(lang)}${x.note ? ' · ' + esc(x.note) : ''}</span></div><div class="v ${x.dir === 'in' ? 'up' : ''}">${x.dir === 'in' ? '+' : '-'}${money(x.amount)}</div></div>` }))
     ].sort((a, b) => new Date(b.at) - new Date(a.at));
     $('pList').innerHTML = items.length ? items.map(x => x.html).join('') : `<div class="empty"><div class="eic">${ico('ic-clock')}</div>${t('noActivity')}</div>`;
   }
@@ -2474,8 +2485,37 @@ async function openUserProfile(username) {
   try {
     const r = await fetch('/api/users/' + encodeURIComponent(username)); const d = await r.json();
     if (!r.ok) throw new Error(d.error);
-    upUser = d.profile; renderUserProfile();
+    upUser = d.profile; upOpen = []; upClosed = []; upSeg = 'open'; renderUserProfile(); loadUserTrades();
   } catch (_) { $('upBody').innerHTML = `<div class="up-lock" style="margin-top:120px">${t('userNotFound')}</div>`; }
+}
+let upOpen = [], upClosed = [], upSeg = 'open', upPoll = null;
+async function loadUserTrades() {
+  if (!upUser || upUser.private || !$('userPage').classList.contains('open')) { clearInterval(upPoll); return; }
+  try {
+    const r = await fetch(`/api/users/${encodeURIComponent(upUser.username)}/trades`); const d = await r.json();
+    const before = upOpen.map(x => x.id).join() + '|' + upClosed.length;
+    upOpen = d.open || []; upClosed = d.closed || [];
+    if (before !== upOpen.map(x => x.id).join() + '|' + upClosed.length) renderUserTrades();
+  } catch (_) {}
+}
+function renderUserTrades() {
+  const box = $('upTrades'); if (!box) return;
+  $('upTabOpen').textContent = `${t('openTab')} (${upOpen.length})`;
+  $('upTabOpen').classList.toggle('on', upSeg === 'open'); $('upTabClosed').classList.toggle('on', upSeg === 'closed');
+  const list = upSeg === 'open' ? upOpen : upClosed;
+  box.innerHTML = list.length ? list.map(upSeg === 'open' ? posHTML : closedHTML).join('') : `<div class="empty"><div class="eic">${ico('ic-candles')}</div>${t(upSeg === 'open' ? 'upNoOpen' : 'upNoClosed')}</div>`;
+}
+function setUpSeg(x) { upSeg = x; renderUserTrades(); }
+async function toggleFollow() {
+  const u = upUser; if (!u) return;
+  const want = !u.isFollowing;
+  u.isFollowing = want; u.followers += want ? 1 : -1; renderUserProfile();
+  try {
+    const r = await fetch('/api/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: u.id, follow: want }) });
+    const d = await r.json(); if (!r.ok) throw new Error();
+    u.isFollowing = d.following; u.followers = d.followers; renderUserProfile();
+    if (want) toast('ok', `${t('nowFollowing')} @${u.username}`, t('followInfo'));
+  } catch (_) { u.isFollowing = !want; u.followers += want ? -1 : 1; renderUserProfile(); toast('bad', t('errGeneric')); }
 }
 function renderUserProfile() {
   const u = upUser; if (!u) return;
@@ -2486,7 +2526,8 @@ function renderUserProfile() {
     <div class="p-top">
       <span class="p-avatar" style="${u.avatar ? `background-image:url('${esc(u.avatar)}')` : ''}">${u.avatar ? '' : `<span class="ini">${pIni(u)}</span>`}</span>
       <div class="up-acts">
-        ${canSend && !u.private ? `<button class="pri" onclick="openSend()">${ico('ic-send')}${t('sendBonusT')}</button>` : ''}
+        <button class="${u.isFollowing ? 'fol on' : 'fol'}" onclick="toggleFollow()">${t(u.isFollowing ? 'followingBtn' : 'followBtn')}</button>
+        ${canSend && !u.private ? `<button class="pri" onclick="openSend()" aria-label="Send">${ico('ic-send')}</button>` : ''}
         <button class="sec2" onclick="shareProfile()" aria-label="Share">${ico('ic-link')}</button>
       </div>
     </div>
@@ -2494,9 +2535,16 @@ function renderUserProfile() {
       <h2>${esc(u.name || u.username)}${u.verified ? VBADGE : ''}</h2>
       <div class="p-user">@${esc(u.username)} ${u.influencer ? `<span class="ibadge">${t('creator')}</span>` : ''}</div>
       ${u.private ? '' : `${u.bio ? `<p class="p-bio">${esc(u.bio)}</p>` : ''}
+      <div class="fcount"><span><b>${u.following || 0}</b> ${t('followingLbl')}</span><span><b>${u.followers || 0}</b> ${t(u.followers === 1 ? 'followerLbl' : 'followersLbl')}</span></div>
       <div class="p-stats"><span>${ico('ic-candles')}<b>${u.trades}</b> ${t('tradesStat')}</span><span>${ico('ic-trophy')}<b>${u.winRate}%</b> ${t('winStat')}</span>${u.referrals ? `<span>${ico('ic-users')}<b>${u.referrals}</b> ${t('invited')}</span>` : ''}<span>${ico('ic-calendar')}${t('joined')} ${joined}</span></div>`}
     </div>
-    ${u.private ? `<div class="up-lock">${ico('ic-lock')}<div>${t('privateProfile')}</div></div>` : ''}`;
+    ${u.private ? `<div class="up-lock">${ico('ic-lock')}<div>${t('privateProfile')}</div></div>` : `
+    <div class="tabs p-tabs"><button class="tab on" id="upTabOpen" onclick="setUpSeg('open')"></button><button class="tab" id="upTabClosed" onclick="setUpSeg('closed')" data-t="closedTab">${t('closedTab')}</button></div>
+    <div id="upTrades" class="up-trades"></div>`}`;
+  if (!u.private) {
+    renderUserTrades();
+    clearInterval(upPoll); upPoll = setInterval(loadUserTrades, 3000);
+  }
 }
 function shareProfile() {
   const link = `${location.origin}/?ref=${encodeURIComponent(upUser ? upUser.username : user.username)}`;
@@ -3191,6 +3239,16 @@ function connect() {
         user.wallets = m.wallets; user.bonusLocked = m.bonusLocked; user.bonusReceived = (user.bonusReceived || 0) + m.amount; user.withdrawable = m.withdrawable; persistUser();
         renderAccount(); renderProfile();
         toast('ok', `${t('gotBonus')} ${money(m.amount)}`, `@${m.from.username}${m.note ? ' · ' + m.note : ''}`);
+        break;
+      case 'FOLLOW_TRADE': {
+        const x = m.trade;
+        toast('info', `@${m.trader.username} ${t('openedTrade')}`, `${x.symbol} · ${t(x.direction === 'CALL' ? 'up' : 'down')} · ${money(x.amount)}`);
+        if (upUser && upUser.username === m.trader.username && $('userPage').classList.contains('open')) loadUserTrades();
+        break;
+      }
+      case 'NEW_FOLLOWER':
+        toast('ok', `@${m.from.username} ${t('startedFollowing')}`);
+        if (myFollows) { myFollows.followers++; renderProfile(); }
         break;
       case 'ALLOWANCE_UPDATED':
         user.bonusAllowance = m.bonusAllowance; persistUser();
