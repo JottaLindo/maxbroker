@@ -761,7 +761,8 @@
         body: JSON.stringify({
           mode: authMode, email, password, name,
           currency: $('currency').value,
-          promoCode: ($('promo').value || '').trim().toUpperCase() || null
+          promoCode: ($('promo').value || '').trim().toUpperCase() || null,
+          ref: localStorage.getItem('maxbroker_ref') || null
         })
       });
       const data = await res.json();
@@ -807,7 +808,7 @@
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value })
+        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value, ref: localStorage.getItem('maxbroker_ref') || null })
       });
       const data = await res.json();
       if (!res.ok) { showNotice(data.error || 'Google sign-in failed'); return; }
@@ -817,6 +818,10 @@
 
   setLang(currentLang);
   initGoogle();
+</script>
+<script>
+  // invite links: maxbroker.onrender.com/?ref=username
+  (function () { try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[\w.]{2,30}$/.test(r)) { localStorage.setItem('maxbroker_ref', r); if (typeof switchMode === 'function') setTimeout(() => switchMode('register'), 0); } } catch (_) {} })();
 </script>
 </body>
 </html>

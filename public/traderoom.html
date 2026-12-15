@@ -401,6 +401,34 @@
       padding: 10px 18px calc(20px + var(--safe-b)); transform: translateY(105%); transition: transform .45s var(--ease);
     }
     .sheet.on { transform: none; }
+    .people { margin: 4px 18px 8px; }
+    .people .ph { font-size: 12px; font-weight: 700; color: var(--text-3); letter-spacing: .6px; text-transform: uppercase; margin: 6px 2px 8px; }
+    .person { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 6px; border-radius: 14px; text-align: left; }
+    .person:active { background: rgba(255,255,255,.04); }
+    .p-av { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #0F3D2A, #0D121D); background-size: cover; background-position: center; display: grid; place-items: center; color: var(--green); font-weight: 800; font-size: 15px; }
+    .person .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .person .pt b { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .person .pt span { font-size: 13.5px; color: var(--text-2); }
+    .vbadge { width: 16px; height: 16px; color: var(--green); flex-shrink: 0; }
+    .ibadge { font-size: 10.5px; font-weight: 800; letter-spacing: .3px; color: #FFC44D; background: rgba(255,176,32,.12); border: 1px solid rgba(255,176,32,.3); padding: 2px 7px; border-radius: 8px; }
+    .up-back { position: absolute; top: calc(12px + var(--safe-t)); left: 12px; z-index: 5; background: rgba(10,14,22,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 50%; }
+    .up-body { padding: 0 0 30px; }
+    .up-body .p-id { padding: 0 18px; }
+    .up-acts { display: flex; gap: 8px; }
+    .up-acts button { height: 42px; padding: 0 16px; border-radius: 21px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+    .up-acts .pri { background: var(--green); color: #04130A; box-shadow: 0 8px 22px -10px rgba(0,230,118,.8); }
+    .up-acts .sec2 { background: var(--card); border: 1px solid var(--border); color: #FFF; width: 42px; padding: 0; justify-content: center; }
+    .up-acts svg.i { width: 18px; height: 18px; }
+    .up-lock { margin: 24px 18px; padding: 26px 18px; text-align: center; border-radius: 20px; background: var(--card); border: 1px solid var(--border); color: var(--text-2); }
+    .up-lock svg.i { width: 28px; height: 28px; color: var(--text-3); margin-bottom: 8px; }
+    .snd-to { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 2px 0 6px; }
+    .snd-to .p-av { width: 64px; height: 64px; font-size: 22px; }
+    .snd-to b { font-size: 19px; font-weight: 700; }
+    .snd-to span { font-size: 14px; color: var(--text-2); margin-top: -6px; }
+    .snd-amt { margin-top: 14px; }
+    .snd-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; }
+    .snd-quick button { height: 40px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); font-weight: 800; font-size: 14px; color: var(--text-2); }
+    .snd-info { margin-top: 12px; }
     .fs { padding-bottom: calc(26px + var(--safe-b, 0px)); }
     .fs-title { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -.3px; margin: 4px 0 18px; }
     .fs-opt { width: 100%; display: flex; align-items: center; gap: 15px; padding: 12px 4px; text-align: left; border-radius: 18px; transition: background .2s; }
@@ -834,6 +862,10 @@
     <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
     <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
     <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="ic-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
+    <symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol>
+    <symbol id="ic-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
     <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
     <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
     <symbol id="ic-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
@@ -907,9 +939,10 @@
         <div class="search-wrap hidden" id="searchWrap">
           <div class="search-box">
             <svg class="i"><use href="#ic-search"/></svg>
-            <input id="searchInput" type="search" autocomplete="off" oninput="renderList()" />
+            <input id="searchInput" type="search" autocomplete="off" oninput="renderList(); searchPeople()" />
           </div>
         </div>
+        <div class="people hidden" id="peopleRes"></div>
 
         <div class="chips" id="chips"></div>
 
@@ -1107,6 +1140,11 @@
 </div>
 
 <!-- ================= SETTINGS PAGE ================= -->
+<section class="page-over side" id="userPage">
+  <button class="up-back icon-btn" onclick="closePage('userPage')" aria-label="Back"><svg class="i"><use href="#ic-back"/></svg></button>
+  <div class="po-body up-body" id="upBody"></div>
+</section>
+
 <section class="page-over side" id="setPage">
   <div class="po-head"><button class="icon-btn" onclick="closePage('setPage')" aria-label="Back"><svg class="i"><use href="#ic-back"/></svg></button></div>
   <div class="po-body">
@@ -1141,6 +1179,17 @@
   <h3><span data-t="language"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
   <div class="langs" id="langs" style="padding:16px 0 4px"></div>
 </div>
+<div class="sheet fs" id="sendSheet">
+  <div class="grab"></div>
+  <div class="snd-to" id="sndTo"></div>
+  <div class="fs-cap" id="sndAvail"></div>
+  <div class="amt-big snd-amt"><span>$</span><input id="sndAmt" inputmode="decimal" placeholder="0" oninput="paintSend()"></div>
+  <div class="snd-quick" id="sndQuick"></div>
+  <input class="wd-input" id="sndNote" maxlength="120" autocomplete="off">
+  <div class="wd-warn snd-info"><svg class="i"><use href="#ic-gift"/></svg><span data-t="sendBonusInfo"></span></div>
+  <button class="btn-main" id="sndBtn" style="width:100%;margin-top:14px" onclick="doSend()"></button>
+</div>
+
 <div class="sheet fs" id="addSheet">
   <div class="grab"></div>
   <div class="fs-title" data-t="selectMethod"></div>
@@ -1176,6 +1225,14 @@
   <button class="fs-card" onclick="openSheet('rewSheet')">
     <span class="fs-txt"><b data-t="rewardsT"></b><span data-t="rewardsSub"></span></span>
     <span class="fs-dot"><svg class="i"><use href="#ic-gift"/></svg></span>
+  </button>
+  <button class="fs-card hidden" id="csSend" onclick="closeSheets(); findPeople()">
+    <span class="fs-txt"><b data-t="sendBonusT"></b><span id="csSendSub"></span></span>
+    <span class="fs-dot"><svg class="i"><use href="#ic-send"/></svg></span>
+  </button>
+  <button class="fs-card" onclick="closeSheets(); copyInvite()">
+    <span class="fs-txt"><b data-t="inviteT"></b><span data-t="inviteSub"></span></span>
+    <span class="fs-dot"><svg class="i"><use href="#ic-link"/></svg></span>
   </button>
   <button class="fs-link" onclick="closeSheets(); go('profile'); setPTab('act')"><svg class="i"><use href="#ic-clock"/></svg><span data-t="viewHistory"></span></button>
 </div>
@@ -1237,7 +1294,7 @@ const T = {
     favorites: 'Favourites', markets: 'Markets', all: 'All', crypto: 'Crypto', forex: 'Forex', commodities: 'Commodities', indices: 'Indices', stocks: 'Stocks',
     otcTitle: 'OTC markets 24/7', otcText: 'Trade any time, including weekends. OTC quotes are provided by MAX BROKER.',
     payout: 'Payout', noFav: 'No favourites yet. Tap the star on any market to add it here.', noResults: 'No markets found.',
-    searchPh: 'Search Bitcoin, EUR/USD, Gold…',
+    searchPh: 'Search markets or @people',
     up: 'Higher', down: 'Lower', refunded: 'Refunded', payoutLbl: 'Payout', closesAt: 'closes at', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
     depositToTrade: 'Deposit to trade', orDemo: 'or practise with a demo account', switchDemo: 'or switch to your demo account',
     openPos: 'Open trades', about: 'About', noOpenHere: 'No open trades on this market.',
@@ -1267,7 +1324,7 @@ const T = {
     favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices', stocks: 'Ações',
     otcTitle: 'Mercados OTC 24/7', otcText: 'Negoceie a qualquer hora, incluindo fins de semana. As cotações OTC são fornecidas pela MAX BROKER.',
     payout: 'Retorno', noFav: 'Ainda sem favoritos. Toque na estrela de qualquer mercado para o adicionar aqui.', noResults: 'Nenhum mercado encontrado.',
-    searchPh: 'Pesquisar Bitcoin, EUR/USD, Ouro…',
+    searchPh: 'Pesquisar mercados ou @pessoas',
     up: 'Subir', down: 'Descer', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
     depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
     openPos: 'Operações abertas', about: 'Sobre', noOpenHere: 'Sem operações abertas neste mercado.',
@@ -1297,7 +1354,7 @@ const T = {
     favorites: 'Favoritos', markets: 'Mercados', all: 'Todos', crypto: 'Cripto', forex: 'Forex', commodities: 'Materias primas', indices: 'Índices', stocks: 'Acciones',
     otcTitle: 'Mercados OTC 24/7', otcText: 'Opera a cualquier hora, incluidos los fines de semana. Las cotizaciones OTC las proporciona MAX BROKER.',
     payout: 'Retorno', noFav: 'Aún no tienes favoritos. Toca la estrella de cualquier mercado para añadirlo.', noResults: 'No se encontraron mercados.',
-    searchPh: 'Buscar Bitcoin, EUR/USD, Oro…',
+    searchPh: 'Buscar mercados o @personas',
     up: 'Sube', down: 'Baja', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
     depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
     openPos: 'Operaciones abiertas', about: 'Acerca de', noOpenHere: 'No hay operaciones abiertas en este mercado.',
@@ -1327,7 +1384,7 @@ const T = {
     favorites: 'Favoris', markets: 'Marchés', all: 'Tous', crypto: 'Crypto', forex: 'Forex', commodities: 'Matières premières', indices: 'Indices', stocks: 'Actions',
     otcTitle: 'Marchés OTC 24/7', otcText: 'Tradez à toute heure, y compris le week-end. Les cotations OTC sont fournies par MAX BROKER.',
     payout: 'Gain', noFav: "Pas encore de favoris. Touchez l'étoile d'un marché pour l'ajouter ici.", noResults: 'Aucun marché trouvé.',
-    searchPh: 'Rechercher Bitcoin, EUR/USD, Or…',
+    searchPh: 'Rechercher des marchés ou @personnes',
     up: 'Hausse', down: 'Baisse', refunded: 'Remboursé', payoutLbl: 'Gain total', closesAt: 'clôture à', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
     depositToTrade: 'Déposer pour trader', orDemo: 'ou entraînez-vous avec un compte démo', switchDemo: 'ou passez au compte démo',
     openPos: 'Trades ouverts', about: 'À propos', noOpenHere: 'Aucun trade ouvert sur ce marché.',
@@ -1373,7 +1430,7 @@ const T2 = {
     wdPendingKyc: 'Your verification is under review. Withdrawals open as soon as it is approved.',
     wdDest: 'Wallet address or IBAN', available: 'Available', max: 'Max', wdMin: 'Minimum withdrawal is $10',
     wdSent: 'Withdrawal requested', wdSentS: 'Pending review', wdHistory: 'Recent withdrawals', wdpending: 'Pending', wdpaid: 'Paid', wdrejected: 'Rejected',
-    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', selectMethod: 'Select method', addCash: 'Add cash', addCashSub: 'Card, Apple Pay or Google Pay', practiceDemo: 'Practice with demo', practiceDemoSub: 'Free virtual balance, no risk', totalCash: 'Total cash', switchAccount: 'Switch account', depositSub: 'Card, Apple Pay or Google Pay', withdrawT: 'Withdraw', withdrawSub: 'Skrill, MB WAY, bank or crypto', rewardsT: 'Rewards', rewardsSub: 'Promo codes and bonuses', viewHistory: 'View transfer history', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
+    wdInstantish: 'Fast · e-wallet', wdPtOnly: 'Portugal · instant', wdSkrillEmail: 'Skrill account email', wdPhone: 'MB WAY phone number', wdHolder: 'Account holder name', optional: 'optional', wdCoin: 'Currency', wdNetwork: 'Network', wdAddress: 'Wallet address', wdNetWarn: 'Send only to a {c} address on {n}. Funds sent to a different network are lost.', wdReview: 'Withdrawals are reviewed by our team, usually within 24 hours.', wdBadEmail: 'Enter a valid Skrill email', wdBadPhone: 'Enter a valid Portuguese mobile number', wdBadHolder: 'Enter the account holder name', wdBadIban: 'Enter a valid IBAN', selectMethod: 'Select method', addCash: 'Add cash', addCashSub: 'Card, Apple Pay or Google Pay', practiceDemo: 'Practice with demo', practiceDemoSub: 'Free virtual balance, no risk', totalCash: 'Total cash', switchAccount: 'Switch account', depositSub: 'Card, Apple Pay or Google Pay', withdrawT: 'Withdraw', withdrawSub: 'Skrill, MB WAY, bank or crypto', rewardsT: 'Rewards', rewardsSub: 'Promo codes and bonuses', viewHistory: 'View transfer history', people: 'People', creator: 'Creator', searchPeoplePh: 'Search people by @username or name', userNotFound: 'User not found.', invited: 'invited', privateProfile: 'This profile is private.', linkCopied: 'Link copied', inviteT: 'Invite friends', inviteSub: 'Share your personal link', inviteText: 'Join me on MAX BROKER', sendBonusT: 'Send bankroll', sendAvail: 'Available to send', sendNotePh: 'Add a message (optional)', sendBonusInfo: 'This is bonus money: it can be traded but not withdrawn. Profits become withdrawable after the first deposit.', sendBtn: 'Send', sendMin: 'Minimum is $1', sendNoAllow: 'Not enough budget to send', sendTooMany: 'Too many transfers, try again later', sendErr: 'Could not send', sentOk: 'Sent', gotBonus: 'You received a bonus of', publicProfile: 'Public profile', on: 'On', off: 'Off', nowPrivate: 'Your profile is now private', nowPublic: 'Your profile is now public', errGeneric: 'Something went wrong', bonusLockedNote: 'Bonus of {b} can be traded but not withdrawn.', bonusNeedDeposit: 'You received a bonus. Make a first deposit to unlock withdrawals of your profits.', bonusNotWithdrawable: 'Bonus money cannot be withdrawn', wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
   },
   pt: {
     now: 'Agora', realChip: 'Conta real', demoChip: 'Conta demo', withdraw: 'Levantar', withdrawSub: 'Enviar fundos para a sua carteira ou banco',
@@ -1396,7 +1453,7 @@ const T2 = {
     wdPendingKyc: 'A sua verificação está em análise. Os levantamentos ficam disponíveis assim que for aprovada.',
     wdDest: 'Endereço da carteira ou IBAN', available: 'Disponível', max: 'Máx.', wdMin: 'O levantamento mínimo é $10',
     wdSent: 'Levantamento pedido', wdSentS: 'A aguardar análise', wdHistory: 'Levantamentos recentes', wdpending: 'Pendente', wdpaid: 'Pago', wdrejected: 'Rejeitado',
-    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', selectMethod: 'Escolher método', addCash: 'Adicionar dinheiro', addCashSub: 'Cartão, Apple Pay ou Google Pay', practiceDemo: 'Praticar em demo', practiceDemoSub: 'Saldo virtual grátis, sem risco', totalCash: 'Saldo total', switchAccount: 'Trocar de conta', depositSub: 'Cartão, Apple Pay ou Google Pay', withdrawT: 'Levantar', withdrawSub: 'Skrill, MB WAY, banco ou crypto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionais e bónus', viewHistory: 'Ver histórico de transferências', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
+    wdInstantish: 'Rápido · carteira digital', wdPtOnly: 'Portugal · instantâneo', wdSkrillEmail: 'Email da conta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nome do titular da conta', optional: 'opcional', wdCoin: 'Moeda', wdNetwork: 'Rede', wdAddress: 'Endereço da carteira', wdNetWarn: 'Envie apenas para um endereço {c} na rede {n}. Fundos enviados para outra rede perdem-se.', wdReview: 'Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas.', wdBadEmail: 'Introduza um email Skrill válido', wdBadPhone: 'Introduza um telemóvel português válido', wdBadHolder: 'Introduza o nome do titular', wdBadIban: 'Introduza um IBAN válido', selectMethod: 'Escolher método', addCash: 'Adicionar dinheiro', addCashSub: 'Cartão, Apple Pay ou Google Pay', practiceDemo: 'Praticar em demo', practiceDemoSub: 'Saldo virtual grátis, sem risco', totalCash: 'Saldo total', switchAccount: 'Trocar de conta', depositSub: 'Cartão, Apple Pay ou Google Pay', withdrawT: 'Levantar', withdrawSub: 'Skrill, MB WAY, banco ou crypto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionais e bónus', viewHistory: 'Ver histórico de transferências', people: 'Pessoas', creator: 'Criador', searchPeoplePh: 'Pesquisar pessoas por @utilizador ou nome', userNotFound: 'Utilizador não encontrado.', invited: 'convidados', privateProfile: 'Este perfil é privado.', linkCopied: 'Link copiado', inviteT: 'Convidar amigos', inviteSub: 'Partilhe o seu link pessoal', inviteText: 'Junta-te a mim na MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponível para enviar', sendNotePh: 'Adicionar mensagem (opcional)', sendBonusInfo: 'Isto é dinheiro bónus: pode ser negociado mas não levantado. Os lucros ficam levantáveis após o primeiro depósito.', sendBtn: 'Enviar', sendMin: 'O mínimo é $1', sendNoAllow: 'Orçamento insuficiente para enviar', sendTooMany: 'Demasiados envios, tente mais tarde', sendErr: 'Não foi possível enviar', sentOk: 'Enviado', gotBonus: 'Recebeste um bónus de', publicProfile: 'Perfil público', on: 'Ligado', off: 'Desligado', nowPrivate: 'O seu perfil está agora privado', nowPublic: 'O seu perfil está agora público', errGeneric: 'Algo correu mal', bonusLockedNote: 'O bónus de {b} pode ser negociado mas não levantado.', bonusNeedDeposit: 'Recebeu um bónus. Faça um primeiro depósito para desbloquear o levantamento dos lucros.', bonusNotWithdrawable: 'O dinheiro bónus não pode ser levantado', wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
   },
   es: {
     now: 'Ahora', realChip: 'Cuenta real', demoChip: 'Cuenta demo', withdraw: 'Retirar', withdrawSub: 'Envía fondos a tu monedero o banco',
@@ -1419,7 +1476,7 @@ const T2 = {
     wdPendingKyc: 'Tu verificación está en revisión. Los retiros se activan en cuanto se apruebe.',
     wdDest: 'Dirección del monedero o IBAN', available: 'Disponible', max: 'Máx.', wdMin: 'El retiro mínimo es $10',
     wdSent: 'Retiro solicitado', wdSentS: 'Pendiente de revisión', wdHistory: 'Retiros recientes', wdpending: 'Pendiente', wdpaid: 'Pagado', wdrejected: 'Rechazado',
-    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', selectMethod: 'Elegir método', addCash: 'Añadir dinero', addCashSub: 'Tarjeta, Apple Pay o Google Pay', practiceDemo: 'Practicar en demo', practiceDemoSub: 'Saldo virtual gratis, sin riesgo', totalCash: 'Saldo total', switchAccount: 'Cambiar de cuenta', depositSub: 'Tarjeta, Apple Pay o Google Pay', withdrawT: 'Retirar', withdrawSub: 'Skrill, MB WAY, banco o cripto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionales y bonos', viewHistory: 'Ver historial de transferencias', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
+    wdInstantish: 'Rápido · monedero digital', wdPtOnly: 'Portugal · instantáneo', wdSkrillEmail: 'Email de la cuenta Skrill', wdPhone: 'Número MB WAY', wdHolder: 'Nombre del titular', optional: 'opcional', wdCoin: 'Moneda', wdNetwork: 'Red', wdAddress: 'Dirección del monedero', wdNetWarn: 'Envía solo a una dirección {c} en la red {n}. Los fondos enviados a otra red se pierden.', wdReview: 'Nuestro equipo revisa los retiros, normalmente en menos de 24 horas.', wdBadEmail: 'Introduce un email de Skrill válido', wdBadPhone: 'Introduce un móvil portugués válido', wdBadHolder: 'Introduce el nombre del titular', wdBadIban: 'Introduce un IBAN válido', selectMethod: 'Elegir método', addCash: 'Añadir dinero', addCashSub: 'Tarjeta, Apple Pay o Google Pay', practiceDemo: 'Practicar en demo', practiceDemoSub: 'Saldo virtual gratis, sin riesgo', totalCash: 'Saldo total', switchAccount: 'Cambiar de cuenta', depositSub: 'Tarjeta, Apple Pay o Google Pay', withdrawT: 'Retirar', withdrawSub: 'Skrill, MB WAY, banco o cripto', rewardsT: 'Recompensas', rewardsSub: 'Códigos promocionales y bonos', viewHistory: 'Ver historial de transferencias', people: 'Personas', creator: 'Creador', searchPeoplePh: 'Buscar personas por @usuario o nombre', userNotFound: 'Usuario no encontrado.', invited: 'invitados', privateProfile: 'Este perfil es privado.', linkCopied: 'Enlace copiado', inviteT: 'Invitar amigos', inviteSub: 'Comparte tu enlace personal', inviteText: 'Únete a mí en MAX BROKER', sendBonusT: 'Enviar banca', sendAvail: 'Disponible para enviar', sendNotePh: 'Añadir mensaje (opcional)', sendBonusInfo: 'Es dinero de bono: se puede operar pero no retirar. Las ganancias se pueden retirar tras el primer depósito.', sendBtn: 'Enviar', sendMin: 'El mínimo es $1', sendNoAllow: 'Presupuesto insuficiente', sendTooMany: 'Demasiados envíos, inténtalo más tarde', sendErr: 'No se pudo enviar', sentOk: 'Enviado', gotBonus: 'Has recibido un bono de', publicProfile: 'Perfil público', on: 'Activado', off: 'Desactivado', nowPrivate: 'Tu perfil ahora es privado', nowPublic: 'Tu perfil ahora es público', errGeneric: 'Algo salió mal', bonusLockedNote: 'El bono de {b} se puede operar pero no retirar.', bonusNeedDeposit: 'Has recibido un bono. Haz un primer depósito para desbloquear el retiro de tus ganancias.', bonusNotWithdrawable: 'El dinero de bono no se puede retirar', wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
   },
   fr: {
     now: 'Maintenant', realChip: 'Compte réel', demoChip: 'Compte démo', withdraw: 'Retirer', withdrawSub: 'Envoyer des fonds vers votre portefeuille ou banque',
@@ -1442,7 +1499,7 @@ const T2 = {
     wdPendingKyc: 'Votre vérification est en cours. Les retraits seront disponibles dès son approbation.',
     wdDest: 'Adresse du portefeuille ou IBAN', available: 'Disponible', max: 'Max', wdMin: 'Le retrait minimum est de 10 $',
     wdSent: 'Retrait demandé', wdSentS: 'En attente de vérification', wdHistory: 'Retraits récents', wdpending: 'En attente', wdpaid: 'Payé', wdrejected: 'Refusé',
-    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', selectMethod: 'Choisir un moyen', addCash: 'Ajouter des fonds', addCashSub: 'Carte, Apple Pay ou Google Pay', practiceDemo: 'S’entraîner en démo', practiceDemoSub: 'Solde virtuel gratuit, sans risque', totalCash: 'Solde total', switchAccount: 'Changer de compte', depositSub: 'Carte, Apple Pay ou Google Pay', withdrawT: 'Retirer', withdrawSub: 'Skrill, MB WAY, banque ou crypto', rewardsT: 'Récompenses', rewardsSub: 'Codes promo et bonus', viewHistory: 'Voir l’historique des transferts', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
+    wdInstantish: 'Rapide · portefeuille', wdPtOnly: 'Portugal · instantané', wdSkrillEmail: 'Email du compte Skrill', wdPhone: 'Numéro MB WAY', wdHolder: 'Nom du titulaire', optional: 'facultatif', wdCoin: 'Devise', wdNetwork: 'Réseau', wdAddress: 'Adresse du portefeuille', wdNetWarn: 'Envoyez uniquement vers une adresse {c} sur {n}. Les fonds envoyés sur un autre réseau sont perdus.', wdReview: 'Les retraits sont vérifiés par notre équipe, généralement sous 24 heures.', wdBadEmail: 'Saisissez un email Skrill valide', wdBadPhone: 'Saisissez un mobile portugais valide', wdBadHolder: 'Saisissez le nom du titulaire', wdBadIban: 'Saisissez un IBAN valide', selectMethod: 'Choisir un moyen', addCash: 'Ajouter des fonds', addCashSub: 'Carte, Apple Pay ou Google Pay', practiceDemo: 'S’entraîner en démo', practiceDemoSub: 'Solde virtuel gratuit, sans risque', totalCash: 'Solde total', switchAccount: 'Changer de compte', depositSub: 'Carte, Apple Pay ou Google Pay', withdrawT: 'Retirer', withdrawSub: 'Skrill, MB WAY, banque ou crypto', rewardsT: 'Récompenses', rewardsSub: 'Codes promo et bonus', viewHistory: 'Voir l’historique des transferts', people: 'Personnes', creator: 'Créateur', searchPeoplePh: 'Rechercher par @pseudo ou nom', userNotFound: 'Utilisateur introuvable.', invited: 'invités', privateProfile: 'Ce profil est privé.', linkCopied: 'Lien copié', inviteT: 'Inviter des amis', inviteSub: 'Partagez votre lien personnel', inviteText: 'Rejoins-moi sur MAX BROKER', sendBonusT: 'Envoyer une bankroll', sendAvail: 'Disponible à envoyer', sendNotePh: 'Ajouter un message (facultatif)', sendBonusInfo: 'Argent bonus : il peut être tradé mais pas retiré. Les gains deviennent retirables après le premier dépôt.', sendBtn: 'Envoyer', sendMin: 'Le minimum est de 1 $', sendNoAllow: 'Budget insuffisant', sendTooMany: 'Trop d’envois, réessayez plus tard', sendErr: 'Envoi impossible', sentOk: 'Envoyé', gotBonus: 'Vous avez reçu un bonus de', publicProfile: 'Profil public', on: 'Activé', off: 'Désactivé', nowPrivate: 'Votre profil est maintenant privé', nowPublic: 'Votre profil est maintenant public', errGeneric: 'Une erreur est survenue', bonusLockedNote: 'Le bonus de {b} peut être tradé mais pas retiré.', bonusNeedDeposit: 'Vous avez reçu un bonus. Faites un premier dépôt pour débloquer le retrait de vos gains.', bonusNotWithdrawable: 'L’argent bonus ne peut pas être retiré', wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
   }
 };
 const T3 = {
@@ -1790,7 +1847,7 @@ function toggleSearch() {
   const show = w.classList.contains('hidden');
   w.classList.toggle('hidden', !show);
   if (show) { setTab('mkt'); setTimeout(() => { $('searchInput').focus(); w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
-  else { $('searchInput').value = ''; renderList(); }
+  else { $('searchInput').value = ''; $('searchInput').placeholder = t('searchPh'); $('peopleRes').classList.add('hidden'); renderList(); }
 }
 
 /* =====================================================================
@@ -2225,6 +2282,8 @@ function renderSettings() {
   $('setList').innerHTML =
     row('ic-user', t('setProfile'), '', "openEdit()") +
     row('ic-globe', t('language'), LANG_NAMES[lang], "openSheet('langSheet')") +
+    row('ic-lock', t('publicProfile'), user.private ? t('off') : t('on'), "togglePrivacy()") +
+    row('ic-link', t('inviteT'), '', "copyInvite()") +
     row('ic-shield', t('kycTitle'), `<span class="kyc-badge ${st}">${t('kyc' + cap)}</span>`, "openKyc()") +
     row('ic-bank', t('setFunds'), '', "openSheet('accSheet')") +
     row('ic-flask', t('demoAccount'), hasDemo() ? money(user.wallets.demo) : t('generateShort'), "hasDemo() ? refillDemo() : createDemo()") +
@@ -2377,11 +2436,115 @@ function renderDepSummary() {
     ${depCfg.currency !== 'USD' ? `<div><span style="font-size:12px">${t('usdNote')}</span></div>` : ''}`;
 }
 function openAddSheet() { openSheet('addSheet'); }
+
+/* ---------- people: search, public profiles, bonus sending, invites ---------- */
+const VBADGE = '<svg class="vbadge" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.9 3 .2z"/><path d="m8.2 12.3 2.6 2.6 5-5.2" stroke="#04130A" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pIni = u => esc((u.name || u.username || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase());
+const pAv = (u, cls = 'p-av') => `<span class="${cls}" style="${u.avatar ? `background-image:url('${esc(u.avatar)}')` : ''}">${u.avatar ? '' : pIni(u)}</span>`;
+let peopleTimer = null, peopleQ = '';
+function searchPeople() {
+  const q = ($('searchInput').value || '').trim();
+  clearTimeout(peopleTimer);
+  if (q.length < 2) { $('peopleRes').classList.add('hidden'); peopleQ = ''; return; }
+  peopleTimer = setTimeout(async () => {
+    peopleQ = q;
+    try {
+      const r = await fetch('/api/users/search?q=' + encodeURIComponent(q)); const d = await r.json();
+      if (peopleQ !== q) return;
+      const list = d.users || [];
+      $('peopleRes').innerHTML = list.length ? `<div class="ph">${t('people')}</div>` + list.slice(0, 8).map(u => `<button class="person" onclick="openUserProfile('${esc(u.username)}')">${pAv(u)}<span class="pt"><b>${esc(u.name || u.username)}${u.verified ? VBADGE : ''}${u.influencer ? `<span class="ibadge">${t('creator')}</span>` : ''}</b><span>@${esc(u.username)}</span></span><svg class="i fs-chev"><use href="#ic-chev"/></svg></button>`).join('') : '';
+      $('peopleRes').classList.toggle('hidden', !list.length);
+    } catch (_) {}
+  }, 250);
+}
+function findPeople() { go('home'); if ($('searchWrap').classList.contains('hidden')) toggleSearch(); $('searchInput').placeholder = t('searchPeoplePh'); setTimeout(() => $('searchInput').focus(), 80); }
+let upUser = null;
+async function openUserProfile(username) {
+  if (username === user.username) { closePage('userPage'); go('profile'); return; }
+  $('upBody').innerHTML = '<div class="empty" style="padding:120px 0">…</div>';
+  openPage('userPage');
+  try {
+    const r = await fetch('/api/users/' + encodeURIComponent(username)); const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    upUser = d.profile; renderUserProfile();
+  } catch (_) { $('upBody').innerHTML = `<div class="up-lock" style="margin-top:120px">${t('userNotFound')}</div>`; }
+}
+function renderUserProfile() {
+  const u = upUser; if (!u) return;
+  const canSend = (user.bonusAllowance || 0) > 0;
+  const joined = u.joinedAt ? new Date(u.joinedAt).toLocaleDateString(lang, { month: 'short', year: 'numeric' }) : '';
+  $('upBody').innerHTML = `
+    <div class="cover ${u.cover ? '' : 'empty'}" style="${u.cover ? `background-image:url('${esc(u.cover)}')` : ''}"></div>
+    <div class="p-top">
+      <span class="p-avatar" style="${u.avatar ? `background-image:url('${esc(u.avatar)}')` : ''}">${u.avatar ? '' : `<span class="ini">${pIni(u)}</span>`}</span>
+      <div class="up-acts">
+        ${canSend && !u.private ? `<button class="pri" onclick="openSend()">${ico('ic-send')}${t('sendBonusT')}</button>` : ''}
+        <button class="sec2" onclick="shareProfile()" aria-label="Share">${ico('ic-link')}</button>
+      </div>
+    </div>
+    <div class="p-id">
+      <h2>${esc(u.name || u.username)}${u.verified ? VBADGE : ''}</h2>
+      <div class="p-user">@${esc(u.username)} ${u.influencer ? `<span class="ibadge">${t('creator')}</span>` : ''}</div>
+      ${u.private ? '' : `${u.bio ? `<p class="p-bio">${esc(u.bio)}</p>` : ''}
+      <div class="p-stats"><span>${ico('ic-candles')}<b>${u.trades}</b> ${t('tradesStat')}</span><span>${ico('ic-trophy')}<b>${u.winRate}%</b> ${t('winStat')}</span>${u.referrals ? `<span>${ico('ic-users')}<b>${u.referrals}</b> ${t('invited')}</span>` : ''}<span>${ico('ic-calendar')}${t('joined')} ${joined}</span></div>`}
+    </div>
+    ${u.private ? `<div class="up-lock">${ico('ic-lock')}<div>${t('privateProfile')}</div></div>` : ''}`;
+}
+function shareProfile() {
+  const link = `${location.origin}/?ref=${encodeURIComponent(upUser ? upUser.username : user.username)}`;
+  if (navigator.share) navigator.share({ title: 'MAX BROKER', url: link }).catch(() => {});
+  else navigator.clipboard.writeText(link).then(() => toast('ok', t('linkCopied'), link));
+}
+function copyInvite() {
+  const link = `${location.origin}/?ref=${encodeURIComponent(user.username)}`;
+  if (navigator.share) navigator.share({ title: 'MAX BROKER', text: t('inviteText'), url: link }).catch(() => {});
+  else navigator.clipboard.writeText(link).then(() => toast('ok', t('linkCopied'), link));
+}
+function openSend() {
+  const u = upUser; if (!u) return;
+  $('sndTo').innerHTML = `${pAv(u)}<b>${esc(u.name || u.username)}</b><span>@${esc(u.username)}</span>`;
+  $('sndAmt').value = ''; $('sndNote').value = ''; $('sndNote').placeholder = t('sendNotePh');
+  $('sndQuick').innerHTML = [10, 25, 50, 100].map(v => `<button onclick="$('sndAmt').value=${v}; paintSend()">$${v}</button>`).join('');
+  paintSend(); openSheet('sendSheet');
+}
+function paintSend() {
+  const v = parseFloat(($('sndAmt').value || '').replace(',', '.')) || 0;
+  $('sndAvail').textContent = `${t('sendAvail')} ${money(user.bonusAllowance || 0)}`;
+  $('sndBtn').innerHTML = `${ico('ic-send')}${t('sendBtn')} ${v > 0 ? money(v) : ''}`;
+}
+async function doSend() {
+  const v = parseFloat(($('sndAmt').value || '').replace(',', '.'));
+  if (!(v >= 1)) return toast('bad', t('sendMin'));
+  if (v > (user.bonusAllowance || 0)) return toast('bad', t('sendNoAllow'));
+  const btn = $('sndBtn'); btn.disabled = true;
+  try {
+    const r = await fetch('/api/transfers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: upUser.id, amount: v, note: $('sndNote').value }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error);
+    user.bonusAllowance = d.bonusAllowance; persistUser();
+    closeSheets(); toast('ok', `${t('sentOk')} ${money(v)}`, '@' + upUser.username);
+  } catch (e) { toast('bad', e.message === 'NO_ALLOWANCE' ? t('sendNoAllow') : e.message === 'TOO_MANY' ? t('sendTooMany') : t('sendErr')); }
+  btn.disabled = false;
+}
+function wdAvail() {
+  if ((user.bonusReceived || 0) > 0 && !user.firstDepositAt) return 0;
+  return Math.max(0, (user.wallets.real || 0) - (user.bonusLocked || 0));
+}
+async function togglePrivacy() {
+  try {
+    const r = await fetch('/api/settings/privacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ private: !user.private }) });
+    const d = await r.json(); if (!r.ok) throw new Error();
+    user.private = d.user.private; persistUser(); renderSettings();
+    toast('ok', user.private ? t('nowPrivate') : t('nowPublic'));
+  } catch (_) { toast('bad', t('errGeneric')); }
+}
 function openCashSheet() {
   const r = user.wallets.real || 0, d = user.wallets.demo;
   $('csTotal').textContent = money(r);
   $('csReal').textContent = money(r);
   $('csDemo').textContent = d == null ? '—' : money(d);
+  const al = user.bonusAllowance || 0;
+  $('csSend').classList.toggle('hidden', !(al > 0));
+  $('csSendSub').textContent = `${t('sendAvail')} ${money(al)}`;
   openSheet('cashSheet');
 }
 async function openDeposit() {
@@ -2911,8 +3074,9 @@ function renderWithdraw() {
     <div class="wd-warn">${ico('ic-shield')}${t('wdNetWarn').replace('{n}', NET_NAME[wdNet]).replace('{c}', wdCoin)}</div>`;
   b.innerHTML = `<div class="lbl">${t('method')}</div>
     <div class="methods m4">${WD_METHODS.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="setWd('m','${m.id}')"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.sub.startsWith('wd') ? t(m.sub) : m.sub}</small></button>`).join('')}</div>
-    <div class="lbl">${t('amount')} · ${t('available')} ${money(user.wallets.real)}</div>
-    <div class="amt-big"><span>$</span><input id="wdAmt" data-k="amt" inputmode="decimal" value="${wdVals.amt || ''}"><button class="pill-btn" onclick="$('wdAmt').value=(user.wallets.real||0).toFixed(2)">${t('max')}</button></div>
+    <div class="lbl">${t('amount')} · ${t('available')} ${money(wdAvail())}</div>
+    <div class="amt-big"><span>$</span><input id="wdAmt" data-k="amt" inputmode="decimal" value="${wdVals.amt || ''}"><button class="pill-btn" onclick="$('wdAmt').value=wdAvail().toFixed(2)">${t('max')}</button></div>
+    ${(user.bonusLocked || 0) > 0 || ((user.bonusReceived || 0) > 0 && !user.firstDepositAt) ? `<div class="wd-warn" style="margin-top:8px">${ico('ic-gift')}${((user.bonusReceived || 0) > 0 && !user.firstDepositAt) ? t('bonusNeedDeposit') : t('bonusLockedNote').replace('{b}', money(user.bonusLocked || 0))}</div>` : ''}
     ${fields}
     <button class="btn-main" style="width:100%;margin-top:16px" onclick="submitWithdraw()">${ico('ic-arrow-down')}${t('wdSubmit')}</button>
     <p class="wd-note">${t('wdReview')}</p>
@@ -2928,7 +3092,7 @@ async function submitWithdraw() {
   keepWd();
   const amt = parseFloat((wdVals.amt || '').replace(',', '.'));
   if (!(amt >= 10)) return toast('bad', t('wdMin'));
-  if (amt > (user.wallets.real || 0)) return toast('bad', t('tInsufficient'));
+  if (amt > wdAvail()) return toast('bad', t('tInsufficient'), t('bonusNotWithdrawable'));
   let details = {};
   if (wdMethod === 'SKRILL') { details.email = (wdVals.email || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.email)) return toast('bad', t('wdBadEmail')); }
   if (wdMethod === 'MBWAY') { details.phone = (wdVals.phone || '').replace(/[\s-]/g, '').replace(/^(\+351|00351)/, ''); if (!/^9[1236]\d{7}$/.test(details.phone)) return toast('bad', t('wdBadPhone')); }
@@ -2938,7 +3102,7 @@ async function submitWithdraw() {
     const r = await fetch('/api/withdrawals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: amt, method: wdMethod, details }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error);
-    user.wallets = d.wallets; persistUser();
+    user.wallets = d.wallets; if (d.withdrawable != null) user.withdrawable = d.withdrawable; persistUser();
     wdList.unshift(d.withdrawal);
     for (const k in wdVals) delete wdVals[k];
     renderAccount(); renderProfile(); renderWithdraw();
@@ -3015,8 +3179,17 @@ function connect() {
         toast('bad', t(a), b ? t(b) : '');
         break;
       }
+      case 'BONUS_RECEIVED':
+        user.wallets = m.wallets; user.bonusLocked = m.bonusLocked; user.bonusReceived = (user.bonusReceived || 0) + m.amount; user.withdrawable = m.withdrawable; persistUser();
+        renderAccount(); renderProfile();
+        toast('ok', `${t('gotBonus')} ${money(m.amount)}`, `@${m.from.username}${m.note ? ' · ' + m.note : ''}`);
+        break;
+      case 'ALLOWANCE_UPDATED':
+        user.bonusAllowance = m.bonusAllowance; persistUser();
+        break;
       case 'TRADE_RESULT': {
         const x = m.trade;
+        if (x.result === 'LOSS' && x.accountType === 'real' && user.bonusLocked > 0) user.bonusLocked = Math.max(0, user.bonusLocked - x.amount);
         openTrades = openTrades.filter(o => o.id !== x.id);
         closedTrades.unshift(x); closedTrades = closedTrades.slice(0, 100);
         if (m.wallets) { user.wallets = m.wallets; persistUser(); }

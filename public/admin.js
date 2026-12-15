@@ -492,6 +492,21 @@ function openUser(id) {
     <div class="sec">Saldos</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
     ${can() ? `<button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>` : ''}
+    <div class="sec">Afiliado · bancas bónus</div>
+    ${(() => {
+      const refs = D.users.filter(x => x.referredBy === u.id), refIds = new Set(refs.map(x => x.id));
+      const refDep = D.payments.filter(p => refIds.has(p.userId) && p.status === 'paid').reduce((s, p) => s + (p.creditedUsd || 0), 0);
+      const sent = (D.transfers || []).filter(t => t.from === u.id), got = (D.transfers || []).filter(t => t.to === u.id);
+      const by = u.referredBy ? userById(u.referredBy) : null;
+      return `<div class="kv"><div>Orçamento para enviar</div><div><b>${usd(u.bonusAllowance || 0)}</b></div>
+        <div>Bancas enviadas</div><div>${sent.length} · ${usd(sent.reduce((s, t) => s + t.amount, 0))}</div>
+        <div>Clientes trazidos</div><div>${refs.length} · depositaram ${usd(refDep)}</div>
+        <div>Bónus recebido</div><div>${usd(got.reduce((s, t) => s + t.amount, 0))} · bloqueado ${usd(u.bonusLocked || 0)}</div>
+        <div>Levantável</div><div>${usd(u.withdrawable || 0)}</div>
+        <div>Trazido por</div><div>${by ? '@' + esc(by.username) : '—'}</div></div>
+        ${can() ? `<div style="display:flex;gap:8px;margin-top:8px"><input class="inp" id="edAllow" inputmode="decimal" placeholder="Orçamento (USD)" value="${u.bonusAllowance || 0}" style="flex:1"><button class="btn btn-w" onclick="saveAllowance('${u.id}')">${ico('i-check')}Guardar</button></div>
+        <div class="dim" style="font-size:12px;margin-top:6px">Com orçamento acima de 0, esta pessoa vira influenciador: pode enviar bancas bónus a outros utilizadores a partir do perfil deles. O bónus não pode ser levantado.</div>` : ''}`;
+    })()}
     <div class="sec">Verificação</div>
     ${u.kyc && u.kyc.manual ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Tipo</div><div>Aprovação manual (sem documentos)</div><div>Aprovado por</div><div>${esc(u.kyc.reviewedBy || '—')} · ${dt(u.kyc.reviewedAt)}</div></div>${can() ? `<button class="btn btn-gh btn-full" onclick="manualKyc('${u.id}','remove')">${ico('i-x')}Remover verificação manual</button>` : ''}`
       : u.kyc ? `<div class="kv"><div>Estado</div><div>${kycPill(u)}</div><div>Nome legal</div><div>${esc(u.kyc.personal.firstName)} ${esc(u.kyc.personal.lastName)}</div><div>Idade</div><div>${esc(u.kyc.personal.age)} anos</div></div><button class="btn btn-o btn-full" onclick="openKyc('${u.id}')">${ico('i-shield')}Abrir verificação</button>` : '<div class="dim">Ainda não submeteu verificação.</div>'}
@@ -502,6 +517,11 @@ function openUser(id) {
     ${can() ? `<div class="sec">Acesso</div>
     <button class="btn ${u.blocked ? 'btn-g' : 'btn-r'} btn-full" onclick="toggleBlock('${u.id}', ${!u.blocked})">${ico(u.blocked ? 'i-check' : 'i-ban')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>` : ''}`);
   if (!can()) document.querySelectorAll('#edReal,#edDemo').forEach(i => i.disabled = true);
+}
+async function saveAllowance(id) {
+  const v = parseFloat(($('edAllow').value || '0').replace(',', '.'));
+  try { if (!(v >= 0)) throw new Error('Valor inválido'); await api(`/api/admin/user/${id}/allowance`, { method: 'POST', body: { amount: v } }); toast('Orçamento guardado'); await refresh(); openUser(id); }
+  catch (e) { toast(e.message, 'bad'); }
 }
 async function manualKyc(id, action) {
   closeMenus();

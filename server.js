@@ -338,11 +338,26 @@ function safeUser(user) {
   if (avatarData) rest.avatar = `/api/media/${user.id}/avatar?v=${user.avatarVersion || 1}`;
   rest.cover = coverData ? `/api/media/${user.id}/cover?v=${user.coverVersion || 1}` : null;
   rest.deposits = (user.deposits || []).slice(-50);
+  rest.withdrawable = withdrawableOf(user);
+  rest.bonusLocked = round(user.bonusLocked || 0, 2);
+  rest.bonusAllowance = round(user.bonusAllowance || 0, 2);
   if (rest.kyc) {
     const { files, ...kyc } = rest.kyc;
     rest.kyc = kyc;
   }
   return rest;
+}
+
+// Bonus money: can be traded, never withdrawn. Losses use bonus first. Anyone who received
+// bonus must make a first deposit before any profit can be withdrawn.
+function withdrawableOf(user) {
+  const real = (user.wallets && user.wallets.real) || 0;
+  if ((user.bonusReceived || 0) > 0 && !user.firstDepositAt) return 0;
+  return round(Math.max(0, real - (user.bonusLocked || 0)), 2);
+}
+function findReferrer(ref) {
+  const r = String(ref || '').trim().replace(/^@/, '').toLowerCase();
+  return r ? db.users.find(u => (u.username || '').toLowerCase() === r && !u.blocked) : null;
 }
 
 function uniqueUsername(base) {
@@ -421,6 +436,8 @@ app.post('/api/auth', (req, res) => {
       promoCode: promoCode || 'MAX100'
     });
     if (String(password).length < 6) return res.status(400).json({ error: 'Password must have at least 6 characters.' });
+    const refU = findReferrer(req.body.ref);
+    if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
     db.users.push(user);
     saveDB();
     return res.json({ user: safeUser(user), token: createSession(user) });
@@ -466,6 +483,8 @@ app.post('/api/auth/google', async (req, res) => {
         avatar: p.picture || null,
         currency: currency || 'USD'
       });
+      const refU = findReferrer(req.body.ref);
+      if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
       db.users.push(user);
     } else if (!user.googleId) {
       user.googleId = p.sub;
@@ -903,6 +922,70 @@ app.get('/api/media/:userId/:kind', (req, res) => {
   res.send(Buffer.from(m[2], 'base64'));
 });
 
+// ==================== PUBLIC PROFILES, SEARCH, BONUS TRANSFERS ====================
+function realStats(userId) {
+  const mine = db.tradesHistory.filter(t => t.userId === userId && t.accountType === 'real' && !t.refunded);
+  const wins = mine.filter(t => t.result === 'WIN').length;
+  return { trades: mine.length, winRate: mine.length ? Math.round(wins / mine.length * 100) : 0 };
+}
+function publicCard(u) {
+  const su = safeUser(u);
+  return { id: u.id, username: u.username, name: u.name, avatar: su.avatar || null, verified: !!(u.kyc && u.kyc.status === 'approved'), influencer: (u.bonusAllowance || 0) > 0 || !!u.influencer };
+}
+app.get('/api/users/search', requireUser, (req, res) => {
+  const q = String(req.query.q || '').trim().replace(/^@/, '').toLowerCase();
+  if (q.length < 2) return res.json({ users: [] });
+  const list = db.users.filter(u => !u.blocked && (!u.private || u.id === req.user.id) &&
+    ((u.username || '').toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q)));
+  list.sort((a, b) => ((a.username || '').toLowerCase().startsWith(q) ? 0 : 1) - ((b.username || '').toLowerCase().startsWith(q) ? 0 : 1));
+  res.json({ users: list.slice(0, 20).map(publicCard) });
+});
+app.get('/api/users/:username', requireUser, (req, res) => {
+  const name = String(req.params.username).replace(/^@/, '').toLowerCase();
+  const u = db.users.find(x => (x.username || '').toLowerCase() === name || x.id === req.params.username);
+  if (!u || u.blocked) return res.status(404).json({ error: 'NOT_FOUND' });
+  const card = publicCard(u), self = u.id === req.user.id;
+  if (u.private && !self) return res.json({ profile: Object.assign(card, { private: true }) });
+  const su = safeUser(u);
+  res.json({ profile: Object.assign(card, { bio: u.bio || '', cover: su.cover, joinedAt: u.createdAt, self, referrals: db.users.filter(x => x.referredBy === u.id).length }, realStats(u.id)) });
+});
+app.post('/api/settings/privacy', requireUser, (req, res) => {
+  req.user.private = !!(req.body && req.body.private);
+  saveDB();
+  res.json({ user: safeUser(req.user) });
+});
+const sendLog = new Map();
+app.post('/api/transfers', requireUser, (req, res) => {
+  const from = req.user, b = req.body || {};
+  const amt = round(Number(b.amount), 2);
+  const to = db.users.find(u => u.id === b.to);
+  if (!to || to.blocked) return res.status(404).json({ error: 'NOT_FOUND' });
+  if (to.id === from.id) return res.status(400).json({ error: 'SELF' });
+  if (!(amt >= 1) || amt > 10000) return res.status(400).json({ error: 'BAD_AMOUNT' });
+  if ((from.bonusAllowance || 0) < amt) return res.status(400).json({ error: 'NO_ALLOWANCE' });
+  const now = Date.now(), recent = (sendLog.get(from.id) || []).filter(t => now - t < 3600000);
+  if (recent.length >= 60) return res.status(429).json({ error: 'TOO_MANY' });
+  recent.push(now); sendLog.set(from.id, recent);
+
+  from.bonusAllowance = round(from.bonusAllowance - amt, 2);
+  to.wallets.real = round((to.wallets.real || 0) + amt, 2);
+  to.bonusLocked = round((to.bonusLocked || 0) + amt, 2);
+  to.bonusReceived = round((to.bonusReceived || 0) + amt, 2);
+  if (!to.referredBy && !to.firstDepositAt) { to.referredBy = from.id; to.referredAt = new Date().toISOString(); }
+  const tr = { id: 'tr_' + now + '_' + crypto.randomBytes(3).toString('hex'), from: from.id, to: to.id, amount: amt, type: 'bonus', note: String(b.note || '').slice(0, 120), at: new Date().toISOString() };
+  db.transfers = db.transfers || [];
+  db.transfers.push(tr);
+  saveDB();
+  sendToUser(to.id, { type: 'BONUS_RECEIVED', amount: amt, from: { username: from.username, name: from.name }, note: tr.note, wallets: to.wallets, bonusLocked: to.bonusLocked, withdrawable: withdrawableOf(to) });
+  res.json({ transfer: tr, bonusAllowance: from.bonusAllowance });
+});
+app.get('/api/transfers', requireUser, (req, res) => {
+  const me = req.user.id, name = id => { const u = db.users.find(x => x.id === id); return u ? { username: u.username, name: u.name } : null; };
+  const list = (db.transfers || []).filter(t => t.from === me || t.to === me).slice(-50).reverse()
+    .map(t => Object.assign({}, t, { dir: t.from === me ? 'out' : 'in', other: name(t.from === me ? t.to : t.from) }));
+  res.json({ transfers: list });
+});
+
 // ==================== KYC (identity verification) ====================
 function ageFrom(dob) {
   const d = new Date(dob + 'T00:00:00Z');
@@ -1013,6 +1096,7 @@ app.post('/api/withdrawals', requireUser, (req, res) => {
     method = `${coinId} · ${net}`; destination = addr; details = { coin: coinId, network: net, address: addr };
   } else return res.status(400).json({ error: 'BAD_METHOD' });
   if (user.wallets.real < amt) return res.status(400).json({ error: 'INSUFFICIENT' });
+  if (withdrawableOf(user) < amt) return res.status(400).json({ error: 'BONUS_LOCKED', withdrawable: withdrawableOf(user) });
 
   user.wallets.real = round(user.wallets.real - amt, 2);   // held until reviewed
   db.withdrawals = db.withdrawals || [];
@@ -1022,7 +1106,7 @@ app.post('/api/withdrawals', requireUser, (req, res) => {
   };
   db.withdrawals.push(w);
   saveDB();
-  res.json({ withdrawal: w, wallets: user.wallets });
+  res.json({ withdrawal: w, wallets: user.wallets, withdrawable: withdrawableOf(user) });
 });
 
 app.get('/api/withdrawals', requireUser, (req, res) => {
@@ -1193,6 +1277,7 @@ app.get('/api/admin/data', (req, res) => {
     users: db.users.map(u => Object.assign(safeUser(u), { deposits: u.deposits || [] })),
     payments: (db.payments || []).slice(-2000),
     withdrawals: (db.withdrawals || []).slice(-2000),
+    transfers: (db.transfers || []).slice(-3000),
     trades: db.tradesHistory.slice(-3000),
     openTrades: [...activeTrades.values()].map(t => Object.assign(publicTrade(t), { userId: t.userId }))
   });
@@ -1372,6 +1457,19 @@ app.get('/api/admin/kyc/:userId/file/:which', async (req, res) => {
   res.sendFile(full);
 });
 
+app.post('/api/admin/user/:id/allowance', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  const amt = round(Number(req.body && req.body.amount), 2);
+  if (!(amt >= 0) || amt > 1000000) return res.status(400).json({ error: 'Valor inválido' });
+  const before = user.bonusAllowance || 0;
+  user.bonusAllowance = amt;
+  logAdmin(req, 'bonus_allowance', `${user.email}: ${before} → ${amt}`);
+  saveDB();
+  sendToUser(user.id, { type: 'ALLOWANCE_UPDATED', bonusAllowance: amt });
+  res.json({ success: true });
+});
+
 // Approve (or remove) verification by hand, without documents. Owner/admin only, always logged.
 app.post('/api/admin/kyc/:userId/manual', FULL, (req, res) => {
   const user = db.users.find(u => u.id === req.params.userId);
@@ -1519,6 +1617,7 @@ function checkExpiredTrades(now) {
     }
 
     const user = db.users.find(u => u.id === trade.userId);
+    if (user && trade.accountType === 'real' && result === 'LOSS' && user.bonusLocked > 0) user.bonusLocked = round(Math.max(0, user.bonusLocked - trade.amount), 2);
     if (user && payoutReturn > 0) {
       user.wallets[trade.accountType] = round((user.wallets[trade.accountType] || 0) + payoutReturn, 2);
     }
