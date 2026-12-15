@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAX BROKER — Live Traderoom</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #06090F;
+      --bg-panel: #0D121D;
+      --bg-elevated: #131926;
+      --border: #1E2536;
+      --text-primary: #F8FAFC;
+      --text-secondary: #8A96AD;
+      --green: #00E676;
+      --red: #FF3B69;
+      --orange: #FFB020;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .topbar {
+      height: 62px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+    .top-left { display: flex; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand-title { font-size: 19px; font-weight: 800; color: #FFF; }
+    .brand-title span { color: var(--green); }
+    .live-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(0, 230, 118, 0.1);
+      border: 1px solid rgba(0, 230, 118, 0.3);
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .top-right { display: flex; align-items: center; gap: 12px; }
+
+    .lang-wrap { position: relative; }
+    .lang-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: #FFF;
+      padding: 8px 12px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flag { width: 18px; height: 12px; border-radius: 2px; display: block; }
+    .lang-menu {
+      position: absolute;
+      top: 42px;
+      right: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px;
+      width: 150px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 40;
+    }
+    .lang-menu.open { display: flex; }
+    .lang-item {
+      background: transparent;
+      border: none;
+      color: #FFF;
+      padding: 7px 9px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-item:hover { background: var(--bg-elevated); }
+
+    .wallet-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .w-type { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
+    .w-type.demo { color: var(--orange); }
+    .w-type.real { color: var(--green); }
+    .w-bal { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; }
+
+    .btn-deposit {
+      background: var(--green);
+      color: #05140B;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .asset-bar {
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .asset-tab {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .asset-tab.active {
+      border-color: var(--green);
+      color: #FFF;
+      background: rgba(0, 230, 118, 0.08);
+    }
+    .asset-tab span { font-family: 'JetBrains Mono', monospace; color: var(--green); }
+
+    .workspace { flex: 1; display: flex; overflow: hidden; }
+
+    .sidebar {
+      width: 56px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 0;
+      gap: 14px;
+    }
+    .s-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .s-btn.active { background: var(--bg-elevated); color: var(--green); border-color: var(--border); }
+
+    .chart-area { flex: 1; position: relative; background: var(--bg-main); }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .chart-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .order-panel {
+      width: 285px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ctrl-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .ctrl-lbl { font-size: 11.5px; color: var(--text-secondary); display: block; margin-bottom: 8px; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; }
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: #FFF;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .step-val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; }
+
+    .payout-card {
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(0, 230, 118, 0.06);
+      border: 1px dashed rgba(0, 230, 118, 0.35);
+    }
+    .payout-card span { font-size: 11.5px; color: var(--text-secondary); display: block; margin-bottom: 3px; }
+    .payout-card strong { font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--green); }
+
+    .btn-trade {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-higher { background: var(--green); color: #05140B; }
+    .btn-lower { background: var(--red); color: #FFF; }
+
+    .trades-box { flex: 1; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 12px; }
+    .trades-hdr { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
+    .trade-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .statusbar {
+      height: 30px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+    }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      width: 92%;
+      max-width: 400px;
+    }
+    .modal-card input {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: #FFF;
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 15px;
+      margin: 10px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 44px;
+      left: 74px;
+      background: var(--bg-panel);
+      border: 1px solid var(--green);
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      z-index: 70;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="top-left">
+      <a href="/" class="brand">
+        <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/>
+          <path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFFFFF"/>
+          <path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/>
+          <rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/>
+        </svg>
+        <div class="brand-title">MAX <span>BROKER</span></div>
+      </a>
+      <span class="live-pill">LIVE</span>
+    </div>
+
+    <div class="top-right">
+      <div class="lang-wrap">
+        <button class="lang-btn" onclick="toggleLang()">
+          <span id="curFlag"></span>
+          <span id="curCode">EN</span>
+          <span style="font-size:9px;">▼</span>
+        </button>
+        <div class="lang-menu" id="langMenu">
+          <button class="lang-item" onclick="setLang('en')">English (EN)</button>
+          <button class="lang-item" onclick="setLang('pt')">Português (PT)</button>
+          <button class="lang-item" onclick="setLang('es')">Español (ES)</button>
+          <button class="lang-item" onclick="setLang('fr')">Français (FR)</button>
+        </div>
+      </div>
+
+      <div class="wallet-box" onclick="toggleAccount()" title="Click to switch Demo / Real">
+        <div>
+          <div class="w-type demo" id="accTypeLabel">DEMO</div>
+          <div class="w-bal" id="balText">$10,000.00</div>
+        </div>
+        <span style="color:var(--text-secondary); font-size:12px;">⇄</span>
+      </div>
+
+      <button class="btn-deposit" onclick="openDeposit()" data-i18n="btnDeposit">Deposit</button>
+    </div>
+  </header>
+
+  <div class="asset-bar" id="assetTabs"></div>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <button class="s-btn active" title="Traderoom">📈</button>
+      <button class="s-btn" onclick="reloadDemo()" title="Refill Demo $10,000">🔄</button>
+      <a href="/admin.html" class="s-btn" title="Admin Backoffice">🛡️</a>
+      <button class="s-btn" onclick="logout()" title="Logout">🚪</button>
+    </aside>
+
+    <main class="chart-area" id="chartWrap">
+      <div class="chart-hud">
+        <strong id="hudSym">ADAUSDT.OTC</strong>
+        <span style="color:var(--text-secondary);">•</span>
+        <span id="hudPrice" style="font-family:'JetBrains Mono'; color:var(--green); font-weight:700;">--</span>
+        <span style="color:var(--text-secondary);">• 5s Candles</span>
+      </div>
+      <canvas id="canvas"></canvas>
+    </main>
+
+    <aside class="order-panel">
+      <div class="ctrl-box">
+        <span class="ctrl-lbl" data-i18n="lblTime">Expiration Time</span>
+        <div class="stepper">
+          <button class="step-btn" onclick="adjTime(-5)">−</button>
+          <span class="step-val" id="timeVal">00:15</span>
+          <button class="step-btn" onclick="adjTime(5)">+</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <span class="ctrl-lbl" data-i18n="lblAmt">Investment Amount</span>
+        <div class="stepper">
+          <button class="step-btn" onclick="adjAmt(-10)">−</button>
+          <span class="step-val" id="amtVal">$50</span>
+          <button class="step-btn" onclick="adjAmt(10)">+</button>
+        </div>
+      </div>
+
+      <div class="payout-card">
+        <span><span data-i18n="lblEst">Estimated Return</span> (<b id="payPct">91%</b>)</span>
+        <strong id="payRet">+$95.50</strong>
+      </div>
+
+      <button class="btn-trade btn-higher" onclick="placeOrder('CALL')">
+        <span data-i18n="btnHigher">HIGHER</span> ▲
+      </button>
+
+      <button class="btn-trade btn-lower" onclick="placeOrder('PUT')">
+        <span data-i18n="btnLower">LOWER</span> ▼
+      </button>
+
+      <div class="trades-box">
+        <div class="trades-hdr" data-i18n="lblRecent">Recent Trades</div>
+        <div id="tradesFeed"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <div><span style="color:var(--green);">● Connected (12ms)</span> &nbsp;|&nbsp; <span id="clockTxt">Local Time: --:--:--</span></div>
+    <div>Risk Warning: Trading involves risk.</div>
+  </footer>
+
+  <div class="modal-bg" id="depositModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3>Deposit Funds (MAX100 Active)</h3>
+        <button style="background:none; border:none; color:#FFF; cursor:pointer; font-size:16px;" onclick="closeDeposit()">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-secondary);">First deposit is automatically doubled with code <strong>MAX100</strong>.</p>
+      <input type="number" id="depAmount" value="100" min="10" />
+      <button class="btn-deposit" style="width:100%;" onclick="confirmDeposit()">Confirm Deposit (+100% Bonus)</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const rawUser = localStorage.getItem('maxbroker_user');
+  if (!rawUser) {
+    window.location.href = '/';
+  }
+  let user = JSON.parse(rawUser);
+
+  const FLAGS = {
+    en: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFF" stroke-width="6"/><path d="M30 0V40M0 20H60" stroke="#FFF" stroke-width="10"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="6"/></svg>',
+    pt: '<svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>',
+    es: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="10" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/><rect y="30" width="60" height="10" fill="#AA151B"/></svg>',
+    fr: '<svg class="flag" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#FFF"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>'
+  };
+
+  const DICT = {
+    en: { btnDeposit: 'Deposit', lblTime: 'Expiration Time', lblAmt: 'Investment Amount', lblEst: 'Estimated Return', btnHigher: 'HIGHER', btnLower: 'LOWER', lblRecent: 'Recent Trades' },
+    pt: { btnDeposit: 'Depositar', lblTime: 'Tempo de Expiração', lblAmt: 'Valor do Investimento', lblEst: 'Retorno Estimado', btnHigher: 'ACIMA', btnLower: 'ABAIXO', lblRecent: 'Operações Recentes' },
+    es: { btnDeposit: 'Depositar', lblTime: 'Tiempo de Expiración', lblAmt: 'Monto de Inversión', lblEst: 'Retorno Estimado', btnHigher: 'SUBE', btnLower: 'BAJA', lblRecent: 'Operaciones Recientes' },
+    fr: { btnDeposit: 'Dépôt', lblTime: "Temps d'expiration", lblAmt: 'Montant Investi', lblEst: 'Gain Estimé', btnHigher: 'HAUSSE', btnLower: 'BAISSE', lblRecent: 'Trades Récents' }
+  };
+
+  let lang = localStorage.getItem('maxbroker_lang') || 'en';
+  function toggleLang() { document.getElementById('langMenu').classList.toggle('open'); }
+  function setLang(l) {
+    lang = l;
+    localStorage.setItem('maxbroker_lang', l);
+    document.getElementById('curFlag').innerHTML = FLAGS[l];
+    document.getElementById('curCode').textContent = l.toUpperCase();
+    document.getElementById('langMenu').classList.remove('open');
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (DICT[l][k]) el.textContent = DICT[l][k];
+    });
+  }
+  setLang(lang);
+
+  let accountType = 'demo';
+  let selectedSymbol = 'ADAUSDT.OTC';
+  let assets = {};
+  let history = {};
+  let openOrders = [];
+  let durationSec = 15;
+  let amount = 50;
+
+  function updateWalletUI() {
+    const lbl = document.getElementById('accTypeLabel');
+    lbl.textContent = accountType.toUpperCase();
+    lbl.className = `w-type ${accountType}`;
+    document.getElementById('balText').textContent = `$${user.wallets[accountType].toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  }
+  updateWalletUI();
+
+  function toggleAccount() {
+    accountType = accountType === 'demo' ? 'real' : 'demo';
+    updateWalletUI();
+  }
+
+  function logout() {
+    localStorage.removeItem('maxbroker_user');
+    window.location.href = '/';
+  }
+
+  async function reloadDemo() {
+    const res = await fetch('/api/wallet/reload-demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id })
+    });
+    const data = await res.json();
+    if (data.wallets) {
+      user.wallets = data.wallets;
+      localStorage.setItem('maxbroker_user', JSON.stringify(user));
+      accountType = 'demo';
+      updateWalletUI();
+      showToast('Demo balance refilled to $10,000.00');
+    }
+  }
+
+  function openDeposit() { document.getElementById('depositModal').style.display = 'flex'; }
+  function closeDeposit() { document.getElementById('depositModal').style.display = 'none'; }
+
+  async function confirmDeposit() {
+    const val = Number(document.getElementById('depAmount').value);
+    const res = await fetch('/api/wallet/deposit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id, amount: val, applyBonus: true })
+    });
+    const data = await res.json();
+    if (data.wallets) {
+      user.wallets = data.wallets;
+      localStorage.setItem('maxbroker_user', JSON.stringify(user));
+      accountType = 'real';
+      updateWalletUI();
+      closeDeposit();
+      showToast(`Deposited $${val} + 100% Bonus = +$${data.credited.toFixed(2)}!`);
+    }
+  }
+
+  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${wsProto}//${location.host}`);
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'INIT' || msg.type === 'ASSETS_UPDATED') {
+      assets = msg.assets;
+      if (msg.history) history = msg.history;
+      renderAssetTabs();
+      updatePayoutUI();
+    }
+    if (msg.type === 'TICK') {
+      for (const [sym, upd] of Object.entries(msg.data)) {
+        if (assets[sym]) assets[sym].price = upd.price;
+        if (history[sym]) {
+          const arr = history[sym];
+          const last = arr[arr.length - 1];
+          if (last && last.time === upd.candle.time) arr[arr.length - 1] = upd.candle;
+          else { arr.push(upd.candle); if (arr.length > 150) arr.shift(); }
+        }
+      }
+      const cur = assets[selectedSymbol];
+      if (cur) {
+        document.getElementById('hudSym').textContent = selectedSymbol;
+        document.getElementById('hudPrice').textContent = cur.price.toFixed(cur.decimals);
+      }
+    }
+    if (msg.type === 'TRADE_OPENED') {
+      openOrders.push(msg.trade);
+      if (msg.wallets) {
+        user.wallets = msg.wallets;
+        localStorage.setItem('maxbroker_user', JSON.stringify(user));
+        updateWalletUI();
+      }
+      renderFeed();
+    }
+    if (msg.type === 'TRADE_RESULT') {
+      const t = msg.trade;
+      openOrders = openOrders.filter(o => o.id !== t.id);
+      if (msg.wallets) {
+        user.wallets = msg.wallets;
+        localStorage.setItem('maxbroker_user', JSON.stringify(user));
+        updateWalletUI();
+      }
+      showToast(t.result === 'WIN' ? `WIN! +$${t.payoutReturn.toFixed(2)}` : `${t.result} (-$${t.amount})`);
+      prependClosed(t);
+      renderFeed();
+    }
+  };
+
+  function renderAssetTabs() {
+    const wrap = document.getElementById('assetTabs');
+    wrap.innerHTML = '';
+    Object.entries(assets).forEach(([sym, info]) => {
+      if (!info.active) return;
+      const btn = document.createElement('button');
+      btn.className = `asset-tab ${sym === selectedSymbol ? 'active' : ''}`;
+      btn.innerHTML = `${sym} <span>${info.payout}%</span>`;
+      btn.onclick = () => { selectedSymbol = sym; renderAssetTabs(); updatePayoutUI(); };
+      wrap.appendChild(btn);
+    });
+  }
+
+  function adjTime(d) {
+    durationSec = Math.max(5, Math.min(300, durationSec + d));
+    const m = String(Math.floor(durationSec / 60)).padStart(2, '0');
+    const s = String(durationSec % 60).padStart(2, '0');
+    document.getElementById('timeVal').textContent = `${m}:${s}`;
+  }
+
+  function adjAmt(d) {
+    amount = Math.max(5, amount + d);
+    document.getElementById('amtVal').textContent = `$${amount}`;
+    updatePayoutUI();
+  }
+
+  function updatePayoutUI() {
+    const p = assets[selectedSymbol] ? assets[selectedSymbol].payout : 91;
+    document.getElementById('payPct').textContent = `${p}%`;
+    document.getElementById('payRet').textContent = `+$${(amount * (1 + p / 100)).toFixed(2)}`;
+  }
+
+  function placeOrder(direction) {
+    if (user.wallets[accountType] < amount) {
+      showToast('Insufficient balance');
+      return;
+    }
+    ws.send(JSON.stringify({
+      type: 'OPEN_TRADE',
+      userId: user.id,
+      symbol: selectedSymbol,
+      direction,
+      amount,
+      durationSec,
+      accountType
+    }));
+  }
+
+  function renderFeed() {
+    const feed = document.getElementById('tradesFeed');
+    const closed = Array.from(feed.querySelectorAll('.closed-row')).map(el => el.outerHTML).join('');
+    const open = openOrders.map(o => {
+      const left = Math.max(0, Math.ceil((o.expiresAt - Date.now()) / 1000));
+      return `
+        <div class="trade-row">
+          <div><strong>${o.symbol}</strong> • <span style="color:${o.direction === 'CALL' ? '#00E676' : '#FF3B69'}">${o.direction}</span> • $${o.amount}</div>
+          <span style="color:var(--text-secondary);">Pending (${left}s)</span>
+        </div>
+      `;
+    }).join('');
+    feed.innerHTML = open + closed;
+  }
+
+  function prependClosed(t) {
+    const feed = document.getElementById('tradesFeed');
+    const div = document.createElement('div');
+    div.className = 'trade-row closed-row';
+    div.innerHTML = `
+      <div><strong>${t.symbol}</strong> • <span style="color:${t.direction === 'CALL' ? '#00E676' : '#FF3B69'}">${t.direction}</span> • $${t.amount}</div>
+      <div style="color:${t.result === 'WIN' ? '#00E676' : '#FF3B69'}; font-weight:700;">${t.result === 'WIN' ? '+$' + t.payoutReturn.toFixed(2) : '-$' + t.amount} ${t.result}</div>
+    `;
+    feed.prepend(div);
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  setInterval(() => {
+    renderFeed();
+    document.getElementById('clockTxt').textContent = 'Local Time: ' + new Date().toLocaleTimeString();
+  }, 1000);
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    const w = document.getElementById('chartWrap');
+    canvas.width = w.clientWidth;
+    canvas.height = w.clientHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const candles = history[selectedSymbol];
+    const asset = assets[selectedSymbol];
+    if (!candles || !candles.length || !asset) return;
+
+    const visible = candles.slice(-65);
+    let min = Infinity, max = -Infinity;
+    visible.forEach(c => { if (c.low < min) min = c.low; if (c.high > max) max = c.high; });
+    openOrders.filter(o => o.symbol === selectedSymbol).forEach(o => {
+      if (o.entryPrice < min) min = o.entryPrice;
+      if (o.entryPrice > max) max = o.entryPrice;
+    });
+
+    const pad = (max - min) * 0.22 || 0.001;
+    min -= pad; max += pad;
+    const chartH = canvas.height - 60;
+    const toY = p => chartH - ((p - min) / (max - min)) * (chartH - 50) - 25;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 5; i++) {
+      const y = (chartH / 6) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width - 80, y); ctx.stroke();
+      const priceVal = max - ((max - min) * (y / chartH));
+      ctx.fillStyle = '#8A96AD';
+      ctx.font = '11px JetBrains Mono';
+      ctx.fillText(priceVal.toFixed(asset.decimals), canvas.width - 72, y + 4);
+    }
+
+    const w = canvas.width - 95;
+    const step = w / visible.length;
+    const cw = Math.max(4, step * 0.6);
+
+    visible.forEach((c, i) => {
+      const x = i * step + step / 2;
+      const bull = c.close >= c.open;
+      const volH = Math.min(45, Math.abs(c.high - c.low) / (asset.volatility * 3) * 32 + 6);
+      ctx.fillStyle = bull ? 'rgba(0, 230, 118, 0.22)' : 'rgba(255, 59, 105, 0.22)';
+      ctx.fillRect(x - cw / 2, canvas.height - volH - 10, cw, volH);
+    });
+
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.lineWidth = 1.5;
+    visible.forEach((c, i) => {
+      const slice = visible.slice(Math.max(0, i - 6), i + 1);
+      const avg = slice.reduce((acc, v) => acc + v.close, 0) / slice.length;
+      const x = i * step + step / 2;
+      const y = toY(avg);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    visible.forEach((c, i) => {
+      const x = i * step + step / 2;
+      const bull = c.close >= c.open;
+      const col = bull ? '#00E676' : '#FF3B69';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
+
+      ctx.fillStyle = col;
+      const top = Math.min(toY(c.open), toY(c.close));
+      const h = Math.max(2, Math.abs(toY(c.close) - toY(c.open)));
+      ctx.fillRect(x - cw / 2, top, cw, h);
+    });
+
+    openOrders.filter(o => o.symbol === selectedSymbol).forEach(o => {
+      const y = toY(o.entryPrice);
+      const col = o.direction === 'CALL' ? '#00E676' : '#FF3B69';
+      ctx.strokeStyle = col;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width - 80, y); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    const cy = toY(asset.price);
+    ctx.strokeStyle = 'rgba(0, 230, 118, 0.5)';
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width - 80, cy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#00E676';
+    ctx.fillRect(canvas.width - 78, cy - 11, 72, 22);
+    ctx.fillStyle = '#05140B';
+    ctx.font = 'bold 11px JetBrains Mono';
+    ctx.fillText(asset.price.toFixed(asset.decimals), canvas.width - 73, cy + 4);
+  }
+
+  draw();
+</script>
+</body>
+</html>

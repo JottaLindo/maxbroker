@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAX BROKER — International Trading Platform</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #06090F;
+      --bg-card: #0D121D;
+      --bg-input: #131926;
+      --border: #1E2536;
+      --text-primary: #F8FAFC;
+      --text-secondary: #8A96AD;
+      --green: #00E676;
+      --red: #FF3B69;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body {
+      background-color: var(--bg-main);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .header {
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(6, 9, 15, 0.92);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+    .brand-title { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; color: #FFF; }
+    .brand-title span { color: var(--green); }
+
+    .lang-wrap { position: relative; }
+    .lang-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: #FFF;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn:hover { border-color: var(--green); }
+    .flag { width: 20px; height: 14px; border-radius: 2px; display: block; }
+    .lang-menu {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px;
+      width: 160px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 50;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+    }
+    .lang-menu.open { display: flex; }
+    .lang-item {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 8px 10px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .lang-item:hover { background: var(--bg-input); }
+    .lang-item.active { color: var(--green); background: rgba(0, 230, 118, 0.08); }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 28px auto;
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .promo-banner {
+      background: linear-gradient(110deg, #0B1917 0%, #0D121D 55%, #09131C 100%);
+      border: 1px solid rgba(0, 230, 118, 0.35);
+      border-radius: 14px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .promo-left h1 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #FFF;
+      margin-bottom: 10px;
+    }
+    .promo-left h1 span { color: var(--green); }
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(6, 9, 15, 0.75);
+      border: 1px solid rgba(0, 230, 118, 0.4);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #FFF;
+      cursor: pointer;
+    }
+    .code-pill strong { color: var(--green); }
+    .bonus-tag {
+      background: rgba(0, 230, 118, 0.14);
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .banner-candles {
+      display: flex;
+      align-items: flex-end;
+      gap: 7px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+    .bc { width: 9px; border-radius: 2px; position: relative; }
+    .bc.up { background: var(--green); }
+    .bc.dn { background: #1E3A34; }
+    .bc::before {
+      content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+      width: 1.5px; top: -7px; bottom: -7px; background: inherit;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      padding: 12px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--green);
+      border-bottom-color: var(--green);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+    .input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      color: #FFF;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--green); }
+
+    .error-msg {
+      background: rgba(255, 59, 105, 0.12);
+      border: 1px solid rgba(255, 59, 105, 0.35);
+      color: #FF8AA6;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--green);
+      color: #05140B;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      letter-spacing: 0.3px;
+    }
+    .btn-submit:hover { filter: brightness(1.06); }
+
+    .security-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 16px;
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 18px 24px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .hidden { display: none; }
+    @media (max-width: 560px) {
+      .banner-candles { display: none; }
+      .promo-left h1 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <a href="/" class="brand">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/>
+        <path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFFFFF"/>
+        <path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/>
+        <rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/>
+      </svg>
+      <div class="brand-title">MAX <span>BROKER</span></div>
+    </a>
+
+    <div class="lang-wrap">
+      <button class="lang-btn" onclick="toggleMenu()">
+        <span id="curFlag"></span>
+        <span id="curCode">EN</span>
+        <span style="font-size:10px; opacity:0.7;">▼</span>
+      </button>
+      <div class="lang-menu" id="langMenu">
+        <button class="lang-item active" onclick="setLang('en')">
+          <svg class="flag" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFF" stroke-width="6"/><path d="M30 0V40M0 20H60" stroke="#FFF" stroke-width="10"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="6"/></svg>
+          English (EN)
+        </button>
+        <button class="lang-item" onclick="setLang('pt')">
+          <svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>
+          Português (PT)
+        </button>
+        <button class="lang-item" onclick="setLang('es')">
+          <svg class="flag" viewBox="0 0 60 40"><rect width="60" height="10" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/><rect y="30" width="60" height="10" fill="#AA151B"/></svg>
+          Español (ES)
+        </button>
+        <button class="lang-item" onclick="setLang('fr')">
+          <svg class="flag" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#FFF"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>
+          Français (FR)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="promo-banner">
+      <div class="promo-left">
+        <h1 data-i18n="bannerHeadline"><span>DOUBLE</span> YOUR FIRST DEPOSIT</h1>
+        <div class="code-pill" onclick="copyCode()" title="Click to copy promo code">
+          <span data-i18n="promoLabel">PROMO CODE:</span>
+          <strong>MAX100</strong>
+          <span class="bonus-tag" data-i18n="bonusTag">100% BONUS</span>
+        </div>
+      </div>
+
+      <div class="banner-candles">
+        <div class="bc dn" style="height:22px;"></div>
+        <div class="bc up" style="height:34px;"></div>
+        <div class="bc dn" style="height:26px;"></div>
+        <div class="bc up" style="height:44px;"></div>
+        <div class="bc up" style="height:52px;"></div>
+        <div class="bc up" style="height:62px;"></div>
+      </div>
+    </section>
+
+    <section class="auth-card">
+      <div class="tabs">
+        <button class="tab active" id="tabLogin" onclick="switchMode('login')" data-i18n="tabSignIn">Sign In</button>
+        <button class="tab" id="tabRegister" onclick="switchMode('register')" data-i18n="tabRegister">Create Account</button>
+      </div>
+
+      <div class="error-msg" id="errBox"></div>
+
+      <form onsubmit="handleAuth(event)">
+        <div class="field hidden" id="nameGroup">
+          <label data-i18n="lblName">Full Name</label>
+          <input type="text" id="fullName" class="input" placeholder="Alex Mercer" />
+        </div>
+
+        <div class="field">
+          <label data-i18n="lblEmail">Email Address</label>
+          <input type="email" id="email" class="input" placeholder="trader@maxbroker.com" required />
+        </div>
+
+        <div class="field">
+          <label data-i18n="lblPass">Password</label>
+          <input type="password" id="password" class="input" placeholder="••••••••" required />
+        </div>
+
+        <div class="field hidden" id="currGroup">
+          <label data-i18n="lblCurr">Account Currency</label>
+          <select id="currency" class="input">
+            <option value="USD">USD ($) — US Dollar</option>
+            <option value="EUR">EUR (€) — Euro</option>
+            <option value="BRL">BRL (R$) — Brazilian Real</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn" data-i18n="btnSignIn">SIGN IN TO MAX BROKER →</button>
+      </form>
+
+      <div class="security-note" data-i18n="secNote">Secured with 256-bit encryption. Authorized and regulated.</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>Terms of Service • Privacy Policy • Support • Risk Warning: CFD and options trading involve risk.</div>
+    <div>© 2026 MAX BROKER. All rights reserved.</div>
+  </footer>
+
+<script>
+  const FLAGS = {
+    en: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFF" stroke-width="6"/><path d="M30 0V40M0 20H60" stroke="#FFF" stroke-width="10"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="6"/></svg>',
+    pt: '<svg class="flag" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>',
+    es: '<svg class="flag" viewBox="0 0 60 40"><rect width="60" height="10" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/><rect y="30" width="60" height="10" fill="#AA151B"/></svg>',
+    fr: '<svg class="flag" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#FFF"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>'
+  };
+
+  const I18N = {
+    en: {
+      bannerHeadline: '<span>DOUBLE</span> YOUR FIRST DEPOSIT',
+      promoLabel: 'PROMO CODE:',
+      bonusTag: '100% BONUS',
+      tabSignIn: 'Sign In',
+      tabRegister: 'Create Account',
+      lblName: 'Full Name',
+      lblEmail: 'Email Address',
+      lblPass: 'Password',
+      lblCurr: 'Account Currency',
+      btnSignIn: 'SIGN IN TO MAX BROKER →',
+      btnRegister: 'CREATE MAX BROKER ACCOUNT →',
+      secNote: 'Secured with 256-bit encryption. Authorized and regulated.'
+    },
+    pt: {
+      bannerHeadline: '<span>DOBRA</span> O TEU PRIMEIRO DEPÓSITO',
+      promoLabel: 'CÓDIGO PROMO:',
+      bonusTag: '100% BÓNUS',
+      tabSignIn: 'Entrar',
+      tabRegister: 'Criar Conta',
+      lblName: 'Nome Completo',
+      lblEmail: 'Endereço de E-mail',
+      lblPass: 'Palavra-passe',
+      lblCurr: 'Moeda da Conta',
+      btnSignIn: 'ENTRAR NA MAX BROKER →',
+      btnRegister: 'CRIAR CONTA MAX BROKER →',
+      secNote: 'Protegido com encriptação de 256 bits. Plataforma internacional.'
+    },
+    es: {
+      bannerHeadline: '<span>DUPLICA</span> TU PRIMER DEPÓSITO',
+      promoLabel: 'CÓDIGO PROMO:',
+      bonusTag: '100% BONO',
+      tabSignIn: 'Iniciar Sesión',
+      tabRegister: 'Crear Cuenta',
+      lblName: 'Nombre Completo',
+      lblEmail: 'Correo Electrónico',
+      lblPass: 'Contraseña',
+      lblCurr: 'Moneda de la Cuenta',
+      btnSignIn: 'ENTRAR A MAX BROKER →',
+      btnRegister: 'CREAR CUENTA MAX BROKER →',
+      secNote: 'Protegido con cifrado de 256 bits. Autorizado y regulado.'
+    },
+    fr: {
+      bannerHeadline: '<span>DOUBLEZ</span> VOTRE PREMIER DÉPÔT',
+      promoLabel: 'CODE PROMO :',
+      bonusTag: '100% BONUS',
+      tabSignIn: 'Connexion',
+      tabRegister: 'Créer un Compte',
+      lblName: 'Nom Complet',
+      lblEmail: 'Adresse E-mail',
+      lblPass: 'Mot de passe',
+      lblCurr: 'Devise du Compte',
+      btnSignIn: 'CONNEXION À MAX BROKER →',
+      btnRegister: 'CRÉER UN COMPTE MAX BROKER →',
+      secNote: 'Sécurisé par chiffrement 256 bits. Plateforme réglementée.'
+    }
+  };
+
+  let currentLang = localStorage.getItem('maxbroker_lang') || 'en';
+  let authMode = 'login';
+
+  function toggleMenu() {
+    document.getElementById('langMenu').classList.toggle('open');
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    localStorage.setItem('maxbroker_lang', lang);
+    document.getElementById('curFlag').innerHTML = FLAGS[lang];
+    document.getElementById('curCode').textContent = lang.toUpperCase();
+    document.querySelectorAll('.lang-item').forEach((el, idx) => {
+      el.classList.toggle('active', Object.keys(FLAGS)[idx] === lang);
+    });
+    document.getElementById('langMenu').classList.remove('open');
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (I18N[lang][key]) el.innerHTML = I18N[lang][key];
+    });
+    updateSubmitLabel();
+  }
+
+  function switchMode(mode) {
+    authMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('tabLogin').classList.toggle('active', !isReg);
+    document.getElementById('tabRegister').classList.toggle('active', isReg);
+    document.getElementById('nameGroup').classList.toggle('hidden', !isReg);
+    document.getElementById('currGroup').classList.toggle('hidden', !isReg);
+    document.getElementById('errBox').style.display = 'none';
+    updateSubmitLabel();
+  }
+
+  function updateSubmitLabel() {
+    const btn = document.getElementById('submitBtn');
+    btn.textContent = authMode === 'register' ? I18N[currentLang].btnRegister : I18N[currentLang].btnSignIn;
+  }
+
+  function copyCode() {
+    navigator.clipboard?.writeText('MAX100');
+    alert('Promo code MAX100 copied! Use it on your first deposit for a 100% bonus.');
+  }
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    const errBox = document.getElementById('errBox');
+    errBox.style.display = 'none';
+
+    const payload = {
+      mode: authMode,
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value,
+      name: document.getElementById('fullName').value.trim(),
+      currency: document.getElementById('currency').value,
+      promoCode: 'MAX100'
+    };
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errBox.textContent = data.error || 'Authentication failed';
+        errBox.style.display = 'block';
+        return;
+      }
+      localStorage.setItem('maxbroker_user', JSON.stringify(data.user));
+      window.location.href = '/traderoom.html';
+    } catch (err) {
+      errBox.textContent = 'Server connection error.';
+      errBox.style.display = 'block';
+    }
+  }
+
+  setLang(currentLang);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<svg width="320" height="64" viewBox="0 0 320 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="320" height="64" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <g transform="translate(14, 12)">
+    <rect width="40" height="40" rx="10" fill="#06090F"/>
+    <path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFFFFF"/>
+    <path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/>
+    <rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/>
+  </g>
+  <text x="68" y="39" fill="#06090F" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="22" letter-spacing="0.5">MAX <tspan fill="#00B85C">BROKER</tspan></text>
+</svg>

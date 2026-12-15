@@ -1,0 +1,27 @@
+{
+  "brandName": "MAX BROKER",
+  "domain": "maxbroker.com",
+  "defaultLanguage": "en",
+  "supportedLanguages": ["en", "pt", "es", "fr"],
+  "colors": {
+    "bgMain": "#06090F",
+    "bgCard": "#0D121D",
+    "bgInput": "#131926",
+    "border": "#1E2536",
+    "textPrimary": "#F8FAFC",
+    "textSecondary": "#8A96AD",
+    "emeraldGreen": "#00E676",
+    "crimsonRed": "#FF3B69",
+    "demoOrange": "#FFB020",
+    "maCyan": "#38BDF8"
+  },
+  "typography": {
+    "sans": "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+    "mono": "JetBrains Mono, monospace"
+  },
+  "promotions": {
+    "welcomePromoCode": "MAX100",
+    "bonusPercentage": 100,
+    "headline": "DOUBLE YOUR FIRST DEPOSIT"
+  }
+}
