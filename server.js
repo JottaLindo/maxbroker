@@ -60,9 +60,11 @@ const MARKETS = {
 
 const DEFAULT_DB = { assets: {}, users: [], tradesHistory: [] };
 
-function loadDB() {
-  let data;
-  try { data = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : null; } catch (_) { data = null; }
+function readDBFile() {
+  try { return fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : null; } catch (_) { return null; }
+}
+function loadDB(data) {
+  if (data === undefined) data = readDBFile();
   if (!data) data = JSON.parse(JSON.stringify(DEFAULT_DB));
   data.users = data.users || [];
   data.tradesHistory = data.tradesHistory || [];
@@ -87,9 +89,55 @@ function loadDB() {
   return data;
 }
 
+// ---- Optional Postgres persistence (e.g. Neon free tier) ----
+// When DATABASE_URL is set the whole database is mirrored to Postgres, so data survives
+// Render redeploys. KYC files are stored there too. Local files stay as a fast cache.
+const PG_URL = (process.env.DATABASE_URL || '').trim();
+let pg = null;
+if (PG_URL) {
+  const { Pool } = require('pg');
+  pg = new Pool({ connectionString: PG_URL, ssl: /localhost|127\.0\.0\.1/.test(PG_URL) ? false : { rejectUnauthorized: false }, max: 3 });
+  pg.on('error', e => console.error('Postgres pool error:', e.message));
+}
+let pgReady = false, pgTimer = null, pgChain = Promise.resolve(), pgDirty = false, pgLastError = null, pgLastSaved = null;
+function flushPG() {
+  if (!pg || !pgReady || !pgDirty) return pgChain;
+  pgDirty = false;
+  const json = JSON.stringify(db);
+  pgChain = pgChain.then(() => pg.query(
+    'INSERT INTO mb_state (id, data, updated_at) VALUES ($1, $2::jsonb, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()', ['main', json]
+  )).then(() => { pgLastSaved = new Date().toISOString(); pgLastError = null; })
+    .catch(e => { pgLastError = e.message; pgDirty = true; console.error('Postgres save failed:', e.message); clearTimeout(pgTimer); pgTimer = setTimeout(flushPG, 5000); });
+  return pgChain;
+}
 function saveDB() {
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+  if (pg && pgReady) { pgDirty = true; clearTimeout(pgTimer); pgTimer = setTimeout(flushPG, 400); }
 }
+async function initPG() {
+  if (!pg) return null;
+  await pg.query('CREATE TABLE IF NOT EXISTS mb_state (id text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
+  await pg.query('CREATE TABLE IF NOT EXISTS mb_files (path text PRIMARY KEY, data bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now())');
+  const r = await pg.query('SELECT data FROM mb_state WHERE id = $1', ['main']);
+  return r.rows[0] ? r.rows[0].data : null;
+}
+async function putPrivateFile(rel, buf) {
+  const full = path.join(DATA_DIR, rel);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, buf);
+  if (pg) await pg.query('INSERT INTO mb_files (path, data) VALUES ($1, $2) ON CONFLICT (path) DO UPDATE SET data = EXCLUDED.data', [rel, buf]);
+}
+async function getPrivateFile(rel) {
+  const full = path.join(DATA_DIR, rel);
+  if (fs.existsSync(full)) return full;
+  if (!pg) return null;
+  const r = await pg.query('SELECT data FROM mb_files WHERE path = $1', [rel]);
+  if (!r.rows[0]) return null;
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, r.rows[0].data);
+  return full;
+}
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { clearTimeout(pgTimer); Promise.race([flushPG(), new Promise(r => setTimeout(r, 4000))]).finally(() => process.exit(0)); });
 
 let db = loadDB();
 db.users.forEach(u => { if (!u.username) u.username = uniqueUsername((u.email || '').split('@')[0]); });
@@ -800,19 +848,23 @@ function ageFrom(dob) {
   return age;
 }
 
-function saveImage(userId, name, dataUrl) {
+const kycRel = (userId, file) => path.join('private_uploads', 'kyc', userId.replace(/[^\w-]/g, ''), path.basename(file));
+function decodeImage(dataUrl) {
   const m = /^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/.exec(dataUrl || '');
   if (!m) return null;
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length < 1000 || buf.length > 8 * 1024 * 1024) return null;
-  const dir = path.join(KYC_DIR, userId.replace(/[^\w-]/g, ''));
-  fs.mkdirSync(dir, { recursive: true });
-  const file = `${name}-${Date.now()}.${m[1] === 'jpg' ? 'jpeg' : m[1]}`;
-  fs.writeFileSync(path.join(dir, file), buf);
+  return { buf, ext: m[1] === 'jpg' ? 'jpeg' : m[1] };
+}
+async function saveImage(userId, name, dataUrl) {
+  const img = decodeImage(dataUrl);
+  if (!img) return null;
+  const file = `${name}-${Date.now()}.${img.ext}`;
+  await putPrivateFile(kycRel(userId, file), img.buf);
   return file;
 }
 
-app.post('/api/kyc/submit', requireUser, (req, res) => {
+app.post('/api/kyc/submit', requireUser, async (req, res) => {
   const b = req.body || {};
   const user = req.user;
   if (user.kyc && ['pending', 'approved'].includes(user.kyc.status)) return res.status(400).json({ error: 'KYC_ALREADY_SUBMITTED' });
@@ -826,10 +878,14 @@ app.post('/api/kyc/submit', requireUser, (req, res) => {
   if (new Date(d.expiry) < new Date()) return res.status(400).json({ error: 'DOC_EXPIRED' });
   if (!['id_card', 'passport', 'driving_licence'].includes(d.type)) return res.status(400).json({ error: 'BAD_DOC_TYPE' });
 
+  const imgs = b.images || {};
+  if (!decodeImage(imgs.front) || !decodeImage(imgs.selfie) || (d.type !== 'passport' && !decodeImage(imgs.back))) return res.status(400).json({ error: 'MISSING_IMAGES' });
   const files = {};
-  files.front = saveImage(user.id, 'front', b.images && b.images.front);
-  files.selfie = saveImage(user.id, 'selfie', b.images && b.images.selfie);
-  if (d.type !== 'passport') files.back = saveImage(user.id, 'back', b.images && b.images.back);
+  try {
+    files.front = await saveImage(user.id, 'front', imgs.front);
+    files.selfie = await saveImage(user.id, 'selfie', imgs.selfie);
+    if (d.type !== 'passport') files.back = await saveImage(user.id, 'back', imgs.back);
+  } catch (e) { console.error('KYC file save failed:', e.message); return res.status(503).json({ error: 'STORAGE_ERROR' }); }
   if (!files.front || !files.selfie || (d.type !== 'passport' && !files.back)) return res.status(400).json({ error: 'MISSING_IMAGES' });
 
   user.kyc = {
@@ -1207,12 +1263,15 @@ app.get('/api/admin/kyc', (req, res) => {
   res.json({ kyc: list.sort((a, b) => (b.kyc.submittedAt || '').localeCompare(a.kyc.submittedAt || '')) });
 });
 
-app.get('/api/admin/kyc/:userId/file/:which', (req, res) => {
+app.get('/api/admin/kyc/:userId/file/:which', async (req, res) => {
   const user = db.users.find(u => u.id === req.params.userId);
   const file = user && user.kyc && user.kyc.files && user.kyc.files[req.params.which];
   if (!file) return res.status(404).end();
+  let full = null;
+  try { full = await getPrivateFile(kycRel(user.id, file)); } catch (e) { console.error('KYC file read failed:', e.message); }
+  if (!full) return res.status(404).end();
   res.set('Cache-Control', 'no-store');
-  res.sendFile(path.join(KYC_DIR, user.id.replace(/[^\w-]/g, ''), file));
+  res.sendFile(full);
 });
 
 app.post('/api/admin/kyc/:userId', (req, res) => {
@@ -1421,8 +1480,27 @@ wss.on('connection', (ws) => {
 });
 
 const PORT = process.env.PORT || 3000;
+async function start() {
+  if (pg) {
+    try {
+      const remote = await initPG();
+      if (remote) { db = loadDB(remote); console.log('Database loaded from Postgres'); }
+      pgReady = true;
+      if (!remote) { pgDirty = true; await flushPG(); console.log('Postgres was empty: current data copied there'); }
+      fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+    } catch (e) {
+      pgLastError = e.message;
+      console.error('Postgres unavailable at boot, refusing to start so no data is overwritten:', e.message);
+      process.exit(1);
+    }
+  }
+  listen();
+}
+function listen() {
 server.listen(PORT, () => {
   console.log(`MAX BROKER Server live on port ${PORT}`);
   seedReferencePrices();
   detectSumupCurrency();
 });
+}
+start();

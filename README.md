@@ -54,3 +54,9 @@ Render → Environment:
 - `STRIPE_WEBHOOK_SECRET` – `whsec_…` from the webhook endpoint `https://<site>/api/stripe/webhook` (event `checkout.session.completed`)
 - `STRIPE_CURRENCY` – optional, default `EUR`
 - `DEPOSIT_PROVIDER` – optional: `stripe`, `skrill` or `sumup` to force one when several are configured (default order: Stripe, Skrill, SumUp)
+
+## Free persistent database (Neon Postgres)
+Set `DATABASE_URL` in Render to a Postgres connection string (e.g. Neon free plan).
+The server then loads its data from Postgres at boot and mirrors every change there,
+including KYC files, so nothing is lost on redeploys. If Postgres is unreachable at boot
+the server refuses to start rather than overwrite data.
