@@ -2320,37 +2320,96 @@ document.querySelectorAll('#periods button').forEach(b => b.onclick = () => {
 function setPTab(x) { pTab = x; $('ptPos').classList.toggle('on', x === 'pos'); $('ptAct').classList.toggle('on', x === 'act'); renderProfile(); }
 function setPSeg(x) { pSeg = x; $('psOpen').classList.toggle('on', x === 'open'); $('psClosed').classList.toggle('on', x === 'closed'); renderProfile(); }
 
+let eqPts = null, eqHover = null;
 function drawEquity(trades, endBal, pnl) {
   const c = $('pChart'), r = c.getBoundingClientRect();
   if (!r.width) return;
-  const d = Math.min(window.devicePixelRatio || 1, 2);
-  c.width = r.width * d; c.height = r.height * d;
-  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
-  const W = r.width, H = r.height;
-  const now = Date.now(), start = pPeriod ? now - pPeriod * 86400000 : (trades.length ? new Date(trades[trades.length - 1].closedAt).getTime() - 3600000 : now - 86400000);
-  const sorted = [...trades].sort((a, b) => new Date(a.closedAt) - new Date(b.closedAt));
-  let b0 = endBal - pnl;
-  const pts = [[start, b0]];
-  sorted.forEach(x => { b0 += x.payoutReturn - x.amount; pts.push([new Date(x.closedAt).getTime(), b0]); });
-  pts.push([now, endBal]);
-  const vals = pts.map(p => p[1]);
-  let mn = Math.min(...vals), mx = Math.max(...vals);
-  if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
-  const X = t0 => 4 + (t0 - start) / (now - start || 1) * (W - 18);
-  const Y = v => 14 + (1 - (v - mn) / (mx - mn)) * (H - 28);
-  const col = pnl > 0 ? '#00E676' : pnl < 0 ? '#FF3B69' : '#FF6A2C';
-  g.fillStyle = 'rgba(255,255,255,.06)';
-  for (let x = 10; x < W; x += 18) for (let y = 8; y < H; y += 18) g.fillRect(x, y, 1, 1);
-  g.beginPath();
-  pts.forEach(([tt, v], i) => { const x = X(tt), y = Y(v); if (i) { g.lineTo(x, Y(pts[i - 1][1])); g.lineTo(x, y); } else g.moveTo(x, y); });
-  g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
-  g.lineTo(X(now), H); g.lineTo(X(start), H); g.closePath();
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, col + '33'); gr.addColorStop(1, col + '00');
-  g.fillStyle = gr; g.fill();
-  const ex = X(now), ey = Y(endBal);
-  g.fillStyle = col + '55'; g.beginPath(); g.arc(ex, ey, 11, 0, Math.PI * 2); g.fill();
-  g.fillStyle = col; g.beginPath(); g.arc(ex, ey, 6.5, 0, Math.PI * 2); g.fill();
+  const now = Date.now(), start = pPeriod ? now - pPeriod * 86400000 : 0;
+  // Every balance change in the period: trades, deposits, withdrawals. Walk back from today's balance
+  // so the line always ends exactly on the real balance.
+  const ev = [];
+  trades.forEach(x => ev.push({ t: new Date(x.closedAt).getTime(), d: (x.payoutReturn || 0) - x.amount }));
+  if (accountType === 'real') {
+    (user.deposits || []).forEach(d => { const tt = new Date(d.at).getTime(); if (tt >= start) ev.push({ t: tt, d: d.credited || 0 }); });
+    (wdList || []).forEach(w => { const tt = new Date(w.createdAt).getTime(); if (tt >= start && w.status !== 'rejected') ev.push({ t: tt, d: -w.amount }); });
+  }
+  ev.sort((a, b) => a.t - b.t);
+  let b = endBal; const vals = [endBal];
+  for (let k = ev.length - 1; k >= 0; k--) { b -= ev[k].d; vals.unshift(b); }
+  const times = [ev.length ? Math.min(ev[0].t - 60000, start || ev[0].t - 3600000) : (start || now - 86400000), ...ev.map(e => e.t)];
+  times.push(now); vals.push(endBal);
+  // evenly spaced points read better than time-scaled ones when trades are bunched together
+  const pts = vals.map((v, k) => ({ v, t: times[Math.min(k, times.length - 1)] }));
+  eqPts = { pts, pnl, endBal };
+  paintEquity();
 }
+function paintEquity() {
+  if (!eqPts) return;
+  const c = $('pChart'), r = c.getBoundingClientRect(); if (!r.width) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height, { pts, pnl } = eqPts, n = pts.length;
+  const vs = pts.map(p => p.v);
+  let mn = Math.min(...vs), mx = Math.max(...vs);
+  if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
+  const pad = (mx - mn) * 0.18; mn -= pad; mx += pad;
+  const L = 6, R = 16, T = 16, B = 14;
+  const X = k => L + (n > 1 ? k / (n - 1) : 1) * (W - L - R);
+  const Y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+  const col = pnl > 0 ? '#00E676' : pnl < 0 ? '#FF3B69' : '#8EA0BD';
+  // dotted grid
+  g.fillStyle = 'rgba(255,255,255,.05)';
+  for (let x = 12; x < W; x += 20) for (let y = 10; y < H; y += 20) g.fillRect(x, y, 1, 1);
+  // start-value guide
+  const y0 = Y(pts[0].v);
+  g.save(); g.setLineDash([3, 5]); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(L, Math.round(y0) + .5); g.lineTo(W - R, Math.round(y0) + .5); g.stroke(); g.restore();
+  // smooth monotone curve
+  const P = pts.map((p, k) => [X(k), Y(p.v)]);
+  const path = () => {
+    g.beginPath(); g.moveTo(P[0][0], P[0][1]);
+    if (n === 2) { g.lineTo(P[1][0], P[1][1]); return; }
+    const m = P.map((p, k) => {
+      if (k === 0) return (P[1][1] - p[1]) / (P[1][0] - p[0]);
+      if (k === n - 1) return (p[1] - P[k - 1][1]) / (p[0] - P[k - 1][0]);
+      const d0 = (p[1] - P[k - 1][1]) / (p[0] - P[k - 1][0]), d1 = (P[k + 1][1] - p[1]) / (P[k + 1][0] - p[0]);
+      return d0 * d1 <= 0 ? 0 : (d0 + d1) / 2;
+    });
+    for (let k = 0; k < n - 1; k++) {
+      const [x0, y0_] = P[k], [x1, y1] = P[k + 1], dx = (x1 - x0) / 3;
+      g.bezierCurveTo(x0 + dx, y0_ + m[k] * dx, x1 - dx, y1 - m[k + 1] * dx, x1, y1);
+    }
+  };
+  path(); g.lineTo(P[n - 1][0], H); g.lineTo(P[0][0], H); g.closePath();
+  const gr = g.createLinearGradient(0, T, 0, H); gr.addColorStop(0, col + '40'); gr.addColorStop(.6, col + '12'); gr.addColorStop(1, col + '00');
+  g.fillStyle = gr; g.fill();
+  g.save(); g.shadowColor = col; g.shadowBlur = 14;
+  path(); g.strokeStyle = col; g.lineWidth = 2.6; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); g.restore();
+  // end dot
+  const [ex, ey] = P[n - 1];
+  g.fillStyle = col + '33'; g.beginPath(); g.arc(ex, ey, 10, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#06090F'; g.beginPath(); g.arc(ex, ey, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = col; g.beginPath(); g.arc(ex, ey, 4.2, 0, Math.PI * 2); g.fill();
+  // scrub
+  if (eqHover != null) {
+    const k = Math.max(0, Math.min(n - 1, Math.round((eqHover - L) / ((W - L - R) / Math.max(1, n - 1)))));
+    const [hx, hy] = P[k], p = pts[k];
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(hx) + .5, T - 6); g.lineTo(Math.round(hx) + .5, H); g.stroke();
+    g.fillStyle = '#FFF'; g.beginPath(); g.arc(hx, hy, 4.5, 0, Math.PI * 2); g.fill();
+    $('pBal').innerHTML = (() => { const s = money(p.v), i2 = s.lastIndexOf('.'); return i2 > 0 ? `${s.slice(0, i2)}<span class="cents">${s.slice(i2)}</span>` : s; })();
+    $('pBalSub').innerHTML = `<span>${new Date(p.t).toLocaleString(lang, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>`;
+  }
+}
+(function () {
+  const c = $('pChart'); if (!c) return;
+  const at = e => { const r = c.getBoundingClientRect(); eqHover = e.clientX - r.left; paintEquity(); };
+  const end = () => { if (eqHover == null) return; eqHover = null; renderProfile(); };
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); at(e); });
+  c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) at(e); });
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('pointerleave', end);
+  c.style.touchAction = 'pan-y';
+})();
 
 /* ---------- settings ---------- */
 function openPage(id) { $(id).classList.add('open'); }
