@@ -1254,6 +1254,37 @@ app.get('/api/transfers', requireUser, (req, res) => {
   res.json({ transfers: list });
 });
 
+// ==================== WEEKLY TOP TRADERS (real results only) ====================
+// Like Fomo's "Weekly Top Trades": each trader's best winning trade this week, biggest first. While there are fewer than 25 real winners,
+// the list is completed with real users' DEMO results, clearly flagged as demo.
+let lbCache = null;
+function weekStart() { const d = new Date(); const day = (d.getUTCDay() + 6) % 7; d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - day); return d.getTime(); }
+function leaderboard() {
+  if (lbCache && Date.now() - lbCache.at < 20000) return lbCache.data;
+  const since = weekStart(), byKey = new Map();
+  for (const t of db.tradesHistory) {
+    if (t.refunded || !t.closedAt || new Date(t.closedAt).getTime() < since) continue;
+    const k = t.userId + '|' + t.accountType;
+    const e = byKey.get(k) || { userId: t.userId, demo: t.accountType !== 'real', profit: 0, trades: 0, wins: 0, best: null };
+    const pr = (t.payoutReturn || 0) - t.amount;
+    e.profit += pr; e.trades++; if (t.result === 'WIN') e.wins++;
+    if (pr > 0 && (!e.best || pr > e.best.profit)) e.best = { symbol: t.symbol, direction: t.direction, profit: round(pr, 2) };
+    byKey.set(k, e);
+  }
+  const ok = e => { const u = db.users.find(x => x.id === e.userId); return u && !u.blocked && !u.private && e.best ? u : null; };
+  const pick = demo => [...byKey.values()].filter(e => e.demo === demo && ok(e)).sort((a, b) => b.best.profit - a.best.profit);
+  const real = pick(false), seen = new Set(real.map(e => e.userId));
+  const fill = pick(true).filter(e => !seen.has(e.userId));
+  const rows = real.concat(fill).slice(0, 25).map((e, i) => {
+    const u = db.users.find(x => x.id === e.userId), card = publicCard(u);
+    return Object.assign(card, { rank: i + 1, demo: e.demo, profit: e.best.profit, week: round(e.profit, 2), trades: e.trades, winRate: Math.round(e.wins / e.trades * 100), best: e.best });
+  });
+  const data = { since: new Date(since).toISOString(), rows };
+  lbCache = { at: Date.now(), data };
+  return data;
+}
+app.get('/api/leaderboard', requireUser, (req, res) => res.json(leaderboard()));
+
 // ==================== KYC (identity verification) ====================
 function ageFrom(dob) {
   const d = new Date(dob + 'T00:00:00Z');
