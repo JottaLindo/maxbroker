@@ -18,3 +18,9 @@ Official repository for **MAX BROKER** (`JottaLindo/maxbroker`).
 Set the environment variable `GOOGLE_CLIENT_ID` (a Web OAuth client ID from Google Cloud Console) on Render/Railway.
 Add your site URL (e.g. `https://maxbroker.onrender.com`) to **Authorized JavaScript origins**.
 Without it, the page shows a "coming soon" Google button.
+
+## Admin key
+All `/api/admin/*` routes (including identity documents) require the header `x-admin-key`.
+Set `ADMIN_KEY` in Render → Environment to a long random value. Without it the admin API stays locked.
+Identity documents are stored in `private_uploads/` (never served publicly). On Render's free plan the disk is
+temporary, so add a persistent disk before relying on it.

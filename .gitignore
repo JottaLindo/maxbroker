@@ -1,4 +1,5 @@
 node_modules/
 database.json
+private_uploads/
 .env
 .DS_Store

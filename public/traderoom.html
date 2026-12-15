@@ -239,7 +239,7 @@
     .d-head .aico { width: 52px; height: 52px; }
     .d-head .t { flex: 1; min-width: 0; }
     .d-head .t b { font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .d-head .t span { font-size: 14px; color: var(--text-2); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .d-head .t > span { font-size: 14px; color: var(--text-2); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .d-head .acts { display: flex; gap: 4px; }
     .d-head .acts button { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--text-2); }
     .d-head .acts button:hover { color: #FFF; }
@@ -254,7 +254,7 @@
     .d-price .r b { font-size: 24px; font-weight: 800; color: var(--green); display: block; }
     .d-price .r span { font-size: 13px; color: var(--text-2); }
 
-    .chart-wrap { position: relative; height: 44vh; min-height: 280px; max-height: 460px; margin-top: 10px; touch-action: pan-y; }
+    .chart-wrap { position: relative; height: 44vh; min-height: 280px; max-height: 460px; margin-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
     .chart-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     .chart-ctrl { display: flex; align-items: center; gap: 4px; padding: 10px 14px 0; }
     .tf { padding: 9px 13px; border-radius: 10px; font-size: 14px; font-weight: 800; color: var(--text-3); }
@@ -423,11 +423,160 @@
     .toast b { font-size: 14.5px; display: block; }
     .toast span { font-size: 12.5px; color: var(--text-2); }
 
+    /* ================= SPLASH ================= */
+    #splash {
+      position: fixed; inset: 0; z-index: 200; background-color: var(--bg);
+      background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+      background-size: 48px 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    }
+    #splash.done { opacity: 0; pointer-events: none; transition: opacity .45s ease .15s; }
+    .splash-mark { position: relative; width: 132px; height: 132px; }
+    .splash-mark svg { width: 100%; height: 100%; overflow: visible; }
+    .sp-guide { stroke: rgba(138,150,173,.28); stroke-width: .15; stroke-dasharray: .6 .6; opacity: 0; animation: spIn .5s ease .05s forwards, spOut .4s ease 1.05s forwards; }
+    .sp-handle { fill: var(--bg); stroke: rgba(248,250,252,.75); stroke-width: .18; opacity: 0; animation: spIn .3s ease .25s forwards, spOut .3s ease 1.05s forwards; }
+    .sp-draw { fill: transparent; stroke-width: .45; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linejoin: round; }
+    .sp-draw.w { stroke: #FFF; animation: spDraw .95s var(--ease) .2s forwards, spFillW .35s ease 1.05s forwards; }
+    .sp-draw.g { stroke: var(--green); animation: spDraw .95s var(--ease) .35s forwards, spFillG .35s ease 1.1s forwards; }
+    .sp-draw.k { stroke: var(--green); animation: spDraw .4s ease .8s forwards, spFillG .3s ease 1.1s forwards; }
+    .sp-box { opacity: 0; transform-origin: 20px 20px; transform: scale(.85); animation: spBox .5s var(--ease) 1.05s forwards; }
+    .sp-word { text-align: center; opacity: 0; transform: translateY(10px); animation: spRise .6s var(--ease) 1.25s forwards; }
+    .sp-word .wm { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+    .sp-word .wm span { color: var(--green); }
+    .sp-word .rule { width: 46px; height: 2px; background: var(--green); margin: 12px auto 10px; border-radius: 2px; transform: scaleX(0); animation: spGrow .5s var(--ease) 1.55s forwards; }
+    .sp-word .tag { font-size: 12.5px; color: var(--text-2); letter-spacing: .3px; }
+    #splash.zoom .splash-mark { animation: spZoom .7s cubic-bezier(.7,0,.84,0) forwards; }
+    #splash.zoom .sp-word { animation: spWordOut .3s ease forwards; }
+    @keyframes spDraw { to { stroke-dashoffset: 0; } }
+    @keyframes spFillW { to { fill: #FFF; stroke-width: 0; } }
+    @keyframes spFillG { to { fill: var(--green); stroke-width: 0; } }
+    @keyframes spIn { to { opacity: 1; } }
+    @keyframes spOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes spBox { to { opacity: 1; transform: scale(1); } }
+    @keyframes spRise { to { opacity: 1; transform: translateY(0); } }
+    @keyframes spGrow { to { transform: scaleX(1); } }
+    @keyframes spZoom { to { transform: scale(16); opacity: 0; } }
+    @keyframes spWordOut { to { opacity: 0; transform: translateY(-8px); } }
+
+    /* ================= ACCOUNT CHIP + SHEET ================= */
+    .acc-chip {
+      margin: 6px 18px 0; display: inline-flex; align-items: center; gap: 9px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px 9px 11px;
+      font-size: 13.5px; font-weight: 700; color: #FFF; transition: border-color .2s;
+    }
+    .acc-chip:hover { border-color: var(--border-hi); }
+    .acc-chip .ad { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: var(--green-dim); color: var(--green); }
+    .acc-chip .ad svg.i { width: 14px; height: 14px; stroke-width: 2.2; }
+    .acc-chip.demo .ad { background: rgba(255,176,32,.14); color: var(--orange); }
+    .acc-chip .tagx { font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 2px 6px; border-radius: 6px; background: var(--green-dim); color: var(--green); }
+    .acc-chip.demo .tagx { background: rgba(255,176,32,.14); color: var(--orange); }
+    .acc-chip > svg.i { width: 16px; height: 16px; color: var(--text-3); }
+    .acc-opt {
+      width: 100%; display: flex; align-items: center; gap: 13px; text-align: left; margin-top: 10px;
+      background: var(--input); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+      transition: border-color .2s, background .2s;
+    }
+    .acc-opt.on { border-color: var(--green); background: rgba(0,230,118,.06); }
+    .acc-opt.demo.on { border-color: var(--orange); background: rgba(255,176,32,.06); }
+    .acc-opt .oi { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--green-dim); color: var(--green); flex-shrink: 0; }
+    .acc-opt.demo .oi { background: rgba(255,176,32,.14); color: var(--orange); }
+    .acc-opt .ot { flex: 1; min-width: 0; }
+    .acc-opt .ot b { display: block; font-size: 15.5px; }
+    .acc-opt .ot span { font-size: 12.5px; color: var(--text-2); }
+    .acc-opt .ov { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 16px; }
+    .acc-opt .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-hi); display: grid; place-items: center; flex-shrink: 0; }
+    .acc-opt.on .ck { background: var(--green); border-color: var(--green); color: #04130A; }
+    .acc-opt.demo.on .ck { background: var(--orange); border-color: var(--orange); color: #1A1203; }
+    .acc-opt .ck svg.i { width: 13px; height: 13px; stroke-width: 3; opacity: 0; }
+    .acc-opt.on .ck svg.i { opacity: 1; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .btn-sec { background: var(--input); border: 1px solid var(--border-hi); color: #FFF; font-weight: 800; font-size: 15px; border-radius: 14px; padding: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-sec svg.i { width: 18px; height: 18px; stroke-width: 2.2; }
+
+    /* ================= CHART EXTRAS ================= */
+    .live-btn {
+      position: absolute; right: 84px; bottom: 36px; z-index: 2; display: flex; align-items: center; gap: 6px;
+      background: var(--card); border: 1px solid var(--border-hi); color: #FFF; font-size: 12px; font-weight: 800;
+      padding: 8px 11px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.5);
+    }
+    .live-btn svg.i { width: 14px; height: 14px; stroke-width: 2.4; color: var(--green); }
+    .chart-hint { position: absolute; left: 12px; top: 6px; z-index: 2; font-size: 11px; color: var(--text-3); font-weight: 600; pointer-events: none; }
+
+    /* ================= FULL PAGE OVERLAY (KYC) ================= */
+    .page-over { position: fixed; inset: 0; z-index: 70; background: var(--bg); transform: translateY(100%); transition: transform .45s var(--ease); display: flex; flex-direction: column; }
+    .page-over.open { transform: none; }
+    .po-head { display: flex; align-items: center; gap: 10px; padding: calc(12px + var(--safe-t)) 14px 8px; }
+    .po-head b { font-size: 18px; font-weight: 800; flex: 1; }
+    .po-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 24px; }
+    .po-foot { padding: 12px 18px calc(14px + var(--safe-b)); border-top: 1px solid var(--border); display: flex; gap: 10px; }
+    .po-foot .btn-main { flex: 1; }
+    .po-foot .btn-sec { flex: 0 0 auto; padding: 15px 18px; }
+    .stepper { display: flex; gap: 6px; margin: 6px 0 18px; }
+    .stepper div { flex: 1; height: 4px; border-radius: 3px; background: var(--border); transition: background .3s; }
+    .stepper div.on { background: var(--green); }
+    .kyc-h { font-size: 24px; font-weight: 900; letter-spacing: -.5px; }
+    .kyc-p { color: var(--text-2); font-size: 13.5px; line-height: 1.5; margin: 6px 0 16px; }
+    .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fgrid .full { grid-column: 1 / -1; }
+    .fld label { display: block; font-size: 11.5px; font-weight: 800; color: var(--text-3); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
+    .fld input, .fld select {
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 12px; font-size: 15px; outline: none;
+      color: #FFF; -webkit-appearance: none; appearance: none; font-family: inherit; min-height: 48px;
+    }
+    .fld input:focus, .fld select:focus { border-color: var(--green); }
+    .fld.bad input, .fld.bad select { border-color: var(--red); }
+    .age-note { font-size: 12.5px; margin-top: 6px; font-weight: 700; }
+    .doc-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .doc-types button { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 12px 6px; font-size: 12.5px; font-weight: 800; color: var(--text-2); display: flex; flex-direction: column; align-items: center; gap: 7px; }
+    .doc-types button svg.i { width: 22px; height: 22px; }
+    .doc-types button.on { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+    .uploads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .upl {
+      position: relative; aspect-ratio: 1.45; border-radius: 14px; border: 1.5px dashed var(--border-hi); background: var(--card);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; overflow: hidden; padding: 8px;
+    }
+    .upl.full { grid-column: 1 / -1; aspect-ratio: 2.4; }
+    .upl b { font-size: 13px; }
+    .upl span { font-size: 11px; color: var(--text-3); }
+    .upl svg.i { color: var(--green); }
+    .upl input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .upl.has { border-style: solid; border-color: var(--green); }
+    .upl .ok { position: absolute; top: 6px; right: 6px; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #04130A; display: none; place-items: center; }
+    .upl.has .ok { display: grid; }
+    .upl .ok svg.i { width: 14px; height: 14px; stroke-width: 3; color: #04130A; }
+    .review { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 4px 14px; }
+    .review div { display: flex; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .review div:last-child { border-bottom: none; }
+    .review span { color: var(--text-2); }
+    .review b { text-align: right; }
+    .declare { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 13.5px; color: var(--text-2); line-height: 1.45; text-align: left; }
+    .declare .bx { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--border-hi); display: grid; place-items: center; flex-shrink: 0; }
+    .declare.on .bx { background: var(--green); border-color: var(--green); }
+    .declare .bx svg.i { width: 14px; height: 14px; stroke-width: 3; color: #04130A; opacity: 0; }
+    .declare.on .bx svg.i { opacity: 1; }
+    .kyc-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 7px; white-space: nowrap; }
+    .kyc-badge.none { background: var(--input); color: var(--text-2); border: 1px solid var(--border-hi); }
+    .kyc-badge.pending { background: rgba(56,189,248,.12); color: var(--cyan); }
+    .kyc-badge.approved { background: var(--green-dim); color: var(--green); }
+    .kyc-badge.rejected { background: var(--red-dim); color: var(--red); }
+    .state-card { text-align: center; padding: 26px 10px 8px; }
+    .state-card .sic { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 14px; display: grid; place-items: center; background: var(--green-dim); color: var(--green); }
+    .state-card .sic svg.i { width: 30px; height: 30px; }
+    .state-card b { font-size: 18px; display: block; }
+    .state-card p { color: var(--text-2); font-size: 13.5px; line-height: 1.5; margin-top: 6px; }
+    .wd-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .wd-row:last-child { border-bottom: none; }
+    .wd-row span { color: var(--text-2); font-size: 12px; display: block; }
+    .wd-input { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 14px; outline: none; font-family: 'JetBrains Mono', monospace; }
+    .wd-input:focus { border-color: var(--green); }
+
     /* ================= ASSET ICON ================= */
     .aico { display: block; flex-shrink: 0; border-radius: 50%; }
 
     /* ================= DESKTOP ================= */
     @media (min-width: 1024px) {
+      .page-over { left: 50%; right: auto; width: 560px; top: 4vh; bottom: 4vh; border: 1px solid var(--border); border-radius: 24px; transform: translate(-50%, 110%); }
+      .page-over.open { transform: translate(-50%, 0); }
       .shell { grid-template-columns: 430px 1fr; }
       .pane-main { border-right: 1px solid var(--border); }
       .detail { position: relative; inset: auto; transform: none; z-index: 1; height: 100%; }
@@ -481,6 +630,23 @@
   </defs>
 </svg>
 
+<div id="splash" aria-hidden="true">
+  <div class="splash-mark">
+    <svg viewBox="0 0 40 40">
+      <line class="sp-guide" x1="-14" y1="13" x2="54" y2="13"/><line class="sp-guide" x1="-14" y1="29" x2="54" y2="29"/>
+      <line class="sp-guide" x1="9" y1="-10" x2="9" y2="50"/><line class="sp-guide" x1="31" y1="-10" x2="31" y2="50"/>
+      <line class="sp-guide" x1="-6" y1="44" x2="46" y2="-4"/>
+      <rect class="sp-box" width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/>
+      <path class="sp-draw w" pathLength="1" d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z"/>
+      <path class="sp-draw g" pathLength="1" d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z"/>
+      <rect class="sp-draw k" pathLength="1" x="27.5" y="7" width="2.5" height="3.5" rx="1"/>
+      <rect class="sp-handle" x="8.4" y="12.4" width="1.2" height="1.2"/><rect class="sp-handle" x="8.4" y="28.4" width="1.2" height="1.2"/>
+      <rect class="sp-handle" x="30.4" y="13.4" width="1.2" height="1.2"/><rect class="sp-handle" x="26.9" y="9.9" width="1.2" height="1.2"/>
+    </svg>
+  </div>
+  <div class="sp-word"><div class="wm">MAX <span>BROKER</span></div><div class="rule"></div><div class="tag" id="spTag">Trade global markets 24/7</div></div>
+</div>
+
 <div class="shell">
   <!-- ================= MAIN PANE ================= -->
   <section class="pane-main">
@@ -498,11 +664,10 @@
           </div>
         </div>
 
-        <div class="acc-switch" id="accSwitch">
-          <div class="acc-thumb" id="accThumb"></div>
-          <button class="real on" id="accReal" onclick="setAccount('real')"><span class="dot"></span><span data-t="real"></span></button>
-          <button class="demo" id="accDemo" onclick="setAccount('demo')"><span class="dot"></span><span id="accDemoLbl"></span></button>
-        </div>
+        <button class="acc-chip" id="accChip" onclick="openSheet('accSheet')">
+          <span class="ad" id="accChipIc"></span><span id="accChipLbl"></span><span class="tagx" id="accChipTag"></span>
+          <svg class="i"><use href="#ic-down-chev"/></svg>
+        </button>
 
         <div class="balance-row">
           <div>
@@ -581,6 +746,20 @@
         </div>
 
         <div class="card-group">
+          <div class="gt" data-t="verification"></div>
+          <button class="li" onclick="openKyc()">
+            <div class="lic" style="color:var(--cyan);background:rgba(56,189,248,.12)"><svg class="i"><use href="#ic-shield"/></svg></div>
+            <div class="lt"><b data-t="kycTitle"></b><span id="kycSub"></span></div>
+            <span class="kyc-badge" id="kycBadge"></span>
+          </button>
+          <button class="li" onclick="openWithdraw()">
+            <div class="lic"><svg class="i"><use href="#ic-arrow-down"/></svg></div>
+            <div class="lt"><b data-t="withdraw"></b><span data-t="withdrawSub"></span></div>
+            <svg class="i chev"><use href="#ic-chev"/></svg>
+          </button>
+        </div>
+
+        <div class="card-group">
           <div class="gt" data-t="promotions"></div>
           <div class="li">
             <div class="lic" style="color:var(--green);background:var(--green-dim)"><svg class="i"><use href="#ic-gift"/></svg></div>
@@ -639,13 +818,16 @@
         <div class="r"><b id="dPayout">—</b><span data-t="payout"></span></div>
       </div>
 
-      <div class="chart-wrap" id="chartWrap"><canvas id="chart"></canvas></div>
+      <div class="chart-wrap" id="chartWrap"><canvas id="chart"></canvas>
+        <button class="live-btn hidden" id="liveBtn" onclick="goLive()"><svg class="i"><use href="#ic-chev"/></svg><span data-t="now"></span></button>
+      </div>
 
       <div class="chart-ctrl" id="tfs">
-        <button class="tf on" data-tf="5">5S</button>
-        <button class="tf" data-tf="15">15S</button>
-        <button class="tf" data-tf="30">30S</button>
-        <button class="tf" data-tf="60">1M</button>
+        <button class="tf" data-r="0">15M</button>
+        <button class="tf on" data-r="1">1H</button>
+        <button class="tf" data-r="2">4H</button>
+        <button class="tf" data-r="3">1D</button>
+        <button class="tf" data-r="4">7D</button>
         <span class="sep"></span>
         <button class="ctype" id="ctLine" onclick="setChartType('line')" aria-label="Line"><svg class="i"><use href="#ic-line"/></svg></button>
         <button class="ctype on" id="ctCandle" onclick="setChartType('candle')" aria-label="Candles"><svg class="i"><use href="#ic-candles"/></svg></button>
@@ -704,6 +886,45 @@
   <div class="summary" id="depSummary"></div>
   <button class="btn-main" onclick="confirmDeposit()"><span data-t="confirmDeposit"></span><svg class="i"><use href="#ic-arrow-up"/></svg></button>
 </div>
+
+<!-- ================= ACCOUNT SHEET ================= -->
+<div class="sheet" id="accSheet">
+  <div class="grab"></div>
+  <h3><span data-t="accounts"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
+  <button class="acc-opt" id="optReal" onclick="pickAccount('real')">
+    <div class="oi"><svg class="i"><use href="#ic-wallet"/></svg></div>
+    <div class="ot"><b data-t="realAccount"></b><span data-t="realAccountSub"></span></div>
+    <div class="ov" id="optRealBal"></div>
+    <div class="ck"><svg class="i"><use href="#ic-check"/></svg></div>
+  </button>
+  <button class="acc-opt demo" id="optDemo" onclick="pickAccount('demo')">
+    <div class="oi"><svg class="i"><use href="#ic-flask"/></svg></div>
+    <div class="ot"><b data-t="demoAccount"></b><span id="optDemoSub"></span></div>
+    <div class="ov" id="optDemoBal"></div>
+    <div class="ck"><svg class="i"><use href="#ic-check"/></svg></div>
+  </button>
+  <div class="sheet-actions">
+    <button class="btn-main" onclick="closeSheets(); openDeposit()"><svg class="i"><use href="#ic-plus"/></svg><span data-t="deposit"></span></button>
+    <button class="btn-sec" onclick="closeSheets(); openWithdraw()"><svg class="i"><use href="#ic-arrow-down"/></svg><span data-t="withdraw"></span></button>
+  </div>
+</div>
+
+<!-- ================= WITHDRAW SHEET ================= -->
+<div class="sheet" id="wdSheet">
+  <div class="grab"></div>
+  <h3><span data-t="withdraw"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
+  <div id="wdBody"></div>
+</div>
+
+<!-- ================= KYC PAGE ================= -->
+<section class="page-over" id="kycPage">
+  <div class="po-head">
+    <button class="icon-btn" onclick="closeKyc()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button>
+    <b data-t="kycTitle"></b>
+  </div>
+  <div class="po-body" id="kycBody"></div>
+  <div class="po-foot" id="kycFoot"></div>
+</section>
 
 <div class="toast" id="toast"><div class="tic" id="toastIc"></div><div><b id="toastT"></b><span id="toastS"></span></div></div>
 
@@ -851,6 +1072,102 @@ const T = {
     tFavAdd: 'Ajouté aux favoris', tFavRemove: 'Retiré des favoris', tMin: 'Le trade minimum est de 1 $', tConn: 'Reconnexion…'
   }
 };
+const T2 = {
+  en: {
+    now: 'Now', realChip: 'Real account', demoChip: 'Demo account', withdraw: 'Withdraw', withdrawSub: 'Send funds to your wallet or bank',
+    verification: 'Verification', kycTitle: 'Identity verification', kycNone: 'Not verified', kycPending: 'Under review', kycApproved: 'Verified', kycRejected: 'Rejected',
+    kycNoneSub: 'Required to withdraw', kycPendingSub: 'We are reviewing your documents', kycApprovedSub: 'You can withdraw', kycRejectedSub: 'Please submit again',
+    kycIntro: 'To make withdrawals we need to confirm who you are and that you are 18 or older. It takes about 3 minutes.',
+    step1: 'Personal details', step2: 'Identity document', step3: 'Review and submit',
+    fFirst: 'First name', fLast: 'Last name', fDob: 'Date of birth', fNat: 'Nationality', fCountry: 'Country of residence', fAddress: 'Address', fCity: 'City', fPostal: 'Postal code', fPhone: 'Phone (optional)',
+    ageIs: 'Age', years: 'years', under18: 'You must be 18 or older to verify.',
+    docId: 'ID card', docPassport: 'Passport', docDriving: 'Driving licence', fDocNum: 'Document number', fDocExp: 'Expiry date', fDocIssuer: 'Issuing country',
+    upFront: 'Front of document', upBack: 'Back of document', upSelfie: 'Selfie holding the document', upHint: 'Tap to take a photo or upload',
+    declare: 'I confirm that this information is true and that I am 18 or older.',
+    cont: 'Continue', back: 'Back', submitReview: 'Submit for review', select: 'Select…',
+    kycSent: 'Documents submitted', kycSentS: 'We will review them shortly.',
+    errRequired: 'Fill in all required fields.', errPhotos: 'Add all required photos.', errDocExp: 'This document has expired.', errDeclare: 'Please confirm the declaration.', errUpload: 'Could not submit. Try again.',
+    pendingTitle: 'Verification under review', pendingText: 'Your documents were received. You will be able to withdraw as soon as they are approved.',
+    approvedTitle: 'Identity verified', approvedText: 'Your account is verified. Withdrawals are enabled.',
+    rejectedTitle: 'Verification rejected', resubmit: 'Submit again', startKyc: 'Start verification', close: 'Close',
+    wdNeedKyc: 'Verify your identity to withdraw', wdNeedKycText: 'For your security, withdrawals require an approved identity verification.',
+    wdPendingKyc: 'Your verification is under review. Withdrawals open as soon as it is approved.',
+    wdDest: 'Wallet address or IBAN', available: 'Available', max: 'Max', wdMin: 'Minimum withdrawal is $10',
+    wdSent: 'Withdrawal requested', wdSentS: 'Pending review', wdHistory: 'Recent withdrawals', wdpending: 'Pending', wdpaid: 'Paid', wdrejected: 'Rejected',
+    wdSubmit: 'Request withdrawal', wdErr: 'Could not request withdrawal', wdBadDest: 'Enter a valid address or IBAN', pickedDemo: 'Switched to demo account', pickedReal: 'Switched to real account'
+  },
+  pt: {
+    now: 'Agora', realChip: 'Conta real', demoChip: 'Conta demo', withdraw: 'Levantar', withdrawSub: 'Enviar fundos para a sua carteira ou banco',
+    verification: 'Verificação', kycTitle: 'Verificação de identidade', kycNone: 'Não verificado', kycPending: 'Em análise', kycApproved: 'Verificado', kycRejected: 'Rejeitado',
+    kycNoneSub: 'Obrigatória para levantar', kycPendingSub: 'Estamos a analisar os seus documentos', kycApprovedSub: 'Já pode levantar', kycRejectedSub: 'Submeta novamente',
+    kycIntro: 'Para fazer levantamentos precisamos de confirmar quem é e que tem 18 anos ou mais. Demora cerca de 3 minutos.',
+    step1: 'Dados pessoais', step2: 'Documento de identificação', step3: 'Rever e submeter',
+    fFirst: 'Nome próprio', fLast: 'Apelido', fDob: 'Data de nascimento', fNat: 'Nacionalidade', fCountry: 'País de residência', fAddress: 'Morada', fCity: 'Cidade', fPostal: 'Código postal', fPhone: 'Telemóvel (opcional)',
+    ageIs: 'Idade', years: 'anos', under18: 'Tem de ter 18 anos ou mais para se verificar.',
+    docId: 'Cartão de Cidadão', docPassport: 'Passaporte', docDriving: 'Carta de condução', fDocNum: 'Número do documento', fDocExp: 'Data de validade', fDocIssuer: 'País emissor',
+    upFront: 'Frente do documento', upBack: 'Verso do documento', upSelfie: 'Selfie a segurar o documento', upHint: 'Toque para tirar foto ou carregar',
+    declare: 'Confirmo que estas informações são verdadeiras e que tenho 18 anos ou mais.',
+    cont: 'Continuar', back: 'Voltar', submitReview: 'Submeter para análise', select: 'Selecionar…',
+    kycSent: 'Documentos submetidos', kycSentS: 'Vamos analisá-los em breve.',
+    errRequired: 'Preencha todos os campos obrigatórios.', errPhotos: 'Adicione todas as fotografias.', errDocExp: 'Este documento está fora da validade.', errDeclare: 'Confirme a declaração.', errUpload: 'Não foi possível submeter. Tente novamente.',
+    pendingTitle: 'Verificação em análise', pendingText: 'Recebemos os seus documentos. Poderá levantar assim que forem aprovados.',
+    approvedTitle: 'Identidade verificada', approvedText: 'A sua conta está verificada. Os levantamentos estão ativos.',
+    rejectedTitle: 'Verificação rejeitada', resubmit: 'Submeter novamente', startKyc: 'Iniciar verificação', close: 'Fechar',
+    wdNeedKyc: 'Verifique a sua identidade para levantar', wdNeedKycText: 'Por segurança, os levantamentos exigem uma verificação de identidade aprovada.',
+    wdPendingKyc: 'A sua verificação está em análise. Os levantamentos ficam disponíveis assim que for aprovada.',
+    wdDest: 'Endereço da carteira ou IBAN', available: 'Disponível', max: 'Máx.', wdMin: 'O levantamento mínimo é $10',
+    wdSent: 'Levantamento pedido', wdSentS: 'A aguardar análise', wdHistory: 'Levantamentos recentes', wdpending: 'Pendente', wdpaid: 'Pago', wdrejected: 'Rejeitado',
+    wdSubmit: 'Pedir levantamento', wdErr: 'Não foi possível pedir o levantamento', wdBadDest: 'Introduza um endereço ou IBAN válido', pickedDemo: 'Mudou para a conta demo', pickedReal: 'Mudou para a conta real'
+  },
+  es: {
+    now: 'Ahora', realChip: 'Cuenta real', demoChip: 'Cuenta demo', withdraw: 'Retirar', withdrawSub: 'Envía fondos a tu monedero o banco',
+    verification: 'Verificación', kycTitle: 'Verificación de identidad', kycNone: 'No verificado', kycPending: 'En revisión', kycApproved: 'Verificado', kycRejected: 'Rechazado',
+    kycNoneSub: 'Necesaria para retirar', kycPendingSub: 'Estamos revisando tus documentos', kycApprovedSub: 'Ya puedes retirar', kycRejectedSub: 'Envíala de nuevo',
+    kycIntro: 'Para retirar necesitamos confirmar quién eres y que tienes 18 años o más. Tarda unos 3 minutos.',
+    step1: 'Datos personales', step2: 'Documento de identidad', step3: 'Revisar y enviar',
+    fFirst: 'Nombre', fLast: 'Apellidos', fDob: 'Fecha de nacimiento', fNat: 'Nacionalidad', fCountry: 'País de residencia', fAddress: 'Dirección', fCity: 'Ciudad', fPostal: 'Código postal', fPhone: 'Teléfono (opcional)',
+    ageIs: 'Edad', years: 'años', under18: 'Debes tener 18 años o más para verificarte.',
+    docId: 'DNI / ID', docPassport: 'Pasaporte', docDriving: 'Permiso de conducir', fDocNum: 'Número del documento', fDocExp: 'Fecha de caducidad', fDocIssuer: 'País emisor',
+    upFront: 'Parte delantera', upBack: 'Parte trasera', upSelfie: 'Selfie sosteniendo el documento', upHint: 'Toca para hacer una foto o subirla',
+    declare: 'Confirmo que esta información es verdadera y que tengo 18 años o más.',
+    cont: 'Continuar', back: 'Atrás', submitReview: 'Enviar para revisión', select: 'Seleccionar…',
+    kycSent: 'Documentos enviados', kycSentS: 'Los revisaremos en breve.',
+    errRequired: 'Rellena todos los campos obligatorios.', errPhotos: 'Añade todas las fotos.', errDocExp: 'Este documento está caducado.', errDeclare: 'Confirma la declaración.', errUpload: 'No se pudo enviar. Inténtalo de nuevo.',
+    pendingTitle: 'Verificación en revisión', pendingText: 'Hemos recibido tus documentos. Podrás retirar en cuanto se aprueben.',
+    approvedTitle: 'Identidad verificada', approvedText: 'Tu cuenta está verificada. Los retiros están activos.',
+    rejectedTitle: 'Verificación rechazada', resubmit: 'Enviar de nuevo', startKyc: 'Iniciar verificación', close: 'Cerrar',
+    wdNeedKyc: 'Verifica tu identidad para retirar', wdNeedKycText: 'Por seguridad, los retiros requieren una verificación de identidad aprobada.',
+    wdPendingKyc: 'Tu verificación está en revisión. Los retiros se activan en cuanto se apruebe.',
+    wdDest: 'Dirección del monedero o IBAN', available: 'Disponible', max: 'Máx.', wdMin: 'El retiro mínimo es $10',
+    wdSent: 'Retiro solicitado', wdSentS: 'Pendiente de revisión', wdHistory: 'Retiros recientes', wdpending: 'Pendiente', wdpaid: 'Pagado', wdrejected: 'Rechazado',
+    wdSubmit: 'Solicitar retiro', wdErr: 'No se pudo solicitar el retiro', wdBadDest: 'Introduce una dirección o IBAN válido', pickedDemo: 'Cambiaste a la cuenta demo', pickedReal: 'Cambiaste a la cuenta real'
+  },
+  fr: {
+    now: 'Maintenant', realChip: 'Compte réel', demoChip: 'Compte démo', withdraw: 'Retirer', withdrawSub: 'Envoyer des fonds vers votre portefeuille ou banque',
+    verification: 'Vérification', kycTitle: "Vérification d'identité", kycNone: 'Non vérifié', kycPending: 'En cours', kycApproved: 'Vérifié', kycRejected: 'Refusé',
+    kycNoneSub: 'Requise pour retirer', kycPendingSub: 'Nous examinons vos documents', kycApprovedSub: 'Vous pouvez retirer', kycRejectedSub: 'Veuillez soumettre à nouveau',
+    kycIntro: 'Pour effectuer des retraits, nous devons confirmer votre identité et que vous avez 18 ans ou plus. Cela prend environ 3 minutes.',
+    step1: 'Informations personnelles', step2: "Pièce d'identité", step3: 'Vérifier et envoyer',
+    fFirst: 'Prénom', fLast: 'Nom', fDob: 'Date de naissance', fNat: 'Nationalité', fCountry: 'Pays de résidence', fAddress: 'Adresse', fCity: 'Ville', fPostal: 'Code postal', fPhone: 'Téléphone (facultatif)',
+    ageIs: 'Âge', years: 'ans', under18: 'Vous devez avoir 18 ans ou plus.',
+    docId: "Carte d'identité", docPassport: 'Passeport', docDriving: 'Permis de conduire', fDocNum: 'Numéro du document', fDocExp: "Date d'expiration", fDocIssuer: 'Pays émetteur',
+    upFront: 'Recto du document', upBack: 'Verso du document', upSelfie: 'Selfie avec le document', upHint: 'Touchez pour prendre une photo ou importer',
+    declare: "Je confirme que ces informations sont exactes et que j'ai 18 ans ou plus.",
+    cont: 'Continuer', back: 'Retour', submitReview: 'Envoyer pour vérification', select: 'Sélectionner…',
+    kycSent: 'Documents envoyés', kycSentS: 'Nous les examinerons rapidement.',
+    errRequired: 'Remplissez tous les champs obligatoires.', errPhotos: 'Ajoutez toutes les photos.', errDocExp: 'Ce document est expiré.', errDeclare: 'Veuillez confirmer la déclaration.', errUpload: "Envoi impossible. Réessayez.",
+    pendingTitle: 'Vérification en cours', pendingText: 'Vos documents ont été reçus. Vous pourrez retirer dès leur approbation.',
+    approvedTitle: 'Identité vérifiée', approvedText: 'Votre compte est vérifié. Les retraits sont activés.',
+    rejectedTitle: 'Vérification refusée', resubmit: 'Soumettre à nouveau', startKyc: 'Commencer la vérification', close: 'Fermer',
+    wdNeedKyc: 'Vérifiez votre identité pour retirer', wdNeedKycText: "Pour votre sécurité, les retraits nécessitent une vérification d'identité approuvée.",
+    wdPendingKyc: 'Votre vérification est en cours. Les retraits seront disponibles dès son approbation.',
+    wdDest: 'Adresse du portefeuille ou IBAN', available: 'Disponible', max: 'Max', wdMin: 'Le retrait minimum est de 10 $',
+    wdSent: 'Retrait demandé', wdSentS: 'En attente de vérification', wdHistory: 'Retraits récents', wdpending: 'En attente', wdpaid: 'Payé', wdrejected: 'Refusé',
+    wdSubmit: 'Demander un retrait', wdErr: 'Impossible de demander le retrait', wdBadDest: 'Saisissez une adresse ou un IBAN valide', pickedDemo: 'Compte démo sélectionné', pickedReal: 'Compte réel sélectionné'
+  }
+};
+for (const l of Object.keys(T2)) Object.assign(T[l], T2[l]);
+
 let lang = localStorage.getItem('maxbroker_lang') || 'en';
 if (!T[lang]) lang = 'en';
 const t = k => (T[lang] && T[lang][k]) || T.en[k] || k;
@@ -990,14 +1307,17 @@ function setLang(l) { lang = l; localStorage.setItem('maxbroker_lang', l); apply
    ===================================================================== */
 function renderAccount() {
   const isDemo = accountType === 'demo';
-  $('accReal').classList.toggle('on', !isDemo);
-  $('accDemo').classList.toggle('on', isDemo);
-  $('accDemoLbl').textContent = hasDemo() ? t('demo') : '+ ' + t('demo');
-  const target = isDemo ? $('accDemo') : $('accReal');
-  const th = $('accThumb');
-  th.style.left = target.offsetLeft + 'px';
-  th.style.width = target.offsetWidth + 'px';
-  th.classList.toggle('demo', isDemo);
+  const chip = $('accChip');
+  chip.classList.toggle('demo', isDemo);
+  $('accChipIc').innerHTML = ico(isDemo ? 'ic-flask' : 'ic-wallet');
+  $('accChipLbl').textContent = t(isDemo ? 'demoChip' : 'realChip');
+  $('accChipTag').textContent = t(isDemo ? 'demo' : 'real');
+
+  $('optReal').classList.toggle('on', !isDemo);
+  $('optDemo').classList.toggle('on', isDemo);
+  $('optRealBal').textContent = money(user.wallets.real);
+  $('optDemoBal').innerHTML = hasDemo() ? money(user.wallets.demo) : `<span class="pill-btn orange">${t('generateShort')}</span>`;
+  $('optDemoSub').textContent = hasDemo() ? t('demoReady') : t('demoNone');
 
   const v = bal();
   const [i, c] = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
@@ -1018,6 +1338,25 @@ function renderAccount() {
   renderTradePanel();
 }
 
+function pickAccount(type) {
+  if (type === 'demo' && !hasDemo()) { closeSheets(); createDemo(); return; }
+  const changed = accountType !== type;
+  accountType = type;
+  renderAccount(); renderTrades();
+  closeSheets();
+  if (changed) toast(type === 'demo' ? 'warn' : 'ok', t(type === 'demo' ? 'pickedDemo' : 'pickedReal'), money(bal()));
+}
+
+/* ---------- sheets ---------- */
+function openSheet(id) {
+  document.querySelectorAll('.sheet').forEach(x => x.classList.toggle('on', x.id === id));
+  $('sheetBg').classList.add('on');
+}
+function closeSheets() {
+  document.querySelectorAll('.sheet').forEach(x => x.classList.remove('on'));
+  $('sheetBg').classList.remove('on');
+}
+
 function setAccount(type) {
   if (type === 'demo' && !hasDemo()) { createDemo(); return; }
   accountType = type;
@@ -1027,7 +1366,7 @@ function setAccount(type) {
 function mainCta() { accountType === 'demo' ? refillDemo() : openDeposit(); }
 
 async function createDemo() {
-  if (hasDemo()) { setAccount('demo'); if (window.innerWidth < 1024 && $('detail').classList.contains('open')) renderTradePanel(); return; }
+  if (hasDemo()) { setAccount('demo'); return; }
   try {
     const r = await fetch('/api/wallet/create-demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id }) });
     const d = await r.json();
@@ -1182,7 +1521,7 @@ function openDetail(sym) {
   $('detail').classList.add('open');
   $('detail').querySelector('.d-scroll').scrollTop = 0;
   $('expPop').classList.remove('on');
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: sym }));
+  requestSeries();
   renderDetail(); renderTradePanel(); setDTab('open');
   requestAnimationFrame(resizeChart);
 }
@@ -1354,6 +1693,10 @@ function renderProfile() {
   b.textContent = hasDemo() ? t('refill') : t('generateShort');
   b.onclick = hasDemo() ? refillDemo : createDemo;
   $('promoStatus').textContent = user.firstDepositAt ? t('promoUsed') : t('promoActive');
+  const st = kycStatus(), cap = st.charAt(0).toUpperCase() + st.slice(1);
+  $('kycBadge').className = 'kyc-badge ' + st;
+  $('kycBadge').textContent = t('kyc' + cap);
+  $('kycSub').textContent = t('kyc' + cap + 'Sub');
 }
 function logout() { localStorage.removeItem('maxbroker_user'); location.href = '/'; }
 
@@ -1376,8 +1719,8 @@ function renderDepSummary() {
     <div><span>${t('bonus')} MAX100</span><b class="up">+${money(bonus)}</b></div>
     <div class="tot"><span>${t('youGet')}</span><b>${money(v + bonus)}</b></div>`;
 }
-function openDeposit() { renderDeposit(); $('sheetBg').classList.add('on'); $('depSheet').classList.add('on'); }
-function closeDeposit() { $('sheetBg').classList.remove('on'); $('depSheet').classList.remove('on'); }
+function openDeposit() { renderDeposit(); openSheet('depSheet'); }
+function closeDeposit() { closeSheets(); }
 async function confirmDeposit() {
   const v = parseFloat(($('depAmt').value || '0').replace(',', '.'));
   if (!(v >= 10)) { $('depAmt').focus(); return; }
@@ -1394,10 +1737,21 @@ async function confirmDeposit() {
 }
 
 /* =====================================================================
-   CHART
+   CHART — ranges, pan (drag), zoom (pinch / wheel)
    ===================================================================== */
+const RANGES = [
+  { k: '15M', res: 5, n: 150 },
+  { k: '1H', res: 30, n: 120 },
+  { k: '4H', res: 120, n: 120 },
+  { k: '1D', res: 900, n: 96 },
+  { k: '7D', res: 3600, n: 168 }
+];
+let rangeIdx = 1;
+let series = { sym: null, res: 0, c: [] };
+let viewN = 120, viewOff = 0, lastStep = 4;
 const cv = $('chart'), cx = cv.getContext('2d');
 let dpr = 1, cw = 0, ch = 0;
+
 function resizeChart() {
   const r = $('chartWrap').getBoundingClientRect();
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1407,104 +1761,157 @@ function resizeChart() {
 }
 window.addEventListener('resize', () => { resizeChart(); renderAccount(); });
 
-document.querySelectorAll('.tf').forEach(b => b.onclick = () => {
-  tf = Number(b.dataset.tf);
-  document.querySelectorAll('.tf').forEach(x => x.classList.toggle('on', x === b));
-});
+document.querySelectorAll('.tf').forEach(b => b.onclick = () => setRange(Number(b.dataset.r)));
+function setRange(i) {
+  rangeIdx = i;
+  document.querySelectorAll('.tf').forEach(x => x.classList.toggle('on', Number(x.dataset.r) === i));
+  requestSeries();
+}
+function requestSeries() {
+  if (!selected) return;
+  const r = RANGES[rangeIdx];
+  series = { sym: selected, res: r.res, c: [] };
+  viewN = r.n; viewOff = 0;
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: selected, res: r.res }));
+}
+function goLive() { viewOff = 0; viewN = RANGES[rangeIdx].n; }
 function setChartType(x) { chartType = x; $('ctLine').classList.toggle('on', x === 'line'); $('ctCandle').classList.toggle('on', x === 'candle'); }
 
-function aggregate(c5, sec) {
-  if (sec === 5) return c5;
-  const ms = sec * 1000, out = [];
-  for (const c of c5) {
-    const b = Math.floor(c.time / ms) * ms;
-    const last = out[out.length - 1];
-    if (last && last.time === b) { last.high = Math.max(last.high, c.high); last.low = Math.min(last.low, c.low); last.close = c.close; }
-    else out.push({ time: b, open: c.open, high: c.high, low: c.low, close: c.close });
+function pushPrice(sym, price, now) {
+  if (series.sym !== sym || !series.c.length) return;
+  const ms = series.res * 1000, b = Math.floor(now / ms) * ms;
+  const last = series.c[series.c.length - 1];
+  if (last.time === b) {
+    last.close = price; if (price > last.high) last.high = price; if (price < last.low) last.low = price;
+  } else if (b > last.time) {
+    series.c.push({ time: b, open: last.close, high: Math.max(last.close, price), low: Math.min(last.close, price), close: price });
+    if (viewOff > 0) viewOff += 1;
   }
-  return out;
+}
+
+/* gestures */
+const ptrs = new Map();
+let gStart = null;
+const snap = () => ({ pts: [...ptrs.values()].map(p => ({ x: p.x, y: p.y })), n: viewN, off: viewOff });
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); gStart = snap(); });
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...ptrs.values()];
+  if (pts.length === 1 && gStart.pts.length === 1) {
+    viewOff = gStart.off + (pts[0].x - gStart.pts[0].x) / lastStep;
+  } else if (pts.length >= 2 && gStart.pts.length >= 2) {
+    const d0 = Math.hypot(gStart.pts[0].x - gStart.pts[1].x, gStart.pts[0].y - gStart.pts[1].y) || 1;
+    const d1 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    viewN = gStart.n * d0 / d1;
+  }
+  clampView();
+});
+const endPtr = e => { ptrs.delete(e.pointerId); gStart = snap(); };
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) viewOff -= e.deltaX / lastStep;
+  else viewN *= e.deltaY > 0 ? 1.12 : 0.89;
+  clampView();
+}, { passive: false });
+cv.addEventListener('dblclick', goLive);
+function clampView() {
+  const len = series.c.length;
+  viewN = Math.max(15, Math.min(viewN, Math.max(15, Math.min(len || 15, 600))));
+  viewOff = Math.max(0, Math.min(viewOff, Math.max(0, len - viewN)));
+}
+
+function timeLabel(ms) {
+  const d = new Date(ms), res = series.res;
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (res < 30) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  if (res >= 3600) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (res >= 900 && d.getHours() === 0 && d.getMinutes() === 0) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return hm;
 }
 
 function drawChart() {
   requestAnimationFrame(drawChart);
   const visibleDetail = window.innerWidth >= 1024 || $('detail').classList.contains('open');
   if (!visibleDetail || !selected || !cw) return;
-  const a = assets[selected], src = history[selected];
-  if (!a || !src || !src.length) return;
-
+  const a = assets[selected];
+  $('liveBtn').classList.toggle('hidden', viewOff < 1);
   cx.clearRect(0, 0, cw, ch);
+  if (!a || series.sym !== selected || !series.c.length) return;
+
+  clampView();
   const axisW = 74, timeH = 26, plotW = cw - axisW, plotH = ch - timeH;
-  const slot = chartType === 'candle' ? 11 : 6;
-  const n = Math.max(12, Math.floor(plotW / slot));
-  const data = aggregate(src, tf).slice(-n);
+  const len = series.c.length;
+  const offI = Math.floor(viewOff), offF = viewOff - offI;
+  const end = len - offI;
+  const n = viewN;
+  const startI = Math.max(0, Math.floor(end - n - 1));
+  const data = series.c.slice(startI, end);
+  const step = plotW / n; lastStep = step;
+  const X = i => plotW - (data.length - 1 - i + 0.5) * step + offF * step;
 
   let mn = Infinity, mx = -Infinity;
-  data.forEach(c => { mn = Math.min(mn, chartType === 'candle' ? c.low : c.close); mx = Math.max(mx, chartType === 'candle' ? c.high : c.close); });
-  openTrades.filter(o => o.symbol === selected).forEach(o => { mn = Math.min(mn, o.entryPrice); mx = Math.max(mx, o.entryPrice); });
+  data.forEach((c, i) => { const x = X(i); if (x < -step || x > plotW + step) return; mn = Math.min(mn, chartType === 'candle' ? c.low : c.close); mx = Math.max(mx, chartType === 'candle' ? c.high : c.close); });
+  if (offI === 0) openTrades.filter(o => o.symbol === selected).forEach(o => { mn = Math.min(mn, o.entryPrice); mx = Math.max(mx, o.entryPrice); });
+  if (!isFinite(mn)) return;
   const pad = (mx - mn) * 0.14 || a.price * 0.0005;
   mn -= pad; mx += pad;
   const Y = p => 12 + (1 - (p - mn) / (mx - mn)) * (plotH - 24);
-  const step = plotW / n;
-  const X = i => (n - data.length) * step + i * step + step / 2;
 
-  // dotted grid
+  cx.save();
+  cx.beginPath(); cx.rect(0, 0, plotW, ch); cx.clip();
   cx.fillStyle = 'rgba(255,255,255,.07)';
   for (let gx = 18; gx < plotW; gx += 22) for (let gy = 14; gy < plotH; gy += 22) cx.fillRect(gx, gy, 1, 1);
 
-  // price labels
-  cx.font = '600 12px "JetBrains Mono", monospace';
-  cx.textBaseline = 'middle';
-  const ticks = 5;
-  for (let i = 0; i <= ticks; i++) {
-    const p = mn + (mx - mn) * (i / ticks);
-    const y = Y(p);
-    if (y < 10 || y > plotH - 6) continue;
-    cx.fillStyle = '#5B6680';
-    cx.fillText(fmtPx(selected, p), plotW + 8, y);
-  }
-
   // time labels
-  cx.fillStyle = '#5B6680';
-  cx.textBaseline = 'alphabetic';
-  const every = Math.ceil(90 / step);
+  cx.font = '600 11.5px "JetBrains Mono", monospace';
+  cx.fillStyle = '#5B6680'; cx.textBaseline = 'alphabetic';
+  const every = Math.max(1, Math.ceil(95 / step));
   data.forEach((c, i) => {
-    if ((data.length - 1 - i) % every !== 0 || i === data.length - 1) return;
-    const d = new Date(c.time);
-    const lbl = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: tf < 60 ? '2-digit' : undefined, hour12: false });
-    const w = cx.measureText(lbl).width;
-    const x = X(i) - w / 2;
-    if (x > 0 && x + w < plotW) cx.fillText(lbl, x, ch - 7);
+    const idx = startI + i;
+    if (idx % every !== 0) return;
+    const lbl = timeLabel(c.time), w = cx.measureText(lbl).width, x = X(i) - w / 2;
+    if (x > 2 && x + w < plotW - 2) cx.fillText(lbl, x, ch - 7);
   });
 
-  const lastUp = data.length > 1 ? a.price >= data[data.length - 2].close : true;
+  const live = offI === 0;
+  const prevClose = data.length > 1 ? data[data.length - 2].close : a.price;
+  const lastUp = a.price >= prevClose;
   const col = lastUp ? '#00E676' : '#FF3B69';
 
   if (chartType === 'candle') {
-    const bw = Math.max(3, step * 0.62);
+    const bw = Math.max(1, step * 0.64);
     data.forEach((c, i) => {
-      const x = X(i), up = c.close >= c.open, cc = up ? '#00E676' : '#FF3B69';
-      cx.strokeStyle = cc; cx.lineWidth = 1.3;
-      cx.beginPath(); cx.moveTo(Math.round(x) + .5, Y(c.high)); cx.lineTo(Math.round(x) + .5, Y(c.low)); cx.stroke();
-      const top = Math.min(Y(c.open), Y(c.close)), h = Math.max(1.5, Math.abs(Y(c.close) - Y(c.open)));
+      const x = X(i); if (x < -step || x > plotW + step) return;
+      const up = c.close >= c.open, cc = up ? '#00E676' : '#FF3B69';
+      cx.strokeStyle = cc; cx.lineWidth = Math.min(1.4, Math.max(.8, step * .15));
+      cx.beginPath(); cx.moveTo(x, Y(c.high)); cx.lineTo(x, Y(c.low)); cx.stroke();
+      const top = Math.min(Y(c.open), Y(c.close)), h = Math.max(1.2, Math.abs(Y(c.close) - Y(c.open)));
       cx.fillStyle = cc;
-      cx.beginPath(); cx.roundRect ? cx.roundRect(x - bw / 2, top, bw, h, 1.5) : cx.rect(x - bw / 2, top, bw, h); cx.fill();
+      if (bw > 3 && cx.roundRect) { cx.beginPath(); cx.roundRect(x - bw / 2, top, bw, h, 1.2); cx.fill(); }
+      else cx.fillRect(x - bw / 2, top, bw, h);
     });
   } else {
     cx.beginPath();
     data.forEach((c, i) => i ? cx.lineTo(X(i), Y(c.close)) : cx.moveTo(X(i), Y(c.close)));
-    cx.strokeStyle = col; cx.lineWidth = 2.4; cx.lineJoin = 'round'; cx.stroke();
+    cx.strokeStyle = col; cx.lineWidth = 2.2; cx.lineJoin = 'round'; cx.stroke();
     cx.lineTo(X(data.length - 1), plotH); cx.lineTo(X(0), plotH); cx.closePath();
     const g = cx.createLinearGradient(0, 0, 0, plotH);
-    g.addColorStop(0, lastUp ? 'rgba(0,230,118,.22)' : 'rgba(255,59,105,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    g.addColorStop(0, lastUp ? 'rgba(0,230,118,.2)' : 'rgba(255,59,105,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     cx.fillStyle = g; cx.fill();
-    const lx = X(data.length - 1), ly = Y(a.price);
-    cx.fillStyle = col; cx.beginPath(); cx.arc(lx, ly, 4, 0, Math.PI * 2); cx.fill();
-    cx.globalAlpha = .25 + .2 * Math.sin(Date.now() / 250); cx.beginPath(); cx.arc(lx, ly, 9, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = 1;
+    if (live) {
+      const lx = X(data.length - 1), ly = Y(a.price);
+      cx.fillStyle = col; cx.beginPath(); cx.arc(lx, ly, 4, 0, Math.PI * 2); cx.fill();
+      cx.globalAlpha = .25 + .2 * Math.sin(Date.now() / 250); cx.beginPath(); cx.arc(lx, ly, 9, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = 1;
+    }
   }
 
   // open trade markers
   openTrades.filter(o => o.symbol === selected).forEach(o => {
-    const y = Y(o.entryPrice), up = o.direction === 'CALL', oc = up ? '#00E676' : '#FF3B69';
+    const y = Y(o.entryPrice); if (y < 0 || y > plotH) return;
+    const up = o.direction === 'CALL', oc = up ? '#00E676' : '#FF3B69';
     cx.strokeStyle = oc; cx.globalAlpha = .75; cx.setLineDash([5, 4]); cx.lineWidth = 1.2;
     cx.beginPath(); cx.moveTo(0, y); cx.lineTo(plotW, y); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
     const left = Math.max(0, Math.ceil((o.expiresAt - Date.now()) / 1000));
@@ -1512,25 +1919,250 @@ function drawChart() {
     cx.font = '700 11px "JetBrains Mono", monospace';
     const w = cx.measureText(lbl).width + 30;
     cx.fillStyle = oc; cx.beginPath(); cx.roundRect ? cx.roundRect(8, y - 10, w, 20, 6) : cx.rect(8, y - 10, w, 20); cx.fill();
-    const fg = up ? '#04130A' : '#FFF';
-    cx.fillStyle = fg; cx.beginPath();
+    cx.fillStyle = up ? '#04130A' : '#FFF'; cx.beginPath();
     if (up) { cx.moveTo(15, y + 3.5); cx.lineTo(19.5, y - 3.5); cx.lineTo(24, y + 3.5); }
     else { cx.moveTo(15, y - 3.5); cx.lineTo(19.5, y + 3.5); cx.lineTo(24, y - 3.5); }
     cx.closePath(); cx.fill();
     cx.textBaseline = 'middle'; cx.fillText(lbl, 30, y + .5);
   });
 
-  // current price line + tag
+  // current price line
   const py = Y(a.price);
-  cx.strokeStyle = col; cx.globalAlpha = .9; cx.setLineDash([4, 4]); cx.lineWidth = 1;
-  cx.beginPath(); cx.moveTo(0, Math.round(py) + .5); cx.lineTo(plotW, Math.round(py) + .5); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
+  if (py > 0 && py < plotH) {
+    cx.strokeStyle = col; cx.globalAlpha = .9; cx.setLineDash([4, 4]); cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(0, Math.round(py) + .5); cx.lineTo(plotW, Math.round(py) + .5); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
+  }
+  cx.restore();
+
+  // price axis
+  cx.font = '600 12px "JetBrains Mono", monospace'; cx.textBaseline = 'middle';
+  for (let i = 0; i <= 5; i++) {
+    const p = mn + (mx - mn) * (i / 5), y = Y(p);
+    if (y < 10 || y > plotH - 6) continue;
+    cx.fillStyle = '#5B6680'; cx.fillText(fmtPx(selected, p), plotW + 8, y);
+  }
+  // price tag
+  const tagY = Math.max(12, Math.min(plotH - 12, py));
   cx.font = '700 12.5px "JetBrains Mono", monospace';
   const tag = fmtPx(selected, a.price);
   const tw = Math.max(axisW - 4, cx.measureText(tag).width + 14);
   cx.fillStyle = col;
-  cx.beginPath(); cx.roundRect ? cx.roundRect(cw - tw - 2, py - 12, tw, 24, 7) : cx.rect(cw - tw - 2, py - 12, tw, 24); cx.fill();
-  cx.fillStyle = lastUp ? '#04130A' : '#FFF'; cx.textBaseline = 'middle';
-  cx.fillText(tag, cw - tw + 5, py + .5);
+  cx.beginPath(); cx.roundRect ? cx.roundRect(cw - tw - 2, tagY - 12, tw, 24, 7) : cx.rect(cw - tw - 2, tagY - 12, tw, 24); cx.fill();
+  cx.fillStyle = lastUp ? '#04130A' : '#FFF';
+  cx.fillText(tag, cw - tw + 5, tagY + .5);
+}
+
+/* =====================================================================
+   KYC
+   ===================================================================== */
+const COUNTRIES = ['PT','BR','AO','MZ','CV','GW','ST','TL','ES','FR','GB','IE','DE','IT','NL','BE','LU','CH','AT','PL','RO','SE','NO','DK','FI','GR','CZ','HU','US','CA','MX','AR','CO','CL','PE','VE','UY','ZA','NG','MA','AE','IN','CN','JP','AU'];
+let kycStep = 1, kyc = null;
+function regionName(code) { try { return new Intl.DisplayNames([lang], { type: 'region' }).of(code); } catch (_) { return code; } }
+function countryOptions(sel) {
+  const list = COUNTRIES.map(c => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+  return `<option value="">${t('select')}</option>` + list.map(([c, n]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${n}</option>`).join('');
+}
+function kycStatus() { return (user.kyc && user.kyc.status) || 'none'; }
+function ageOf(dob) {
+  if (!dob) return null;
+  const d = new Date(dob + 'T00:00:00'), n = new Date();
+  if (isNaN(d)) return null;
+  let a = n.getFullYear() - d.getFullYear();
+  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
+  return a;
+}
+function openKyc() {
+  const st = kycStatus();
+  if (!kyc || st === 'rejected') {
+    const nm = (user.name || '').split(/\s+/);
+    kyc = { personal: { firstName: nm[0] || '', lastName: nm.slice(1).join(' '), dob: '', nationality: '', country: '', address: '', city: '', postalCode: '', phone: '' },
+            document: { type: 'id_card', number: '', expiry: '', issuingCountry: '' }, images: {}, declare: false };
+  }
+  kycStep = (st === 'none' || st === 'rejected') ? (st === 'rejected' ? 0 : 1) : 0;
+  renderKyc();
+  $('kycPage').classList.add('open');
+}
+function closeKyc() { $('kycPage').classList.remove('open'); }
+function readKycFields() {
+  document.querySelectorAll('#kycBody [data-k]').forEach(el => {
+    const [grp, key] = el.dataset.k.split('.');
+    kyc[grp][key] = el.value.trim();
+  });
+}
+const fld = (k, label, type = 'text', extra = '') => {
+  const [g, key] = k.split('.');
+  return `<div class="fld ${extra}"><label>${label}</label><input type="${type}" data-k="${k}" value="${(kyc[g][key] || '').replace(/"/g, '&quot;')}" ${type === 'date' ? '' : 'autocomplete="off"'}></div>`;
+};
+const sel = (k, label, extra = '') => {
+  const [g, key] = k.split('.');
+  return `<div class="fld ${extra}"><label>${label}</label><select data-k="${k}">${countryOptions(kyc[g][key])}</select></div>`;
+};
+let kycRenderedAt = 0;
+function renderKyc() {
+  kycRenderedAt = Date.now();
+  const st = kycStatus(), body = $('kycBody'), foot = $('kycFoot');
+  if (kycStep === 0) {
+    const map = {
+      none: ['ic-shield', t('kycTitle'), t('kycIntro'), 'var(--cyan)'],
+      pending: ['ic-clock', t('pendingTitle'), t('pendingText'), 'var(--cyan)'],
+      approved: ['ic-check', t('approvedTitle'), t('approvedText'), 'var(--green)'],
+      rejected: ['ic-alert', t('rejectedTitle'), (user.kyc && user.kyc.rejectionReason) || '', 'var(--red)']
+    };
+    const [ic, title, text, color] = map[st];
+    body.innerHTML = `<div class="state-card"><div class="sic" style="color:${color};background:color-mix(in srgb, ${color} 14%, transparent)">${ico(ic)}</div><b>${title}</b><p>${text}</p></div>`;
+    foot.innerHTML = st === 'rejected' || st === 'none'
+      ? `<button class="btn-main" onclick="kycStep=1; renderKyc()">${t(st === 'none' ? 'startKyc' : 'resubmit')}</button>`
+      : `<button class="btn-sec" style="flex:1" onclick="closeKyc()">${t('close')}</button>`;
+    return;
+  }
+  const stepper = `<div class="stepper">${[1, 2, 3].map(i => `<div class="${i <= kycStep ? 'on' : ''}"></div>`).join('')}</div>`;
+  if (kycStep === 1) {
+    const age = ageOf(kyc.personal.dob);
+    body.innerHTML = `${stepper}<div class="kyc-h">${t('step1')}</div><p class="kyc-p">${t('kycIntro')}</p>
+      <div class="fgrid">
+        ${fld('personal.firstName', t('fFirst'))}${fld('personal.lastName', t('fLast'))}
+        <div class="fld full" id="dobFld"><label>${t('fDob')}</label><input type="date" data-k="personal.dob" value="${kyc.personal.dob}" max="${new Date().toISOString().slice(0, 10)}" oninput="kyc.personal.dob=this.value; updAge()"><div class="age-note" id="ageNote"></div></div>
+        ${sel('personal.nationality', t('fNat'))}${sel('personal.country', t('fCountry'))}
+        ${fld('personal.address', t('fAddress'), 'text', 'full')}
+        ${fld('personal.city', t('fCity'))}${fld('personal.postalCode', t('fPostal'))}
+        ${fld('personal.phone', t('fPhone'), 'tel', 'full')}
+      </div>`;
+    updAge();
+  } else if (kycStep === 2) {
+    const d = kyc.document, types = [['id_card', 'docId', 'ic-user'], ['passport', 'docPassport', 'ic-globe'], ['driving_licence', 'docDriving', 'ic-wallet']];
+    const tile = (k, label, full) => `<label class="upl ${full ? 'full' : ''} ${kyc.images[k] ? 'has' : ''}">
+        ${kyc.images[k] ? `<img src="${kyc.images[k]}" alt="">` : ''}<span class="ok">${ico('ic-check')}</span>
+        ${kyc.images[k] ? '' : `${ico(k === 'selfie' ? 'ic-user' : 'ic-plus')}<b>${label}</b><span>${t('upHint')}</span>`}
+        <input type="file" accept="image/*" ${k === 'selfie' ? 'capture="user"' : ''} onchange="pickImg('${k}', this)"></label>`;
+    if (!d.issuingCountry) d.issuingCountry = kyc.personal.nationality;
+    body.innerHTML = `${stepper}<div class="kyc-h">${t('step2')}</div><p class="kyc-p"></p>
+      <div class="doc-types">${types.map(([v, l, i]) => `<button class="${d.type === v ? 'on' : ''}" onclick="readKycFields(); kyc.document.type='${v}'; renderKyc()">${ico(i)}${t(l)}</button>`).join('')}</div>
+      <div class="fgrid">
+        ${fld('document.number', t('fDocNum'), 'text', 'full')}
+        ${fld('document.expiry', t('fDocExp'), 'date')}${sel('document.issuingCountry', t('fDocIssuer'))}
+      </div>
+      <div class="uploads">${tile('front', t('upFront'))}${d.type !== 'passport' ? tile('back', t('upBack')) : ''}${tile('selfie', t('upSelfie'), true)}</div>`;
+  } else {
+    const p = kyc.personal, d = kyc.document;
+    const docName = { id_card: 'docId', passport: 'docPassport', driving_licence: 'docDriving' }[d.type];
+    body.innerHTML = `${stepper}<div class="kyc-h">${t('step3')}</div><p class="kyc-p"></p>
+      <div class="review">
+        <div><span>${t('fFirst')} / ${t('fLast')}</span><b>${p.firstName} ${p.lastName}</b></div>
+        <div><span>${t('fDob')}</span><b>${p.dob} · ${ageOf(p.dob)} ${t('years')}</b></div>
+        <div><span>${t('fNat')}</span><b>${regionName(p.nationality)}</b></div>
+        <div><span>${t('fAddress')}</span><b>${p.address}, ${p.postalCode} ${p.city}, ${regionName(p.country)}</b></div>
+        <div><span>${t(docName)}</span><b>${d.number}</b></div>
+        <div><span>${t('fDocExp')}</span><b>${d.expiry}</b></div>
+      </div>
+      <button class="declare ${kyc.declare ? 'on' : ''}" onclick="kyc.declare=!kyc.declare; renderKyc()"><span class="bx">${ico('ic-check')}</span><span>${t('declare')}</span></button>`;
+  }
+  foot.innerHTML = `<button class="btn-sec" onclick="kycBack()">${ico('ic-back')}</button>
+    <button class="btn-main" id="kycNext" onclick="kycNext()">${t(kycStep === 3 ? 'submitReview' : 'cont')}</button>`;
+  $('kycBody').scrollTop = 0;
+}
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('#kycBody .fld'); if (f) f.classList.remove('bad'); });
+function updAge() {
+  const a = ageOf(kyc.personal.dob), el = $('ageNote'); if (!el) return;
+  if (a === null) { el.textContent = ''; return; }
+  el.className = 'age-note ' + (a >= 18 ? 'up' : 'down');
+  el.textContent = a >= 18 ? `${t('ageIs')}: ${a} ${t('years')}` : t('under18');
+}
+function kycBack() { if (kycStep <= 1) { closeKyc(); return; } readKycFields(); kycStep--; renderKyc(); }
+async function kycNext() {
+  if (Date.now() - kycRenderedAt < 350) return;
+  if (kycStep < 3) readKycFields();
+  if (kycStep === 1) {
+    const p = kyc.personal;
+    const miss = ['firstName', 'lastName', 'dob', 'nationality', 'country', 'address', 'city', 'postalCode'].filter(k => !p[k]);
+    document.querySelectorAll('#kycBody [data-k]').forEach(el => el.closest('.fld').classList.toggle('bad', miss.includes(el.dataset.k.split('.')[1])));
+    if (miss.length) return toast('bad', t('errRequired'));
+    if (ageOf(p.dob) < 18) { $('dobFld').classList.add('bad'); return toast('bad', t('under18')); }
+    kycStep = 2; return renderKyc();
+  }
+  if (kycStep === 2) {
+    const d = kyc.document;
+    const miss = ['number', 'expiry', 'issuingCountry'].filter(k => !d[k]);
+    document.querySelectorAll('#kycBody [data-k]').forEach(el => el.closest('.fld').classList.toggle('bad', miss.includes(el.dataset.k.split('.')[1])));
+    if (miss.length) return toast('bad', t('errRequired'));
+    if (new Date(d.expiry) < new Date()) return toast('bad', t('errDocExp'));
+    if (!kyc.images.front || !kyc.images.selfie || (d.type !== 'passport' && !kyc.images.back)) return toast('bad', t('errPhotos'));
+    kycStep = 3; return renderKyc();
+  }
+  if (!kyc.declare) return toast('bad', t('errDeclare'));
+  const btn = $('kycNext'); btn.disabled = true; btn.style.opacity = .7;
+  try {
+    const images = { front: kyc.images.front, selfie: kyc.images.selfie };
+    if (kyc.document.type !== 'passport') images.back = kyc.images.back;
+    const r = await fetch('/api/kyc/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id, personal: kyc.personal, document: kyc.document, images }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'ERR');
+    user.kyc = d.kyc; persistUser();
+    kyc = null; kycStep = 0;
+    renderKyc(); renderProfile();
+    toast('ok', t('kycSent'), t('kycSentS'));
+  } catch (e) {
+    toast('bad', e.message === 'UNDERAGE' ? t('under18') : e.message === 'DOC_EXPIRED' ? t('errDocExp') : t('errUpload'));
+    btn.disabled = false; btn.style.opacity = 1;
+  }
+}
+function pickImg(key, input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  readKycFields();
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    kyc.images[key] = c.toDataURL('image/jpeg', 0.82);
+    URL.revokeObjectURL(url);
+    renderKyc();
+  };
+  img.src = url;
+}
+
+/* =====================================================================
+   WITHDRAW
+   ===================================================================== */
+let wdMethod = 'USDC', wdList = [];
+async function openWithdraw() {
+  renderWithdraw(); openSheet('wdSheet');
+  try { const r = await fetch('/api/withdrawals/' + encodeURIComponent(user.id)); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
+}
+function renderWithdraw() {
+  const st = kycStatus(), b = $('wdBody');
+  if (st !== 'approved') {
+    const pending = st === 'pending';
+    b.innerHTML = `<div class="state-card"><div class="sic" style="color:var(--cyan);background:rgba(56,189,248,.12)">${ico(pending ? 'ic-clock' : 'ic-shield')}</div>
+      <b>${t(pending ? 'pendingTitle' : 'wdNeedKyc')}</b><p>${t(pending ? 'wdPendingKyc' : 'wdNeedKycText')}</p></div>
+      ${pending ? '' : `<button class="btn-main" style="width:100%;margin-top:12px" onclick="closeSheets(); openKyc()">${ico('ic-shield')}${t(st === 'rejected' ? 'resubmit' : 'startKyc')}</button>`}`;
+    return;
+  }
+  const methods = METHODS.filter(m => m.id !== 'CARD');
+  b.innerHTML = `<div class="lbl">${t('method')}</div>
+    <div class="methods">${methods.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="wdMethod='${m.id}'; renderWithdraw()"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.net}</small></button>`).join('')}</div>
+    <div class="lbl">${t('amount')} · ${t('available')} ${money(user.wallets.real)}</div>
+    <div class="amt-big"><span>$</span><input id="wdAmt" inputmode="decimal" value=""><button class="pill-btn" onclick="$('wdAmt').value=(user.wallets.real||0).toFixed(2)">${t('max')}</button></div>
+    <div class="lbl">${t('wdDest')}</div>
+    <input class="wd-input" id="wdDest" autocomplete="off" placeholder="${wdMethod === 'BANK' ? 'PT50 0000 0000 0000 0000 0000 0' : '0x… / bc1… / T…'}">
+    <button class="btn-main" style="width:100%;margin-top:16px" onclick="submitWithdraw()">${ico('ic-arrow-down')}${t('wdSubmit')}</button>
+    ${wdList.length ? `<div class="lbl">${t('wdHistory')}</div><div>${wdList.slice(0, 5).map(w => `<div class="wd-row"><div><b>${money(w.amount)}</b> · ${w.method}<span>${new Date(w.createdAt).toLocaleString()}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div>` : ''}`;
+}
+async function submitWithdraw() {
+  const amt = parseFloat(($('wdAmt').value || '').replace(',', '.'));
+  const dest = $('wdDest').value.trim();
+  if (!(amt >= 10)) return toast('bad', t('wdMin'));
+  if (amt > (user.wallets.real || 0)) return toast('bad', t('tInsufficient'));
+  if (dest.length < 8) return toast('bad', t('wdBadDest'));
+  try {
+    const r = await fetch('/api/withdrawals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: user.id, amount: amt, method: wdMethod, destination: dest }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    user.wallets = d.wallets; persistUser();
+    wdList.unshift(d.withdrawal);
+    renderAccount(); renderProfile(); renderWithdraw();
+    toast('ok', t('wdSent'), `${money(amt)} · ${t('wdSentS')}`);
+  } catch (e) { toast('bad', t('wdErr')); }
 }
 
 /* =====================================================================
@@ -1541,7 +2173,7 @@ function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`);
   ws.onopen = () => {
     ws.send(JSON.stringify({ type: 'HELLO', userId: user.id }));
-    if (selected) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: selected }));
+    if (selected) requestSeries();
   };
   ws.onclose = () => { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 1500); };
   ws.onmessage = e => {
@@ -1553,9 +2185,18 @@ function connect() {
         if (m.history) for (const [s, h] of Object.entries(m.history)) { if (!history[s] || history[s].length <= h.length) history[s] = h; }
         if (!selected || !assets[selected]) selected = assets['BTC/USDC'] ? 'BTC/USDC' : Object.keys(assets)[0];
         renderList(); renderMovers(); renderDetail(); renderTradePanel();
+        if (m.type === 'INIT') requestSeries();
         break;
       case 'HISTORY':
-        history[m.symbol] = m.candles;
+        if (m.symbol === series.sym && Number(m.res) === series.res) { series.c = m.candles; clampView(); }
+        break;
+      case 'KYC_UPDATED':
+        user.kyc = m.kyc; persistUser(); renderProfile();
+        if ($('kycPage').classList.contains('open')) { kycStep = 0; renderKyc(); }
+        if ($('wdSheet').classList.contains('on')) renderWithdraw();
+        break;
+      case 'WALLET_UPDATED':
+        user.wallets = m.wallets; persistUser(); renderAccount(); renderProfile();
         break;
       case 'TICK':
         for (const [s, u] of Object.entries(m.data)) {
@@ -1564,8 +2205,9 @@ function connect() {
           const h = history[s] || (history[s] = []);
           const last = h[h.length - 1];
           if (last && last.time === u.candle.time) h[h.length - 1] = u.candle;
-          else { h.push(u.candle); if (h.length > 720) h.shift(); }
+          else { h.push(u.candle); if (h.length > 120) h.shift(); }
         }
+        if (selected && assets[selected]) pushPrice(selected, assets[selected].price, m.timestamp);
         updateDetailPrice();
         if (Date.now() - lastListRender > 600) { lastListRender = Date.now(); updateListPrices(); renderMovers(); }
         break;
@@ -1614,6 +2256,23 @@ setInterval(() => {
 /* =====================================================================
    BOOT
    ===================================================================== */
+/* splash on every app open (skipped once right after the login screen's own intro) */
+(function splash() {
+  const sp = $('splash');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || sessionStorage.getItem('mb_skip_splash')) { sessionStorage.removeItem('mb_skip_splash'); sp.remove(); return; }
+  const tags = { en: 'Trade global markets 24/7', pt: 'Negoceie mercados globais 24/7', es: 'Opera mercados globales 24/7', fr: 'Tradez les marchés mondiaux 24/7' };
+  $('spTag').textContent = tags[lang] || tags.en;
+  const end = () => {
+    if (sp.classList.contains('zoom')) return;
+    sp.classList.add('zoom');
+    setTimeout(() => sp.classList.add('done'), 380);
+    setTimeout(() => sp.remove(), 1100);
+  };
+  sp.addEventListener('click', end);
+  setTimeout(end, 2300);
+})();
+
 (async function boot() {
   try {
     const r = await fetch('/api/me/' + encodeURIComponent(user.id));

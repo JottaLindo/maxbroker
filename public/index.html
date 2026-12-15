@@ -633,7 +633,7 @@
   }
   (function initSplash() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (sessionStorage.getItem('mb_splash') || reduce) {
+    if (reduce) {
       $('splash').remove();
       document.body.classList.remove('splash-on');
       document.body.classList.add('ready');
@@ -730,6 +730,7 @@
   }
   function enterRoom(user) {
     localStorage.setItem('maxbroker_user', JSON.stringify(user));
+    sessionStorage.setItem('mb_skip_splash', '1');
     window.location.href = '/traderoom.html';
   }
 

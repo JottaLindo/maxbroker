@@ -53,8 +53,21 @@
   </div>
 
 <script>
+  // Admin key is kept only for this browser tab.
+  function adminKey() {
+    let k = sessionStorage.getItem('mb_admin_key');
+    if (!k) { k = prompt('Admin key') || ''; sessionStorage.setItem('mb_admin_key', k); }
+    return k;
+  }
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (url, opts = {}) => {
+    opts.headers = Object.assign({}, opts.headers || {}, { 'x-admin-key': adminKey() });
+    return _fetch(url, opts).then(r => { if (r.status === 401) sessionStorage.removeItem('mb_admin_key'); return r; });
+  };
+
   async function loadOverview() {
     const res = await fetch('/api/admin/overview');
+    if (!res.ok) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:16px;color:#FF3B69">Admin key missing or wrong. Reload to try again.</p>'); return; }
     const data = await res.json();
 
     document.getElementById('assetsTable').innerHTML = Object.entries(data.assets).map(([symbol, info]) => `
@@ -74,7 +87,7 @@
     document.getElementById('usersTable').innerHTML = data.users.map(u => `
       <tr>
         <td><strong>${u.name}</strong><br><span style="font-size:11px; color:var(--muted);">${u.email}</span></td>
-        <td><input type="number" id="demo_${u.id}" value="${u.wallets.demo}" /></td>
+        <td><input type="number" id="demo_${u.id}" value="${u.wallets.demo ?? ''}" /></td>
         <td><input type="number" id="real_${u.id}" value="${u.wallets.real}" /></td>
         <td><button class="btn-save" onclick="updateUserBalance('${u.id}')">Update</button></td>
       </tr>
@@ -95,7 +108,7 @@
   async function updateUserBalance(userId) {
     const demo = document.getElementById(`demo_${userId}`).value;
     const real = document.getElementById(`real_${userId}`).value;
-    await fetch('/api/admin/user-balance', {
+    if (demo !== '') await fetch('/api/admin/user-balance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId, walletType: 'demo', amount: demo })
