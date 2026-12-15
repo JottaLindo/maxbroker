@@ -252,6 +252,8 @@
       background: rgba(255, 59, 105, 0.1); border: 1px solid rgba(255, 59, 105, 0.32); color: #FF9BB3;
       padding: 11px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; margin-bottom: 14px;
     }
+    .legal-line { margin-top: 12px; text-align: center; font-size: 12px; line-height: 1.5; color: #5B6680; }
+    .legal-line a { color: #8A96AD; text-decoration: underline; }
     .fg-bg { position: fixed; inset: 0; z-index: 100; background: rgba(3,5,9,.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity .25s; }
     .fg-bg.show { opacity: 1; pointer-events: auto; }
     .fg-card .hidden { display: none !important; }
@@ -498,6 +500,7 @@
           <span class="arrow">→</span>
           <span class="spinner"></span>
         </button>
+        <p class="legal-line" data-i18n="legalLine"></p>
       </form>
 
       <div class="divider" data-i18n="orWith">Or continue with</div>
@@ -555,6 +558,7 @@
       toRegister: 'New to MAX BROKER?', toRegisterLink: 'Create an account',
       secNote: 'Secure connection · SSL encrypted',
       legal: 'Terms of Service · Privacy Policy · Support',
+      legalLine: 'By continuing you confirm you are 18+ and accept the <a href="/legal.html?doc=terms">Terms</a>, <a href="/legal.html?doc=privacy">Privacy Policy</a> and <a href="/legal.html?doc=risk">Risk Warning</a>.',
       fgTitle: 'Reset your password', fgText: 'Enter your account email and we will send you a link to choose a new password.', fgSend: 'Send reset link', fgOk: 'OK', fgSent: 'If an account exists for {e}, a reset link is on its way. Check your inbox and spam folder. The link is valid for 30 minutes.', fgNoMail: 'Password recovery by email is not available yet. Please contact support and we will send you a reset link.', fgTooMany: 'Too many requests. Please try again in an hour.', fgErr: 'Could not send. Please try again.',
       forgotMsg: 'Password recovery is coming soon. Please contact support to reset your password.',
       googleSoon: 'Google sign-in is being activated and will be available shortly.',
@@ -581,6 +585,7 @@
       toRegister: 'Novo na MAX BROKER?', toRegisterLink: 'Criar uma conta',
       secNote: 'Ligação segura · Encriptação SSL',
       legal: 'Termos de Serviço · Política de Privacidade · Suporte',
+      legalLine: 'Ao continuar confirma que tem 18+ anos e aceita os <a href="/legal.html?doc=terms">Termos</a>, a <a href="/legal.html?doc=privacy">Política de Privacidade</a> e o <a href="/legal.html?doc=risk">Aviso de Risco</a>.',
       fgTitle: 'Recuperar palavra-passe', fgText: 'Introduza o email da sua conta e enviamos um link para escolher uma nova palavra-passe.', fgSend: 'Enviar link', fgOk: 'OK', fgSent: 'Se existir uma conta com {e}, o link está a caminho. Veja a caixa de entrada e o spam. O link é válido durante 30 minutos.', fgNoMail: 'A recuperação por email ainda não está disponível. Contacte o suporte e enviamos-lhe um link.', fgTooMany: 'Demasiados pedidos. Tente novamente daqui a uma hora.', fgErr: 'Não foi possível enviar. Tente novamente.',
       forgotMsg: 'A recuperação de palavra-passe estará disponível em breve. Contacte o suporte para a redefinir.',
       googleSoon: 'O login com o Google está a ser ativado e ficará disponível em breve.',
@@ -607,6 +612,7 @@
       toRegister: '¿Nuevo en MAX BROKER?', toRegisterLink: 'Crear una cuenta',
       secNote: 'Conexión segura · Cifrado SSL',
       legal: 'Términos de Servicio · Política de Privacidad · Soporte',
+      legalLine: 'Al continuar confirmas que tienes 18+ años y aceptas los <a href="/legal.html?doc=terms">Términos</a>, la <a href="/legal.html?doc=privacy">Política de Privacidad</a> y la <a href="/legal.html?doc=risk">Advertencia de Riesgo</a>.',
       fgTitle: 'Recuperar contraseña', fgText: 'Introduce el email de tu cuenta y te enviaremos un enlace para elegir una nueva contraseña.', fgSend: 'Enviar enlace', fgOk: 'OK', fgSent: 'Si existe una cuenta con {e}, el enlace va en camino. Revisa tu bandeja de entrada y spam. El enlace es válido 30 minutos.', fgNoMail: 'La recuperación por email aún no está disponible. Contacta con soporte y te enviaremos un enlace.', fgTooMany: 'Demasiadas solicitudes. Inténtalo dentro de una hora.', fgErr: 'No se pudo enviar. Inténtalo de nuevo.',
       forgotMsg: 'La recuperación de contraseña estará disponible pronto. Contacta con soporte para restablecerla.',
       googleSoon: 'El acceso con Google se está activando y estará disponible en breve.',
@@ -633,6 +639,7 @@
       toRegister: 'Nouveau sur MAX BROKER ?', toRegisterLink: 'Créer un compte',
       secNote: 'Connexion sécurisée · Chiffrement SSL',
       legal: 'Conditions d’utilisation · Politique de confidentialité · Support',
+      legalLine: 'En continuant, vous confirmez avoir 18 ans ou plus et acceptez les <a href="/legal.html?doc=terms">Conditions</a>, la <a href="/legal.html?doc=privacy">Politique de confidentialité</a> et l’<a href="/legal.html?doc=risk">Avertissement sur les risques</a>.',
       fgTitle: 'Réinitialiser le mot de passe', fgText: 'Saisissez l’email de votre compte et nous vous enverrons un lien pour choisir un nouveau mot de passe.', fgSend: 'Envoyer le lien', fgOk: 'OK', fgSent: 'Si un compte existe pour {e}, le lien est en route. Vérifiez votre boîte de réception et les spams. Le lien est valable 30 minutes.', fgNoMail: 'La récupération par email n’est pas encore disponible. Contactez le support et nous vous enverrons un lien.', fgTooMany: 'Trop de demandes. Réessayez dans une heure.', fgErr: 'Envoi impossible. Réessayez.',
       forgotMsg: 'La récupération du mot de passe sera bientôt disponible. Contactez le support pour le réinitialiser.',
       googleSoon: 'La connexion Google est en cours d’activation et sera bientôt disponible.',

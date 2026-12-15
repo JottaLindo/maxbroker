@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06090F" />
+  <title>MAX BROKER — Legal</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #06090F; color: #F8FAFC; font-family: 'Inter', -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+    .top { position: sticky; top: 0; z-index: 5; background: rgba(6,9,15,.9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid #141A26; padding: calc(10px + env(safe-area-inset-top, 0)) 14px 0; }
+    .bar { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; }
+    .back { width: 40px; height: 40px; border-radius: 12px; border: none; background: #0D121D; color: #FFF; display: grid; place-items: center; cursor: pointer; }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: .4px; }
+    .brand span { color: #00E676; }
+    .tabs { display: flex; gap: 4px; max-width: 760px; margin: 12px auto 0; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { flex-shrink: 0; padding: 11px 14px; border: none; background: none; color: #8A96AD; font: inherit; font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; cursor: pointer; }
+    .tabs button.on { color: #FFF; border-color: #00E676; }
+    main { max-width: 760px; margin: 0 auto; padding: 22px 18px calc(60px + env(safe-area-inset-bottom, 0)); }
+    h1 { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+    .upd { color: #5B6680; font-size: 13px; margin: 6px 0 20px; }
+    .note { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); color: #9AD7F5; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 18px; }
+    .warn { background: rgba(255,59,105,.08); border: 1px solid rgba(255,59,105,.3); color: #FFB4C6; border-radius: 14px; padding: 14px; font-size: 14.5px; line-height: 1.55; margin-bottom: 20px; font-weight: 500; }
+    h2 { font-size: 17px; font-weight: 800; margin: 24px 0 8px; scroll-margin-top: 120px; }
+    p, li { color: #B8C1D3; font-size: 14.5px; line-height: 1.65; }
+    p + p { margin-top: 8px; }
+    ul { padding-left: 20px; margin: 6px 0; }
+    li { margin: 4px 0; }
+    b { color: #FFF; }
+    a { color: #00E676; }
+    .foot { margin-top: 34px; padding-top: 16px; border-top: 1px solid #141A26; color: #5B6680; font-size: 12.5px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="bar">
+      <button class="back" onclick="goBack()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="brand">MAX <span>BROKER</span></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <main id="doc"></main>
+
+  <script>
+    /* Company details — fill these in before going live. */
+    const CO = {
+      brand: 'MAX BROKER',
+      legal: '[Legal company name]',
+      license: '[Curaçao licence number]',
+      address: '[Registered address, Curaçao]',
+      email: 'resellworld2@gmail.com',
+      updated: '15 December 2026'
+    };
+
+    const EN = {
+      tabs: { terms: 'Terms and Conditions', privacy: 'Privacy Policy', risk: 'Risk Warning' },
+      upd: 'Last updated:',
+      langNote: '',
+      terms: `
+<div class="warn">Binary options are high-risk products. You can lose the full amount of every trade. Only trade with money you can afford to lose.</div>
+<h2>1. Who we are</h2>
+<p>${CO.brand} is operated by ${CO.legal}, registered at ${CO.address} and licensed in Curaçao under licence ${CO.license}. In these Terms, “we” and “us” mean the operator and “you” means the account holder.</p>
+<h2>2. Eligibility</h2>
+<ul><li>You must be at least 18 years old (or the age of majority where you live, if higher).</li>
+<li>You may not use the platform where binary options or online trading of this kind are prohibited or restricted for you, including for retail clients in the European Economic Area and the United Kingdom. You are responsible for checking the law where you live.</li>
+<li>One account per person. Accounts are personal and may not be shared, sold or transferred.</li></ul>
+<h2>3. Your account and verification</h2>
+<p>You must give accurate information. We may ask for identity documents and proof of age (“verification”) at any time and always before your first withdrawal. We may suspend or close accounts with false information, duplicate accounts or suspected fraud.</p>
+<h2>4. How trades work</h2>
+<ul><li>You choose a market, an amount, a direction (Higher or Lower) and an expiry time (30 seconds to 15 minutes).</li>
+<li><b>Trading fee:</b> a fee of <b>2%</b> of the amount is charged on every trade. It is deducted when the trade opens and does not enter the trade.</li>
+<li><b>Payout:</b> if the closing price is on your side of the entry price, you receive the net amount (amount minus fee) plus the payout shown before you trade, currently <b>up to 86%</b> of the net amount. Payouts can differ by market and may change.</li>
+<li><b>Loss:</b> if the closing price is on the other side, you lose <b>100%</b> of the amount.</li>
+<li><b>Tie:</b> if the closing price equals the entry price, the net amount is returned; the fee is not.</li>
+<li>Once placed, a trade cannot be cancelled.</li></ul>
+<h2>5. Prices (OTC)</h2>
+<p>Markets on ${CO.brand} are <b>OTC (over-the-counter)</b>. Prices are generated and provided by ${CO.brand}. They are based on reference prices but may differ from prices on exchanges or other providers, and they are available 24/7, including when those markets are closed. ${CO.brand} is the counterparty to your trades: when you win, we pay; when you lose, we keep the amount.</p>
+<h2>6. Deposits</h2>
+<ul><li>Minimum deposit <b>€5</b>, maximum <b>€10,000</b> per deposit.</li>
+<li>Deposits are processed by our payment providers (for example Stripe). Balances are shown in US dollars and converted at the exchange rate at the time of the deposit.</li>
+<li>You may only deposit with payment methods in your own name.</li></ul>
+<h2 id="bonus">7. Bonuses</h2>
+<ul><li><b>First-deposit bonus (MAX100):</b> if you accept it, we add 100% of your first deposit as a bonus.</li>
+<li><b>Trading requirement:</b> before any withdrawal, you must trade on your real account a total of <b>3 times</b> the sum of your deposit and the bonus. Example: deposit €100 + bonus €100 = €200, so you must place trades totalling €600. Your progress is shown in the app.</li>
+<li><b>Bonus bankrolls from creators/influencers:</b> this money can be traded but never withdrawn. Losses use bonus money first. Profits made with it can only be withdrawn after you make a first deposit.</li>
+<li>Bonuses are one per person, household and device. We may cancel bonuses and related winnings in case of abuse, duplicate accounts or coordinated activity.</li></ul>
+<h2>8. Withdrawals</h2>
+<ul><li>Withdrawals require completed verification and any bonus trading requirement.</li>
+<li>Available methods: Skrill, MB WAY, bank transfer and crypto. Withdrawals are reviewed by our team, usually within 24 hours, and may take longer with the payment provider.</li>
+<li>You are responsible for giving correct payment details. Crypto sent to a wrong address or network cannot be recovered.</li>
+<li>We may refuse or reverse withdrawals linked to fraud, chargebacks or breach of these Terms.</li></ul>
+<h2>9. Demo account</h2>
+<p>The demo account uses virtual money with no value. It cannot be deposited into or withdrawn.</p>
+<h2>10. Max Pro subscription</h2>
+<p>Max Pro costs <b>€19.99 per month</b>, billed by Stripe and renewed automatically until you cancel. It gives a verified badge on your profile and badge colour choice. You can cancel at any time in the app; the badge stays until the end of the paid month. Payments already made are not refunded except where required by law. The badge shows a paid subscription; it is not identity verification or investment advice.</p>
+<h2>11. Social features</h2>
+<p>Profiles are public by default and show your name, username, photo, bio and trades. You can make your profile private in Settings. Trades shown by other users are not advice and past results do not predict future results. Do not post offensive, misleading or illegal content.</p>
+<h2>12. Service interruptions</h2>
+<p>If a trade cannot be settled because of a technical interruption on our side, we return the full amount of that trade (including the fee). We do not guarantee uninterrupted service.</p>
+<h2>13. Limitation of liability</h2>
+<p>Trading results are your responsibility. To the extent permitted by law, we are not liable for losses from your trading decisions, market movements, your internet connection or device, or third-party services. Nothing on the platform is financial advice.</p>
+<h2>14. Closing accounts</h2>
+<p>You can ask to close your account at any time; any withdrawable balance will be paid after verification. We may close or suspend accounts that breach these Terms or the law.</p>
+<h2>15. Changes and law</h2>
+<p>We may update these Terms. Important changes will be shown in the app. These Terms are governed by the laws of Curaçao.</p>
+<h2>16. Contact</h2>
+<p>${CO.email}</p>`,
+      privacy: `
+<h2>1. Who is responsible</h2>
+<p>${CO.legal} (${CO.brand}), ${CO.address}, is responsible for your personal data. Contact: ${CO.email}.</p>
+<h2>2. What we collect</h2>
+<ul><li><b>Account:</b> name, username, email, password (stored encrypted), language, currency, profile photo, banner and bio.</li>
+<li><b>Verification:</b> name, date of birth, nationality, address, phone and photos of your ID document and selfie.</li>
+<li><b>Money and trading:</b> deposits, withdrawals and payment details you enter (Skrill email, MB WAY number, IBAN, crypto address), trades, balances, bonuses and subscriptions. Card details are handled by Stripe and are not stored by us.</li>
+<li><b>Technical:</b> IP address, device and browser information, and data stored on your device to keep you signed in.</li>
+<li><b>Social:</b> who you follow, your followers and bonus transfers.</li></ul>
+<h2>3. Why we use it</h2>
+<ul><li>To run your account, trades, deposits and withdrawals.</li>
+<li>To verify your identity and age, prevent fraud and meet legal duties.</li>
+<li>To send service emails (welcome, password reset, account notices).</li>
+<li>To show your public profile and trades to other users, unless you make it private.</li>
+<li>To improve and secure the platform.</li></ul>
+<h2>4. Who we share it with</h2>
+<p>Only with providers that help us run the service: Stripe (payments), Brevo (emails), Google (sign-in with Google), Render (hosting), Neon (database), Anthropic (an internal assistant used by our staff to analyse platform data), and authorities when the law requires it. We do not sell your data.</p>
+<h2>5. How long we keep it</h2>
+<p>While your account is open and afterwards for as long as needed for legal, tax, anti-money-laundering and dispute purposes (normally up to 5 years after closure).</p>
+<h2>6. Your rights</h2>
+<p>You can ask to access, correct, delete or export your data, or object to some uses, by writing to ${CO.email}. Some data must be kept for legal reasons even after a request.</p>
+<h2>7. Security</h2>
+<p>Passwords are encrypted, identity documents are stored privately and are only visible to authorised staff. No system is 100% secure; tell us immediately if you think your account was accessed by someone else.</p>
+<h2>8. Minors</h2>
+<p>The platform is not for people under 18. We delete accounts of minors when we find them.</p>`,
+      risk: `
+<div class="warn">Trading binary options involves a high risk of losing all the money you trade. Most people who trade binary options lose money.</div>
+<h2>Please read before trading</h2>
+<ul><li><b>You can lose 100% of each trade.</b> A trade either pays the payout shown or loses the full amount. There is no partial result.</li>
+<li><b>The odds are not in your favour.</b> With a payout of up to 86% and a 2% fee, you need to be right much more than half of the time just to break even.</li>
+<li><b>We are your counterparty.</b> ${CO.brand} provides the prices (OTC) and pays your winnings. Our prices can differ from other markets.</li>
+<li><b>Short expiries are very risky.</b> Prices over 30 seconds to 15 minutes move largely at random.</li>
+<li><b>Bonuses have conditions.</b> Bonus money cannot be withdrawn and bonuses require trading volume before withdrawal.</li>
+<li><b>Other people's results are not advice.</b> Profiles, rankings and trades from other users or influencers do not show what you will earn.</li>
+<li><b>Binary options are banned or restricted in many countries</b>, including for retail clients in the European Economic Area and the United Kingdom. Check the law where you live.</li></ul>
+<h2>Trade responsibly</h2>
+<ul><li>Only use money you can afford to lose. Never borrow to trade.</li>
+<li>Set yourself limits and take breaks. Practise on the demo account first.</li>
+<li>If trading stops being fun or you are chasing losses, stop. You can ask us to close your account.</li>
+<li>Free, confidential help with problem gambling is available, for example at <a href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware</a> or <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener">Gambling Therapy</a>.</li></ul>`
+    };
+
+    const PT = {
+      tabs: { terms: 'Termos e Condições', privacy: 'Política de Privacidade', risk: 'Aviso de Risco' },
+      upd: 'Última atualização:',
+      terms: `
+<div class="warn">As opções binárias são produtos de alto risco. Pode perder o valor total de cada operação. Negocie apenas com dinheiro que pode perder.</div>
+<h2>1. Quem somos</h2>
+<p>A ${CO.brand} é operada por ${CO.legal}, com sede em ${CO.address} e licenciada em Curaçao com a licença ${CO.license}. Nestes Termos, “nós” refere-se ao operador e “você” ao titular da conta.</p>
+<h2>2. Quem pode usar</h2>
+<ul><li>Tem de ter pelo menos 18 anos (ou a maioridade do seu país, se for superior).</li>
+<li>Não pode usar a plataforma onde as opções binárias ou este tipo de negociação online sejam proibidas ou restritas para si, incluindo para clientes de retalho no Espaço Económico Europeu e no Reino Unido. É responsável por confirmar a lei do país onde vive.</li>
+<li>Uma conta por pessoa. As contas são pessoais e não podem ser partilhadas, vendidas ou transferidas.</li></ul>
+<h2>3. Conta e verificação</h2>
+<p>Tem de dar informações verdadeiras. Podemos pedir documentos de identificação e prova de idade (“verificação”) a qualquer momento e sempre antes do primeiro levantamento. Podemos suspender ou fechar contas com dados falsos, contas duplicadas ou suspeita de fraude.</p>
+<h2>4. Como funcionam as operações</h2>
+<ul><li>Escolhe um mercado, um valor, uma direção (Subir ou Descer) e um tempo de expiração (30 segundos a 15 minutos).</li>
+<li><b>Taxa:</b> é cobrada uma taxa de <b>2%</b> do valor em cada operação. É descontada quando a operação abre e não entra na operação.</li>
+<li><b>Retorno:</b> se o preço de fecho ficar do seu lado do preço de entrada, recebe o valor líquido (valor menos taxa) mais o retorno mostrado antes de negociar, atualmente <b>até 86%</b> do valor líquido. O retorno pode variar por mercado e pode mudar.</li>
+<li><b>Perda:</b> se o preço de fecho ficar do outro lado, perde <b>100%</b> do valor.</li>
+<li><b>Empate:</b> se o preço de fecho for igual ao de entrada, o valor líquido é devolvido; a taxa não.</li>
+<li>Depois de aberta, uma operação não pode ser cancelada.</li></ul>
+<h2>5. Preços (OTC)</h2>
+<p>Os mercados da ${CO.brand} são <b>OTC (fora de bolsa)</b>. Os preços são gerados e fornecidos pela ${CO.brand}. Baseiam-se em preços de referência mas podem ser diferentes dos preços de bolsas ou de outros fornecedores, e estão disponíveis 24/7, incluindo quando esses mercados estão fechados. A ${CO.brand} é a contraparte das suas operações: quando ganha, nós pagamos; quando perde, ficamos com o valor.</p>
+<h2>6. Depósitos</h2>
+<ul><li>Depósito mínimo <b>€5</b>, máximo <b>€10.000</b> por depósito.</li>
+<li>Os depósitos são processados pelos nossos parceiros de pagamento (por exemplo a Stripe). Os saldos são mostrados em dólares americanos e convertidos à taxa de câmbio do momento do depósito.</li>
+<li>Só pode depositar com métodos de pagamento em seu nome.</li></ul>
+<h2 id="bonus">7. Bónus</h2>
+<ul><li><b>Bónus de primeiro depósito (MAX100):</b> se o aceitar, adicionamos 100% do seu primeiro depósito como bónus.</li>
+<li><b>Requisito de apostas:</b> antes de qualquer levantamento, tem de negociar na conta real um total de <b>3 vezes</b> a soma do depósito com o bónus. Exemplo: depósito €100 + bónus €100 = €200, logo tem de fazer operações no total de €600. O progresso aparece na app.</li>
+<li><b>Bancas bónus de criadores/influencers:</b> este dinheiro pode ser usado para negociar mas nunca pode ser levantado. As perdas usam primeiro o dinheiro bónus. Os lucros feitos com ele só podem ser levantados depois do primeiro depósito.</li>
+<li>Um bónus por pessoa, casa e aparelho. Podemos cancelar bónus e ganhos relacionados em caso de abuso, contas duplicadas ou atividade combinada.</li></ul>
+<h2>8. Levantamentos</h2>
+<ul><li>Os levantamentos exigem a verificação concluída e o cumprimento de qualquer requisito de apostas de bónus.</li>
+<li>Métodos: Skrill, MB WAY, transferência bancária e cripto. Os levantamentos são revistos pela nossa equipa, normalmente em até 24 horas, e podem demorar mais no fornecedor de pagamento.</li>
+<li>É responsável por dar os dados de pagamento corretos. Cripto enviada para um endereço ou rede errados não pode ser recuperada.</li>
+<li>Podemos recusar ou reverter levantamentos ligados a fraude, chargebacks ou violação destes Termos.</li></ul>
+<h2>9. Conta demo</h2>
+<p>A conta demo usa dinheiro virtual sem valor. Não aceita depósitos nem permite levantamentos.</p>
+<h2>10. Subscrição Max Pro</h2>
+<p>O Max Pro custa <b>€19,99 por mês</b>, cobrado pela Stripe e renovado automaticamente até cancelar. Dá um selo verificado no perfil e a escolha da cor do selo. Pode cancelar a qualquer momento na app; o selo mantém-se até ao fim do mês pago. Pagamentos já feitos não são reembolsados, exceto quando a lei o exija. O selo indica uma subscrição paga; não é verificação de identidade nem aconselhamento de investimento.</p>
+<h2>11. Funções sociais</h2>
+<p>Os perfis são públicos por defeito e mostram o nome, utilizador, foto, bio e operações. Pode tornar o perfil privado nas Definições. As operações de outros utilizadores não são aconselhamento e resultados passados não garantem resultados futuros. Não publique conteúdo ofensivo, enganador ou ilegal.</p>
+<h2>12. Interrupções do serviço</h2>
+<p>Se uma operação não puder ser fechada por uma interrupção técnica do nosso lado, devolvemos o valor total dessa operação (incluindo a taxa). Não garantimos um serviço sem interrupções.</p>
+<h2>13. Responsabilidade</h2>
+<p>Os resultados das operações são da sua responsabilidade. Na medida permitida pela lei, não somos responsáveis por perdas resultantes das suas decisões, de movimentos de mercado, da sua ligação à internet ou aparelho, ou de serviços de terceiros. Nada na plataforma é aconselhamento financeiro.</p>
+<h2>14. Encerramento de contas</h2>
+<p>Pode pedir para fechar a conta a qualquer momento; o saldo levantável é pago após verificação. Podemos fechar ou suspender contas que violem estes Termos ou a lei.</p>
+<h2>15. Alterações e lei aplicável</h2>
+<p>Podemos atualizar estes Termos. Alterações importantes serão mostradas na app. Estes Termos regem-se pelas leis de Curaçao.</p>
+<h2>16. Contacto</h2>
+<p>${CO.email}</p>`,
+      privacy: `
+<h2>1. Responsável</h2>
+<p>${CO.legal} (${CO.brand}), ${CO.address}, é responsável pelos seus dados pessoais. Contacto: ${CO.email}.</p>
+<h2>2. Que dados recolhemos</h2>
+<ul><li><b>Conta:</b> nome, utilizador, email, palavra-passe (guardada encriptada), idioma, moeda, foto de perfil, banner e bio.</li>
+<li><b>Verificação:</b> nome, data de nascimento, nacionalidade, morada, telefone e fotos do documento de identificação e selfie.</li>
+<li><b>Dinheiro e operações:</b> depósitos, levantamentos e dados de pagamento que introduz (email Skrill, número MB WAY, IBAN, endereço cripto), operações, saldos, bónus e subscrições. Os dados do cartão são tratados pela Stripe e não são guardados por nós.</li>
+<li><b>Técnicos:</b> endereço IP, informação do aparelho e browser, e dados guardados no aparelho para manter a sessão iniciada.</li>
+<li><b>Sociais:</b> quem segue, os seus seguidores e transferências de bónus.</li></ul>
+<h2>3. Para que usamos</h2>
+<ul><li>Gerir a conta, operações, depósitos e levantamentos.</li>
+<li>Verificar identidade e idade, prevenir fraude e cumprir obrigações legais.</li>
+<li>Enviar emails do serviço (boas-vindas, recuperação de palavra-passe, avisos da conta).</li>
+<li>Mostrar o seu perfil público e operações a outros utilizadores, exceto se o tornar privado.</li>
+<li>Melhorar e proteger a plataforma.</li></ul>
+<h2>4. Com quem partilhamos</h2>
+<p>Apenas com fornecedores que nos ajudam a prestar o serviço: Stripe (pagamentos), Brevo (emails), Google (entrar com Google), Render (alojamento), Neon (base de dados), Anthropic (um assistente interno usado pela equipa para analisar dados da plataforma) e autoridades quando a lei o exija. Não vendemos os seus dados.</p>
+<h2>5. Quanto tempo guardamos</h2>
+<p>Enquanto a conta estiver aberta e depois disso pelo tempo necessário para fins legais, fiscais, de prevenção de branqueamento de capitais e de litígios (normalmente até 5 anos após o encerramento).</p>
+<h2>6. Os seus direitos</h2>
+<p>Pode pedir acesso, correção, eliminação ou exportação dos seus dados, ou opor-se a alguns usos, escrevendo para ${CO.email}. Alguns dados têm de ser mantidos por motivos legais mesmo após um pedido.</p>
+<h2>7. Segurança</h2>
+<p>As palavras-passe são encriptadas e os documentos de identificação são guardados de forma privada e só são visíveis para equipa autorizada. Nenhum sistema é 100% seguro; avise-nos de imediato se achar que alguém acedeu à sua conta.</p>
+<h2>8. Menores</h2>
+<p>A plataforma não é para menores de 18 anos. Eliminamos contas de menores quando as detetamos.</p>`,
+      risk: `
+<div class="warn">Negociar opções binárias envolve um risco elevado de perder todo o dinheiro que negoceia. A maioria das pessoas que negoceia opções binárias perde dinheiro.</div>
+<h2>Leia antes de negociar</h2>
+<ul><li><b>Pode perder 100% de cada operação.</b> Uma operação paga o retorno mostrado ou perde o valor total. Não há resultado parcial.</li>
+<li><b>As probabilidades não estão a seu favor.</b> Com um retorno de até 86% e uma taxa de 2%, precisa de acertar bem mais de metade das vezes só para não perder dinheiro.</li>
+<li><b>Somos a sua contraparte.</b> A ${CO.brand} fornece os preços (OTC) e paga os seus ganhos. Os nossos preços podem ser diferentes de outros mercados.</li>
+<li><b>Expirações curtas são muito arriscadas.</b> Em 30 segundos a 15 minutos, os preços movem-se em grande parte ao acaso.</li>
+<li><b>Os bónus têm condições.</b> O dinheiro bónus não pode ser levantado e os bónus exigem volume de apostas antes do levantamento.</li>
+<li><b>Os resultados de outras pessoas não são aconselhamento.</b> Perfis, rankings e operações de outros utilizadores ou influencers não mostram o que vai ganhar.</li>
+<li><b>As opções binárias são proibidas ou restritas em muitos países</b>, incluindo para clientes de retalho no Espaço Económico Europeu e no Reino Unido. Confirme a lei do país onde vive.</li></ul>
+<h2>Negoceie com responsabilidade</h2>
+<ul><li>Use apenas dinheiro que pode perder. Nunca peça dinheiro emprestado para negociar.</li>
+<li>Defina limites e faça pausas. Pratique primeiro na conta demo.</li>
+<li>Se negociar deixar de ser divertido ou estiver a tentar recuperar perdas, pare. Pode pedir-nos para fechar a conta.</li>
+<li>Há ajuda gratuita e confidencial para problemas com jogo, por exemplo na <a href="https://www.gamblingtherapy.org/pt-pt/" target="_blank" rel="noopener">Gambling Therapy</a> ou no <a href="https://www.sicad.pt" target="_blank" rel="noopener">SICAD</a> (Linha Vida 1414).</li></ul>`
+    };
+
+    const lang = localStorage.getItem('maxbroker_lang') || (navigator.language || 'en').slice(0, 2);
+    const L = lang === 'pt' ? PT : EN;
+    const q = new URLSearchParams(location.search);
+    let doc = ['terms', 'privacy', 'risk'].includes(q.get('doc')) ? q.get('doc') : 'terms';
+    document.documentElement.lang = lang === 'pt' ? 'pt' : 'en';
+
+    function render() {
+      document.getElementById('tabs').innerHTML = ['terms', 'privacy', 'risk'].map(d => `<button class="${d === doc ? 'on' : ''}" onclick="show('${d}')">${L.tabs[d]}</button>`).join('');
+      const note = (lang === 'es' || lang === 'fr') ? `<div class="note">${lang === 'es' ? 'Este documento está disponible en inglés y portugués.' : 'Ce document est disponible en anglais et en portugais.'}</div>` : '';
+      document.getElementById('doc').innerHTML = `${note}<h1>${L.tabs[doc]}</h1><div class="upd">${L.upd} ${CO.updated}</div>${L[doc]}
+        <div class="foot">${CO.brand} · ${CO.legal} · ${CO.license}<br>${CO.email}</div>`;
+      document.title = `${CO.brand} — ${L.tabs[doc]}`;
+    }
+    function show(d) { doc = d; history.replaceState(null, '', `?doc=${d}${q.get('from') ? '&from=' + q.get('from') : ''}`); render(); window.scrollTo(0, 0); }
+    function goBack() {
+      if (q.get('from') === 'app') location.href = '/traderoom.html';
+      else if (history.length > 1) history.back();
+      else location.href = '/';
+    }
+    render();
+    if (location.hash) setTimeout(() => { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }, 50);
+  </script>
+</body>
+</html>

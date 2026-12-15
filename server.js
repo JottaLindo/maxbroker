@@ -352,8 +352,10 @@ function safeUser(user) {
 
 // Bonus money: can be traded, never withdrawn. Losses use bonus first. Anyone who received
 // bonus must make a first deposit before any profit can be withdrawn.
+function wagerLeft(user) { const w = user.wager; return w ? round(Math.max(0, w.required - (w.done || 0)), 2) : 0; }
 function withdrawableOf(user) {
   const real = (user.wallets && user.wallets.real) || 0;
+  if (wagerLeft(user) > 0) return 0;
   if ((user.bonusReceived || 0) > 0 && !user.firstDepositAt) return 0;
   return round(Math.max(0, real - (user.bonusLocked || 0)), 2);
 }
@@ -669,7 +671,9 @@ const SUMUP = {
   merchant: process.env.SUMUP_MERCHANT_CODE || '',
   currency: (process.env.SUMUP_CURRENCY || 'EUR').toUpperCase()
 };
-const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 10);
+const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 5);
+// First-deposit bonus: deposit + bonus must be traded this many times before any withdrawal.
+const WAGER_MULT = Number(process.env.BONUS_WAGER_MULT || 3);
 const MAX_DEPOSIT = Number(process.env.MAX_DEPOSIT || 10000);
 const sumupReady = () => !!(SUMUP.key && SUMUP.merchant);
 const merchantCurrency = me => { const p = (me && me.merchant_profile) || me || {}; return (p.default_currency || p.currency || (p.settings && p.settings.currency) || '').toUpperCase() || null; };
@@ -825,7 +829,7 @@ const providerCurrency = () => ({ stripe: STRIPE.currency, skrill: SKRILL.curren
 
 app.get('/api/deposits/config', (req, res) => {
   const prov = activeProvider();
-  res.json({ enabled: !!prov, provider: prov, currency: providerCurrency(), min: MIN_DEPOSIT, max: MAX_DEPOSIT });
+  res.json({ enabled: !!prov, provider: prov, currency: providerCurrency(), min: MIN_DEPOSIT, max: MAX_DEPOSIT, wagerMult: WAGER_MULT });
 });
 
 app.post('/api/deposits/checkout', requireUser, async (req, res) => {
@@ -915,6 +919,10 @@ function creditPayment(p, method, extra) {
   if (first) user.firstDepositAt = new Date().toISOString();
   user.deposits = user.deposits || [];
   user.deposits.push({ amount: usd, credited: round(usd + bonus, 2), method, paid: p.amount, currency: p.currency, at: new Date().toISOString() });
+  if (bonus > 0) {
+    const w = user.wager || { required: 0, done: 0 };
+    user.wager = { required: round(w.required + WAGER_MULT * (usd + bonus), 2), done: w.done || 0, since: w.since || new Date().toISOString() };
+  }
   Object.assign(p, extra || {}, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
   saveDB();
   sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets });
@@ -1997,6 +2005,7 @@ wss.on('connection', (ws) => {
 
       const durationSec = DURATIONS.includes(Number(msg.durationSec)) ? Number(msg.durationSec) : 60;
       user.wallets[accType] = round(user.wallets[accType] - amount, 2);
+      if (accType === 'real' && user.wager && user.wager.done < user.wager.required) user.wager.done = round((user.wager.done || 0) + amount, 2);
 
       const now = Date.now();
       const trade = {
