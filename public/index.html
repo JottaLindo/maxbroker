@@ -999,6 +999,6 @@
   // invite links: maxbroker.onrender.com/?ref=username
   (function () { try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[\w.]{2,30}$/.test(r)) { localStorage.setItem('maxbroker_ref', r); if (typeof switchMode === 'function') setTimeout(() => switchMode('register'), 0); } } catch (_) {} })();
 </script>
-<script src="/landing.js?v=3"></script>
+<script src="/landing.js?v=5"></script>
 </body>
 </html>

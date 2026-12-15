@@ -38,7 +38,7 @@
   const cv = $('lxStars'), cx = cv.getContext('2d');
   let W, H, stars = [], mx = 0, my = 0;
   function size() {
-    const r = Math.min(devicePixelRatio || 1, 2);
+    const r = Math.min(devicePixelRatio || 1, 1.5);
     W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0);
     const n = Math.round(W * H / 3800);
     stars = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * .9 + .1, p: Math.random() * 6.28, s: Math.random() * .02 + .005 }));
@@ -52,23 +52,42 @@
     shots.push({ x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.35, vx: Math.cos(ang) * sp, vy: -Math.sin(ang) * sp, len: 140 + Math.random() * 160, born: now, life: 900 + Math.random() * 600 });
     nextShot = now + 450 + Math.random() * 1100;
   }
-  // live chart behind the title: a trend that keeps growing, scrolling to the left
-  const CH = { pts: [], v: 0, acc: 0, step: 0.11 };
-  for (let i = 0; i < 90; i++) { CH.v += 0.55 + (Math.random() - 0.42) * 3.2; CH.pts.push(CH.v); }
+  // live chart behind the title: a trend that keeps growing. The head stays still while the line
+  // flows into it, and the vertical scale eases instead of jumping, so the motion is smooth.
+  const CH = { pts: [], v: 0, acc: 0, step: 0.22, lo: null, hi: null };
+  const nextV = () => (CH.v += 0.6 + (Math.random() - 0.45) * 2.2);
+  for (let i = 0; i < 70; i++) CH.pts.push(nextV());
   function drawChart(dt) {
     CH.acc += dt;
-    while (CH.acc > CH.step) { CH.acc -= CH.step; CH.v += 0.5 + (Math.random() - 0.42) * 3.4; CH.pts.push(CH.v); if (CH.pts.length > 90) CH.pts.shift(); }
-    const n = CH.pts.length, frac = CH.acc / CH.step, lo = Math.min(...CH.pts), hi = Math.max(...CH.pts);
+    while (CH.acc > CH.step) { CH.acc -= CH.step; CH.pts.push(nextV()); CH.pts.shift(); }
+    const n = CH.pts.length, f = CH.acc / CH.step, ef = f * f * (3 - 2 * f);
+    const lo = Math.min(...CH.pts), hi = Math.max(...CH.pts);
+    if (CH.lo === null) { CH.lo = lo; CH.hi = hi; }
+    const k = Math.min(1, dt * 1.5); CH.lo += (lo - CH.lo) * k; CH.hi += (hi - CH.hi) * k;
     const top = H * 0.30, bot = H * 0.72, xs = W * 0.88 / (n - 2);
-    const P = CH.pts.map((v, i) => [(i - frac) * xs, bot - (v - lo) / (hi - lo || 1) * (bot - top)]);
-    const g = cx.createLinearGradient(0, top, 0, H); g.addColorStop(0, 'rgba(0,230,118,0.10)'); g.addColorStop(1, 'rgba(0,230,118,0)');
-    cx.beginPath(); P.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.lineTo(W, P[n - 1][1]); cx.lineTo(W, H); cx.lineTo(P[0][0], H); cx.closePath(); cx.fillStyle = g; cx.fill();
+    const Y = (v) => bot - (v - CH.lo) / (CH.hi - CH.lo || 1) * (bot - top);
+    const P = [];
+    for (let i = 0; i < n - 1; i++) P.push([(i - f) * xs, Y(CH.pts[i])]);
+    const head = [(n - 2) * xs, Y(CH.pts[n - 2] + (CH.pts[n - 1] - CH.pts[n - 2]) * ef)];
+    P.push(head);
+    const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) { const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } cx.lineTo(head[0], head[1]); };
+    // the glow under the line, drawn at half size and faded out on both sides
+    const oc = CH.oc || (CH.oc = document.createElement('canvas')), ox = oc.getContext('2d');
+    if (oc.width !== Math.ceil(W / 2) || oc.height !== Math.ceil(H / 2)) { oc.width = Math.ceil(W / 2); oc.height = Math.ceil(H / 2); }
+    ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, oc.width, oc.height); ox.setTransform(.5, 0, 0, .5, 0, 0);
+    ox.beginPath(); ox.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ox.lineTo(P[i][0], P[i][1]); ox.lineTo(head[0], H); ox.lineTo(P[0][0], H); ox.closePath();
+    const g2 = ox.createLinearGradient(0, top, 0, H); g2.addColorStop(0, 'rgba(0,230,118,0.12)'); g2.addColorStop(1, 'rgba(0,230,118,0)'); ox.fillStyle = g2; ox.fill();
+    ox.globalCompositeOperation = 'destination-out';
+    const hz = ox.createLinearGradient(0, 0, W, 0); hz.addColorStop(0, 'rgba(0,0,0,1)'); hz.addColorStop(.25, 'rgba(0,0,0,0)'); hz.addColorStop(Math.max(.3, head[0] / W - .18), 'rgba(0,0,0,0)'); hz.addColorStop(Math.min(1, head[0] / W), 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,1)');
+    ox.fillStyle = hz; ox.fillRect(0, 0, W, H); ox.globalCompositeOperation = 'source-over';
+    cx.drawImage(oc, 0, 0, W, H);
     const lg = cx.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, 'rgba(0,230,118,0)'); lg.addColorStop(.3, 'rgba(0,230,118,.45)'); lg.addColorStop(1, 'rgba(124,255,192,.95)');
-    cx.beginPath(); P.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
-    cx.strokeStyle = lg; cx.lineWidth = 2.4; cx.lineJoin = 'round'; cx.shadowColor = 'rgba(0,230,118,.7)'; cx.shadowBlur = 12; cx.stroke(); cx.shadowBlur = 0;
-    const [hx, hy] = P[n - 1], pul = (Math.sin(performance.now() / 260) + 1) / 2;
-    cx.fillStyle = `rgba(0,230,118,${.18 + pul * .2})`; cx.beginPath(); cx.arc(hx, hy, 9 + pul * 8, 0, 6.283); cx.fill();
-    cx.fillStyle = '#BFFFE0'; cx.beginPath(); cx.arc(hx, hy, 4, 0, 6.283); cx.fill();
+    cx.lineJoin = 'round'; cx.lineCap = 'round';
+    path(); cx.strokeStyle = 'rgba(0,230,118,.12)'; cx.lineWidth = 9; cx.stroke();
+    path(); cx.strokeStyle = lg; cx.lineWidth = 2.4; cx.stroke();
+    const pul = (Math.sin(performance.now() / 260) + 1) / 2;
+    cx.fillStyle = `rgba(0,230,118,${.18 + pul * .2})`; cx.beginPath(); cx.arc(head[0], head[1], 9 + pul * 8, 0, 6.283); cx.fill();
+    cx.fillStyle = '#BFFFE0'; cx.beginPath(); cx.arc(head[0], head[1], 4, 0, 6.283); cx.fill();
   }
   let lastTs = performance.now();
   let heroOn = true;
@@ -97,7 +116,7 @@
         const g = cx.createLinearGradient(s.x, s.y, tx, ty);
         g.addColorStop(0, `rgba(255,255,255,${.95 * fade})`); g.addColorStop(.3, `rgba(170,255,215,${.7 * fade})`); g.addColorStop(1, 'rgba(0,230,118,0)');
         cx.strokeStyle = g; cx.lineWidth = 2.6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s.x, s.y); cx.lineTo(tx, ty); cx.stroke();
-        cx.fillStyle = `rgba(255,255,255,${fade})`; cx.shadowColor = '#BFFFE0'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.283); cx.fill(); cx.shadowBlur = 0;
+        cx.fillStyle = `rgba(190,255,224,${.35 * fade})`; cx.beginPath(); cx.arc(s.x, s.y, 4.5, 0, 6.283); cx.fill(); cx.fillStyle = `rgba(255,255,255,${fade})`; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.283); cx.fill();
       }
       lastTs = now;
       const pl = $('lxPlanet'); if (pl) pl.style.translate = `${-mx * 14}px ${-my * 10 + scrollY * .25}px`;
