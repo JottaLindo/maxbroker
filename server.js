@@ -672,7 +672,8 @@ const SUMUP = {
   currency: (process.env.SUMUP_CURRENCY || 'EUR').toUpperCase()
 };
 const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 5);
-// First-deposit bonus: deposit + bonus must be traded this many times before any withdrawal.
+// First deposit made with the MAX100 bonus, or by someone who received a creator bankroll,
+// must be traded this many times (deposit amount only) before any withdrawal.
 const WAGER_MULT = Number(process.env.BONUS_WAGER_MULT || 3);
 const MAX_DEPOSIT = Number(process.env.MAX_DEPOSIT || 10000);
 const sumupReady = () => !!(SUMUP.key && SUMUP.merchant);
@@ -919,9 +920,9 @@ function creditPayment(p, method, extra) {
   if (first) user.firstDepositAt = new Date().toISOString();
   user.deposits = user.deposits || [];
   user.deposits.push({ amount: usd, credited: round(usd + bonus, 2), method, paid: p.amount, currency: p.currency, at: new Date().toISOString() });
-  if (bonus > 0) {
+  if (first && (bonus > 0 || (user.bonusReceived || 0) > 0)) {
     const w = user.wager || { required: 0, done: 0 };
-    user.wager = { required: round(w.required + WAGER_MULT * (usd + bonus), 2), done: w.done || 0, since: w.since || new Date().toISOString() };
+    user.wager = { required: round(w.required + WAGER_MULT * usd, 2), done: w.done || 0, since: w.since || new Date().toISOString() };
   }
   Object.assign(p, extra || {}, { status: 'paid', paidAt: new Date().toISOString(), creditedUsd: round(usd + bonus, 2), bonusUsd: bonus });
   saveDB();
