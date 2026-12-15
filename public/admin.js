@@ -39,6 +39,7 @@ async function doLogin(e) {
     localStorage.setItem('mb_admin_token', TOKEN);
     D = await (await api('/api/admin/data')).json(); lastFetch = Date.now();
     $('login').classList.add('success');
+    if (document.activeElement) document.activeElement.blur();
     setTimeout(() => { start(); $('login').classList.add('out'); }, 450);
     setTimeout(() => $('login').classList.add('hidden'), 1200);
   } catch (_) {

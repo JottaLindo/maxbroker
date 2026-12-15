@@ -172,7 +172,7 @@
     .search-box svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-3); }
     .search-box input {
       width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 13px 14px 13px 42px; font-size: 15px; outline: none;
+      padding: 13px 14px 13px 42px; font-size: 16px; outline: none;
     }
     .search-box input:focus { border-color: var(--green); }
 
@@ -465,7 +465,7 @@
 
     /* ================= ACCOUNT CHIP + SHEET ================= */
     .acc-chip {
-      margin: 6px 18px 0; display: inline-flex; align-items: center; gap: 9px;
+      margin: 0; display: inline-flex; align-items: center; gap: 9px;
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px 9px 11px;
       font-size: 13.5px; font-weight: 700; color: #FFF; transition: border-color .2s;
     }
@@ -525,7 +525,7 @@
     .fgrid .full { grid-column: 1 / -1; }
     .fld label { display: block; font-size: 11.5px; font-weight: 800; color: var(--text-3); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
     .fld input, .fld select {
-      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 12px; font-size: 15px; outline: none;
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 12px; font-size: 16px; outline: none;
       color: #FFF; -webkit-appearance: none; appearance: none; font-family: inherit; min-height: 48px;
     }
     .fld input:focus, .fld select:focus { border-color: var(--green); }
@@ -573,7 +573,7 @@
     .wd-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
     .wd-row:last-child { border-bottom: none; }
     .wd-row span { color: var(--text-2); font-size: 12px; display: block; }
-    .wd-input { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 14px; outline: none; font-family: 'JetBrains Mono', monospace; }
+    .wd-input { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 16px; outline: none; font-family: 'JetBrains Mono', monospace; }
     .wd-input:focus { border-color: var(--green); }
 
     /* ================= PROFILE (Fomo style) ================= */
@@ -661,6 +661,7 @@
     .e-mail svg.i, .e-mail svg.g { width: 24px; height: 24px; }
     .btn-save { flex: 1; padding: 17px; border-radius: 18px; font-size: 17px; font-weight: 800; background: var(--green); color: #04130A; transition: all .2s; }
     .btn-save:disabled { background: transparent; color: var(--text-3); border: 1px solid var(--border-hi); }
+    .rail-brand, .nav .nl, .fab .nl { display: none; }
     .nav button .nav-av { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid rgba(255,255,255,.25); }
     .nav button.on .nav-av { border-color: var(--green); }
 
@@ -671,6 +672,22 @@
     .sumup-card span { font-size: 12px; color: var(--text-2); }
     .dep-note { font-size: 12px; color: var(--text-3); line-height: 1.5; text-align: center; margin-top: 12px; }
 
+    /* ================= HOME HERO (Fomo style) ================= */
+    .home-top { padding-top: calc(18px + var(--safe-t)); padding-bottom: 6px; }
+    .home-top .logo-btn svg { display: block; }
+    .hero-bal { padding: 22px 18px 10px; align-items: flex-start; }
+    .hero-bal .balance { font-size: 46px; font-weight: 600; letter-spacing: -1.8px; }
+    .hero-bal .bal-sub { margin-top: 10px; font-size: 15px; font-weight: 500; color: var(--text-3); }
+    .hero-bal .btn-main { margin-top: 2px; min-width: 150px; height: 60px; padding: 0 30px; border-radius: 18px; font-size: 17px; letter-spacing: -.2px;
+      box-shadow: 0 12px 30px -12px rgba(0,230,118,.7), inset 0 1px 0 rgba(255,255,255,.35); border: 1px solid rgba(255,255,255,.18); }
+    .mini-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 25; display: grid; grid-template-columns: 60px 1fr 60px; align-items: center;
+      padding: calc(10px + var(--safe-t)) 18px 10px; background: rgba(6,9,15,.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,255,255,.05); opacity: 0; transform: translateY(-100%); pointer-events: none; transition: opacity .25s, transform .3s var(--ease); }
+    .mini-bar.on { opacity: 1; transform: none; pointer-events: auto; }
+    .mini-bar svg { display: block; }
+    .mini-bal { text-align: center; font-size: 19px; font-weight: 600; letter-spacing: -.4px; }
+    .mini-bal .cents { color: var(--text-3); }
+
     /* ================= ASSET ICON ================= */
     .aico { display: block; flex-shrink: 0; border-radius: 50%; }
 
@@ -680,7 +697,26 @@
       .page-over.side.open { transform: translate(-50%, 0); }
       .page-over { left: 50%; right: auto; width: 560px; top: 4vh; bottom: 4vh; border: 1px solid var(--border); border-radius: 24px; transform: translate(-50%, 110%); }
       .page-over.open { transform: translate(-50%, 0); }
-      .shell { grid-template-columns: 430px 1fr; }
+      .shell { grid-template-columns: 440px minmax(0, 1fr); padding-left: 240px; }
+      .scroll { padding-bottom: 32px; }
+      .home-top { justify-content: flex-end; }
+      .home-top .logo-btn, .mini-bar .logo-btn { display: none; }
+      .navbar { position: fixed; left: 0; top: 0; bottom: 0; right: auto; width: 240px; z-index: 40; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+        padding: 22px 14px; background: #070A11; border-right: 1px solid var(--border); pointer-events: auto; }
+      .rail-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 26px; }
+      .rail-brand svg { display: block; flex-shrink: 0; }
+      .rail-brand .wm { font-size: 16px; font-weight: 800; letter-spacing: .4px; white-space: nowrap; }
+      .rail-brand .wm span { color: var(--green); }
+      .nav { flex: none; flex-direction: column; align-items: stretch; height: auto; padding: 0; gap: 4px; background: none; border: none; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      .nav button, .fab { flex: none; width: 100%; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 16px; color: #7A8296; }
+      .nav button:hover, .fab:hover { color: #FFF; background: rgba(255,255,255,.04); }
+      .nav button svg.i, .fab svg.i { width: 22px; height: 22px; }
+      .nav button::before { inset: 0; transform: none; border-radius: 14px; background: radial-gradient(60% 120% at 0% 50%, rgba(0,230,118,.22), rgba(0,230,118,0) 70%), linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); }
+      .nav button::after { left: 0; top: 50%; bottom: auto; width: 3px; height: 22px; margin: -11px 0 0; border-radius: 0 3px 3px 0; }
+      .nav .nl, .fab .nl { display: inline; position: relative; z-index: 1; font-size: 15px; font-weight: 600; }
+      .nav button .nav-av { width: 24px; height: 24px; }
+      .nav .badge { top: 50%; right: 14px; transform: translateY(-50%); }
+      .fab { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; margin-top: 4px; }
       .pane-main { border-right: 1px solid var(--border); }
       .detail { position: relative; inset: auto; transform: none; z-index: 1; height: 100%; }
       .detail .back { display: none !important; }
@@ -690,6 +726,14 @@
       .sheet { left: 50%; right: auto; width: 460px; bottom: 50%; border-radius: 24px; border-bottom: 1px solid var(--border); transform: translate(-50%, 60%) scale(.96); opacity: 0; pointer-events: none; transition: all .35s var(--ease); }
       .sheet.on { transform: translate(-50%, 50%) scale(1); opacity: 1; pointer-events: auto; }
       .grab { display: none; }
+    }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .shell { padding-left: 84px; grid-template-columns: 400px minmax(0, 1fr); }
+      .navbar { width: 84px; padding: 22px 12px; align-items: center; }
+      .rail-brand { padding: 4px 0 26px; }
+      .rail-brand .wm, .nav .nl, .fab .nl { display: none; }
+      .nav button, .fab { width: 58px; justify-content: center; padding: 0; }
+      .nav .badge { top: 6px; right: 6px; transform: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -761,26 +805,27 @@
 <div class="shell">
   <!-- ================= MAIN PANE ================= -->
   <section class="pane-main">
+    <div class="mini-bar" id="miniBar">
+      <button class="logo-btn" onclick="go('home')" aria-label="MAX BROKER"><svg width="38" height="38" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg></button>
+      <div class="mini-bal" id="miniBal">$0<span class="cents">.00</span></div>
+      <span class="mini-sp"></span>
+    </div>
     <div class="scroll" id="mainScroll">
 
       <!-- HOME -->
       <div class="view on" id="v-home">
-        <div class="topbar">
-          <button class="logo-btn" onclick="go('home')" aria-label="MAX BROKER">
-            <svg width="36" height="36" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg>
-            <span class="wm">MAX <span>BROKER</span></span>
-          </button>
+        <div class="topbar home-top">
+          <button class="logo-btn" onclick="go('home')" aria-label="MAX BROKER"><svg width="44" height="44" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg></button>
           <div class="top-actions">
-            <button class="avatar" id="topAvatar" onclick="go('profile')"></button>
+            <button class="acc-chip" id="accChip" onclick="openSheet('accSheet')">
+              <span class="ad" id="accChipIc"></span><span id="accChipLbl"></span><span class="tagx" id="accChipTag"></span>
+              <svg class="i"><use href="#ic-down-chev"/></svg>
+            </button>
+            <button class="avatar hidden" id="topAvatar" onclick="go('profile')"></button>
           </div>
         </div>
 
-        <button class="acc-chip" id="accChip" onclick="openSheet('accSheet')">
-          <span class="ad" id="accChipIc"></span><span id="accChipLbl"></span><span class="tagx" id="accChipTag"></span>
-          <svg class="i"><use href="#ic-down-chev"/></svg>
-        </button>
-
-        <div class="balance-row">
+        <div class="balance-row hero-bal" id="heroBal">
           <div>
             <div class="balance" id="balance">$0<span class="cents">.00</span></div>
             <div class="bal-sub" id="balSub"></div>
@@ -877,18 +922,18 @@
         </div>
         <div id="pList"></div>
       </div>
-</div>
     </div>
 
     <!-- BOTTOM NAV -->
     <div class="navbar">
+      <button class="rail-brand" onclick="go('home')" aria-label="MAX BROKER"><svg width="38" height="38" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#131926" stroke="#1E2536" stroke-width="1.5"/><path d="M9 29V13L15.5 21L20 15.5V22.5L15.5 27.5L13.5 25V29H9Z" fill="#FFF"/><path d="M22.5 29V16L27.5 10.5L31 14V29H26.5V17.5L22.5 22V29Z" fill="#00E676"/><rect x="27.5" y="7" width="2.5" height="3.5" rx="1" fill="#00E676"/></svg><span class="wm">MAX <span>BROKER</span></span></button>
       <nav class="nav">
-        <button class="on" id="nav-home" onclick="go('home')" aria-label="Home"><svg class="i"><use href="#ic-home"/></svg></button>
-        <button id="nav-trades" onclick="go('trades')" aria-label="Trades"><svg class="i"><use href="#ic-candles"/></svg><span class="badge hidden" id="openBadge">0</span></button>
-        <button id="nav-wallet" onclick="openDeposit()" aria-label="Deposit"><svg class="i"><use href="#ic-wallet"/></svg></button>
-        <button id="nav-profile" onclick="go('profile')" aria-label="Profile"><svg class="i"><use href="#ic-user"/></svg></button>
+        <button class="on" id="nav-home" onclick="go('home')" aria-label="Home"><svg class="i"><use href="#ic-home"/></svg><span class="nl" data-t="navHome"></span></button>
+        <button id="nav-trades" onclick="go('trades')" aria-label="Trades"><svg class="i"><use href="#ic-candles"/></svg><span class="nl" data-t="navTrades"></span><span class="badge hidden" id="openBadge">0</span></button>
+        <button id="nav-wallet" onclick="openDeposit()" aria-label="Deposit"><svg class="i"><use href="#ic-wallet"/></svg><span class="nl" data-t="navDeposit"></span></button>
+        <button id="nav-profile" onclick="go('profile')" aria-label="Profile"><svg class="i"><use href="#ic-user"/></svg><span class="nl" data-t="navProfile"></span></button>
       </nav>
-      <button class="fab" onclick="toggleSearch()" aria-label="Search"><svg class="i"><use href="#ic-search"/></svg></button>
+      <button class="fab" onclick="toggleSearch()" aria-label="Search"><svg class="i"><use href="#ic-search"/></svg><span class="nl" data-t="navSearch"></span></button>
     </div>
   </section>
 
@@ -1303,19 +1348,19 @@ const T2 = {
 const T3 = {
   en: { rewards: 'Rewards', allTime: 'All', activity: 'Activity', positions: 'Positions', settings: 'Settings', editProfile: 'Edit profile',
         username: 'Username', displayName: 'Display name', bio: 'Bio', saveChanges: 'Save changes', setProfile: 'Profile and account', setFunds: 'Deposits and withdrawals',
-        cashBalance: 'Cash Balance', changeBanner: 'Change banner', tradesStat: 'trades', joined: 'Joined', winStat: 'win rate', profileSaved: 'Profile saved', usernameTaken: 'That username is taken',
+        cashBalance: 'Cash Balance', navHome: 'Home', navTrades: 'Trades', navDeposit: 'Deposit', navProfile: 'Profile', navSearch: 'Search', changeBanner: 'Change banner', tradesStat: 'trades', joined: 'Joined', winStat: 'win rate', profileSaved: 'Profile saved', usernameTaken: 'That username is taken',
         badUsername: 'Use 3–20 letters, numbers, _ or .', badImage: 'Image too large', depositAct: 'Deposit', withdrawAct: 'Withdrawal', noActivity: 'No activity yet.', addBio: 'Add a bio in Edit profile.' },
   pt: { rewards: 'Recompensas', allTime: 'Tudo', activity: 'Atividade', positions: 'Posições', settings: 'Configurações', editProfile: 'Editar perfil',
         username: 'Nome de utilizador', displayName: 'Nome de exibição', bio: 'Bio', saveChanges: 'Guardar alterações', setProfile: 'Perfil e conta', setFunds: 'Depósitos e levantamentos',
-        cashBalance: 'Saldo em dinheiro', changeBanner: 'Mudar banner', tradesStat: 'operações', joined: 'Entrou em', winStat: 'de acerto', profileSaved: 'Perfil guardado', usernameTaken: 'Esse nome de utilizador já existe',
+        cashBalance: 'Saldo em dinheiro', navHome: 'Início', navTrades: 'Operações', navDeposit: 'Depositar', navProfile: 'Perfil', navSearch: 'Pesquisar', changeBanner: 'Mudar banner', tradesStat: 'operações', joined: 'Entrou em', winStat: 'de acerto', profileSaved: 'Perfil guardado', usernameTaken: 'Esse nome de utilizador já existe',
         badUsername: 'Use 3–20 letras, números, _ ou .', badImage: 'Imagem demasiado grande', depositAct: 'Depósito', withdrawAct: 'Levantamento', noActivity: 'Ainda sem atividade.', addBio: 'Adicione uma bio em Editar perfil.' },
   es: { rewards: 'Recompensas', allTime: 'Todo', activity: 'Actividad', positions: 'Posiciones', settings: 'Ajustes', editProfile: 'Editar perfil',
         username: 'Nombre de usuario', displayName: 'Nombre visible', bio: 'Bio', saveChanges: 'Guardar cambios', setProfile: 'Perfil y cuenta', setFunds: 'Depósitos y retiros',
-        cashBalance: 'Saldo en efectivo', changeBanner: 'Cambiar banner', tradesStat: 'operaciones', joined: 'Se unió en', winStat: 'de acierto', profileSaved: 'Perfil guardado', usernameTaken: 'Ese nombre de usuario ya existe',
+        cashBalance: 'Saldo en efectivo', navHome: 'Inicio', navTrades: 'Operaciones', navDeposit: 'Depositar', navProfile: 'Perfil', navSearch: 'Buscar', changeBanner: 'Cambiar banner', tradesStat: 'operaciones', joined: 'Se unió en', winStat: 'de acierto', profileSaved: 'Perfil guardado', usernameTaken: 'Ese nombre de usuario ya existe',
         badUsername: 'Usa 3–20 letras, números, _ o .', badImage: 'Imagen demasiado grande', depositAct: 'Depósito', withdrawAct: 'Retiro', noActivity: 'Aún no hay actividad.', addBio: 'Añade una bio en Editar perfil.' },
   fr: { rewards: 'Récompenses', allTime: 'Tout', activity: 'Activité', positions: 'Positions', settings: 'Paramètres', editProfile: 'Modifier le profil',
         username: "Nom d'utilisateur", displayName: "Nom d'affichage", bio: 'Bio', saveChanges: 'Enregistrer', setProfile: 'Profil et compte', setFunds: 'Dépôts et retraits',
-        cashBalance: 'Solde en espèces', changeBanner: 'Changer la bannière', tradesStat: 'trades', joined: 'Inscrit en', winStat: 'de réussite', profileSaved: 'Profil enregistré', usernameTaken: "Ce nom d'utilisateur est pris",
+        cashBalance: 'Solde en espèces', navHome: 'Accueil', navTrades: 'Trades', navDeposit: 'Déposer', navProfile: 'Profil', navSearch: 'Rechercher', changeBanner: 'Changer la bannière', tradesStat: 'trades', joined: 'Inscrit en', winStat: 'de réussite', profileSaved: 'Profil enregistré', usernameTaken: "Ce nom d'utilisateur est pris",
         badUsername: 'Utilisez 3 à 20 lettres, chiffres, _ ou .', badImage: 'Image trop lourde', depositAct: 'Dépôt', withdrawAct: 'Retrait', noActivity: "Pas encore d'activité.", addBio: 'Ajoutez une bio dans Modifier le profil.' }
 };
 const T4 = {
@@ -1550,6 +1595,7 @@ function renderAccount() {
   const today = new Date().toDateString();
   const pnl = closedTrades.filter(x => x.accountType === accountType && new Date(x.closedAt).toDateString() === today)
     .reduce((s, x) => s + (x.payoutReturn - x.amount), 0);
+  if ($('miniBal')) $('miniBal').innerHTML = $('balance').innerHTML;
   $('balSub').innerHTML = `<span class="${pnl > 0 ? 'up' : pnl < 0 ? 'down' : ''}">${money(pnl, true)}</span> ${t('today')}`;
 
   $('mainCta').className = 'btn-main' + (isDemo ? ' orange' : '');
@@ -1559,7 +1605,7 @@ function renderAccount() {
   const initials = (user.name || user.email || '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
   const av = user.avatar ? `<img src="${user.avatar}" alt="" referrerpolicy="no-referrer">` : initials;
   $('topAvatar').innerHTML = av;
-  $('nav-profile').innerHTML = user.avatar ? `<span class="nav-av" style="background-image:url('${user.avatar}')"></span>` : ico('ic-user');
+  $('nav-profile').innerHTML = (user.avatar ? `<span class="nav-av" style="background-image:url('${user.avatar}')"></span>` : ico('ic-user')) + `<span class="nl" data-t="navProfile">${t('navProfile')}</span>`;
   renderTradePanel();
 }
 
@@ -2759,6 +2805,20 @@ setInterval(() => {
   drawChart();
 })();
 applyLang();
+</script>
+<script>
+(function () {
+  const sc = document.getElementById('mainScroll'), bar = document.getElementById('miniBar');
+  if (!sc || !bar) return;
+  const upd = () => {
+    const home = document.getElementById('v-home'), hero = document.getElementById('heroBal');
+    const on = home && home.classList.contains('on') && hero && sc.scrollTop > hero.offsetTop + hero.offsetHeight - 40;
+    bar.classList.toggle('on', !!on);
+    if (on) document.getElementById('miniBal').innerHTML = document.getElementById('balance').innerHTML;
+  };
+  sc.addEventListener('scroll', upd, { passive: true });
+  new MutationObserver(upd).observe(document.getElementById('v-home'), { attributes: true, attributeFilter: ['class'] });
+})();
 </script>
 </body>
 </html>
