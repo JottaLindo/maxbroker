@@ -92,7 +92,8 @@ function loadDB(data) {
 // ---- Optional Postgres persistence (e.g. Neon free tier) ----
 // When DATABASE_URL is set the whole database is mirrored to Postgres, so data survives
 // Render redeploys. KYC files are stored there too. Local files stay as a fast cache.
-const PG_URL = (process.env.DATABASE_URL || '').trim();
+const PG_URL = (process.env.DATABASE_URL || '').trim().replace(/^["']|["']$/g, '')
+  .replace(/([?&])channel_binding=[^&]*&?/, '$1').replace(/[?&]$/, ''); // node-postgres handles SSL itself
 let pg = null;
 if (PG_URL) {
   const { Pool } = require('pg');
