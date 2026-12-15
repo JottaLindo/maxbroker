@@ -11,7 +11,10 @@ app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use(express.static(path.join(__dirname, 'public')));
+// Pages, scripts and styles are always revalidated so updates show up immediately.
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, file) => { if (/\.(html|js|css)$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); }
+}));
 
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
