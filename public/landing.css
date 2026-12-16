@@ -238,6 +238,8 @@ body.ax-open { overflow: hidden; }
   .lx-nav .brand-title { display: none; }
   .lx-nav .lx-btn { height: 42px; padding: 0 16px; font-size: 15px; }
   .lx-nav .lang-btn { height: 42px; }
+  .lx-nav .tgl { display: none; }
+  .lx-nav .tg-link { padding: 0 12px; }
   .lx-hero { padding: 96px 18px 80px; }
   .lx-planet { top: 70%; }
   .lx-word { flex-direction: column; gap: 14px; }
@@ -262,3 +264,5 @@ body.ax-open { overflow: hidden; }
   .lx-foot .cols > div:first-child { grid-column: 1 / -1; }
   .ax-bg { padding: 20px 12px; }
 }
+
+.lx-foot a.tg-link[hidden], .lx-nav .tg-link[hidden] { display: none; }

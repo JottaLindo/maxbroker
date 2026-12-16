@@ -6,14 +6,16 @@
   /* ---------- auth dialog ---------- */
   window.openAuth = function (mode, promo) {
     if (mode && typeof switchMode === 'function') switchMode(mode);
-    if (promo) { $('promo').value = 'MAX100'; }
+    if (promo) { const a = (typeof getAcq === 'function' && getAcq()) || {}; $('promo').value = a.promo || 'MAX100'; }
     $('authModal').classList.add('show');
     document.body.classList.add('ax-open');
     setTimeout(() => { try { renderGoogleButton(); } catch (_) {} const f = mode === 'register' ? $('fullName') : $('email'); if (f && matchMedia('(pointer:fine)').matches) f.focus({ preventScroll: true }); }, 120);
   };
   window.closeAuth = function () { $('authModal').classList.remove('show'); document.body.classList.remove('ax-open'); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
-  if (/[?&]ref=/.test(location.search) || location.hash === '#auth' || location.hash === '#register') setTimeout(() => openAuth(location.hash === '#auth' && !/ref=/.test(location.search) ? 'login' : 'register'), 2500);
+  if (location.hash === '#auth' || location.hash === '#register') setTimeout(() => openAuth(location.hash === '#auth' ? 'login' : 'register'), 2300);
+  // Telegram channel button, when the admin has set one
+  fetch('/api/config').then(r => r.json()).then(c => { if (!c.telegramUrl) return; document.querySelectorAll('.tg-link').forEach(a => { a.href = c.telegramUrl; a.hidden = false; }); }).catch(() => {});
 
   /* ---------- clickable amounts in the cards ---------- */
   window.cpPick = (b, v) => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('cpAmt').textContent = '$' + v; };

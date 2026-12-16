@@ -99,6 +99,7 @@ const NAV = [
   { sec: 'Finanças' },
   { id: 'deposits', label: 'Depósitos', icon: 'i-in', desc: 'Pagamentos recebidos pela SumUp' },
   { id: 'withdrawals', label: 'Levantamentos', icon: 'i-out', desc: 'Pedidos de levantamento', count: () => D.withdrawals.filter(w => w.status === 'pending').length },
+  { id: 'campaigns', label: 'Campanhas', icon: 'i-trend', desc: 'Origem dos clientes, códigos e links de anúncio' },
   { sec: 'Mercado' },
   { id: 'trades', label: 'Operações', icon: 'i-candles', desc: 'Operações abertas e histórico' },
   { id: 'markets', label: 'Mercados', icon: 'i-trend', desc: 'Payout e disponibilidade dos ativos' },
@@ -183,14 +184,105 @@ function gaugeRing(p) {
 const crumbs = (...parts) => `<div class="crumbs">${ico('i-home')}${parts.map((p, i) => `${ico('i-chev')}${i === parts.length - 1 ? `<b>${p}</b>` : p}`).join('')}</div>`;
 function render() {
   if (!D) return;
-  const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings }[view];
+  const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings, campaigns: vCampaigns }[view];
   $('content').innerHTML = f();
   $('foot').classList.toggle('hidden', view === 'assistant');
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
   if (view === 'assistant') afterAssistant();
   if (view === 'settings') { loadMailStatus(); loadHof(); loadBroadcast(); }
+  if (view === 'campaigns') loadPromos();
 }
+
+/* ================= CAMPAIGNS ================= */
+let campRange = 30, campBy = 'source', PROMOS = null;
+const SOURCES = ['telegram', 'coinzilla', 'cointraffic', 'tiktok', 'instagram', 'youtube', 'affiliate'];
+function acqSource(u) { const a = u.acq || {}; return (a.source || (u.referredBy ? 'affiliate' : null) || (a.promo && a.promo !== 'MAX100' ? 'code' : null) || 'direct').toLowerCase(); }
+function campKey(u) {
+  const a = u.acq || {};
+  if (campBy === 'campaign') return a.campaign || '(sem campanha)';
+  if (campBy === 'code') return u.promoCode || '—';
+  if (campBy === 'affiliate') return u.referredBy ? '@' + ((userById(u.referredBy) || {}).username || '?') : '(sem afiliado)';
+  return acqSource(u);
+}
+function vCampaigns() {
+  const since = campRange ? Date.now() - campRange * 864e5 : 0;
+  const users = D.users.filter(u => new Date(u.createdAt).getTime() >= since);
+  const rows = {};
+  for (const u of users) {
+    const k = campKey(u), r = rows[k] || (rows[k] = { k, sign: 0, dep: 0, first: 0, total: 0, bonus: 0 });
+    r.sign++;
+    const deps = u.deposits || [];
+    if (deps.length) { r.dep++; r.first += deps[0].amount || 0; r.total += deps.reduce((s, d) => s + (d.amount || 0), 0); r.bonus += deps.reduce((s, d) => s + Math.max(0, (d.credited || 0) - (d.amount || 0)), 0); }
+  }
+  const list = Object.values(rows).sort((a, b) => b.total - a.total || b.sign - a.sign);
+  const tot = list.reduce((t, r) => ({ sign: t.sign + r.sign, dep: t.dep + r.dep, total: t.total + r.total }), { sign: 0, dep: 0, total: 0 });
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const base = location.origin;
+  return `<div class="page">${crumbs('Painel', 'Finanças', 'Campanhas')}
+  <div class="ph"><div><h1>Campanhas</h1><p>De onde vêm os clientes e quanto depositam, por anúncio, código e afiliado. Atualiza com os dados ao vivo.</p></div></div>
+  <div class="minis" style="margin:0 0 14px">
+    <div class="mini"><div class="mt"><span class="mi2">${ico('i-users')}</span>Registos</div><div class="mv"><b>${tot.sign}</b></div></div>
+    <div class="mini"><div class="mt"><span class="mi2">${ico('i-in')}</span>Depositantes</div><div class="mv"><b>${tot.dep}</b></div></div>
+    <div class="mini"><div class="mt"><span class="mi2">${ico('i-trend')}</span>Conversão</div><div class="mv"><b>${pct(tot.dep, tot.sign)}</b></div></div>
+    <div class="mini"><div class="mt"><span class="mi2">${ico('i-in')}</span>Depositado</div><div class="mv"><b>${usd(tot.total)}</b></div></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div><b>Resultados</b><span>Clientes registados no período</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${[['source', 'Fonte'], ['campaign', 'Campanha'], ['code', 'Código'], ['affiliate', 'Afiliado']].map(([k, l]) => `<button class="btn ${campBy === k ? 'btn-w' : 'btn-gh'}" onclick="campBy='${k}'; render()">${l}</button>`).join('')}
+      <select class="inp" style="width:auto" onchange="campRange=+this.value; render()">${[[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [0, 'Sempre']].map(([v, l]) => `<option value="${v}" ${campRange === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="tbl"><table><thead><tr><th>${{ source: 'Fonte', campaign: 'Campanha', code: 'Código', affiliate: 'Afiliado' }[campBy]}</th><th>Registos</th><th>Depositantes</th><th>Conversão</th><th>1.º depósito</th><th>Total depositado</th><th>Bónus dado</th><th>Por registo</th></tr></thead><tbody>
+      ${list.length ? list.map(r => `<tr><td><b>${esc(r.k)}</b></td><td>${r.sign}</td><td>${r.dep}</td><td>${pct(r.dep, r.sign)}</td><td class="mono">${usd(r.first)}</td><td class="mono up">${usd(r.total)}</td><td class="mono">${usd(r.bonus)}</td><td class="mono">${usd(r.sign ? r.total / r.sign : 0)}</td></tr>`).join('') : '<tr><td colspan="8" class="dim" style="text-align:center;padding:28px">Ainda sem registos neste período.</td></tr>'}
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div><b>Criar link de anúncio</b><span>Abre o registo com o código já preenchido e regista a origem</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+      <select class="inp" id="lbSrc" onchange="buildLink()">${SOURCES.map(s => `<option>${s}</option>`).join('')}</select>
+      <input class="inp" id="lbCamp" placeholder="Campanha (ex.: otc-weekend)" oninput="buildLink()">
+      <input class="inp" id="lbCode" placeholder="Código (ex.: MAX100)" value="MAX100" oninput="buildLink()">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input class="inp mono" id="lbOut" readonly style="flex:1;font-size:12.5px"><button class="btn btn-w" onclick="navigator.clipboard.writeText($('lbOut').value); toast('Link copiado')">${ico('i-check')}Copiar</button></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">Também funcionam <span class="mono">?code=</span>, <span class="mono">?src=</span> e os IDs de clique (fbclid, ttclid, click_id) das redes de anúncios.</p>
+  </div>
+  <div class="card">
+    <div class="ch"><div><b>Códigos promocionais</b><span>Bónus no 1.º depósito · ligue um código a um afiliado para lhe atribuir os clientes</span></div></div>
+    <div id="promoList" class="dim">A carregar…</div>
+    ${can() ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px">
+      <input class="inp" id="pcCode" placeholder="CÓDIGO" style="text-transform:uppercase"><input class="inp" id="pcPct" inputmode="numeric" placeholder="Bónus %" value="100">
+      <input class="inp" id="pcAff" placeholder="@afiliado (opcional)"><input class="inp" id="pcNote" placeholder="Nota (opcional)">
+    </div><button class="btn btn-w btn-full" style="margin-top:8px" onclick="savePromo()">${ico('i-check')}Guardar código</button>` : ''}
+  </div>
+  <div class="card">
+    <div class="ch"><div><b>Canal de Telegram</b><span>Mostra um botão do Telegram no site</span></div></div>
+    <div style="display:flex;gap:8px"><input class="inp" id="tgUrl" placeholder="https://t.me/maxbroker" style="flex:1"><button class="btn btn-w" onclick="saveTelegram()">${ico('i-check')}Guardar</button></div>
+  </div>
+  </div>`;
+}
+function buildLink() {
+  if (!$('lbOut')) return;
+  const q = new URLSearchParams({ utm_source: $('lbSrc').value }); if ($('lbCamp').value.trim()) q.set('utm_campaign', $('lbCamp').value.trim().toLowerCase().replace(/\s+/g, '-'));
+  const c = $('lbCode').value.trim().toUpperCase(); if (c) q.set('promo', c);
+  $('lbOut').value = location.origin + '/?' + q.toString();
+}
+async function loadPromos() {
+  buildLink();
+  try { const c = await (await fetch('/api/config')).json(); if ($('tgUrl')) $('tgUrl').value = c.telegramUrl || ''; } catch (_) {}
+  try {
+    PROMOS = await (await api('/api/admin/promos')).json();
+    $('promoList').innerHTML = `<div class="tbl"><table><thead><tr><th>Código</th><th>Bónus</th><th>Afiliado</th><th>Registos</th><th>Depósitos c/ bónus</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>${PROMOS.map(p => `<tr><td class="mono"><b>${esc(p.code)}</b>${p.note ? `<div class="dim" style="font-size:11.5px">${esc(p.note)}</div>` : ''}</td><td>${p.bonusPct}%</td><td>${p.affiliate ? '@' + esc(p.affiliate) : '—'}</td><td>${D.users.filter(u => u.promoCode === p.code).length}</td><td>${p.deposits || 0}</td><td>${p.active ? '<span class="pill g">Ativo</span>' : '<span class="pill n">Desativado</span>'}</td><td style="text-align:right">${can() ? `<button class="btn btn-gh" onclick="editPromo('${esc(p.code)}')">Editar</button> <button class="btn btn-gh" onclick="togglePromoCode('${esc(p.code)}')">${p.active ? 'Desativar' : 'Ativar'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { $('promoList').textContent = 'Não foi possível carregar os códigos.'; }
+}
+function editPromo(code) { const p = PROMOS.find(x => x.code === code); if (!p) return; $('pcCode').value = p.code; $('pcPct').value = p.bonusPct; $('pcAff').value = p.affiliate ? '@' + p.affiliate : ''; $('pcNote').value = p.note || ''; $('pcCode').focus(); }
+async function savePromo(extra) {
+  const body = Object.assign({ code: $('pcCode').value, bonusPct: $('pcPct').value, affiliate: $('pcAff').value.replace(/^@/, '').trim() || null, note: $('pcNote').value, active: true }, extra || {});
+  try { await api('/api/admin/promos', { method: 'POST', body }); toast('Código guardado'); ['pcCode', 'pcAff', 'pcNote'].forEach(i => $(i) && ($(i).value = '')); loadPromos(); } catch (e) { toast(e.message, 'bad'); }
+}
+async function togglePromoCode(code) {
+  const p = PROMOS.find(x => x.code === code); if (!p) return;
+  try { await api('/api/admin/promos', { method: 'POST', body: { code: p.code, bonusPct: p.bonusPct, affiliate: p.affiliate, note: p.note, active: !p.active } }); loadPromos(); } catch (e) { toast(e.message, 'bad'); }
+}
+async function saveTelegram() { try { await api('/api/admin/settings/telegram', { method: 'POST', body: { url: $('tgUrl').value.trim() } }); toast('Telegram guardado'); } catch (e) { toast(e.message, 'bad'); } }
 
 /* ================= OVERVIEW ================= */
 let revRange = 'quarter';
@@ -429,7 +521,7 @@ function vUsers() {
       <div class="f-acts"><button class="btn btn-w" type="submit">${ico('i-filter')}Filtrar</button><button class="btn btn-gh" type="button" onclick="uf={user:'',email:'',phone:'',first:'',last:'',from:'',to:''}; render()">${ico('i-refresh')}Limpar</button></div>
     </div>
   </form>
-  <div class="tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telefone</th><th>Estado</th><th>Saldo real</th><th>Registo</th><th style="text-align:right">Ações</th></tr></thead><tbody id="uBody"></tbody></table></div>
+  <div class="tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telefone</th><th>Estado</th><th>Origem</th><th>Saldo real</th><th>Registo</th><th style="text-align:right">Ações</th></tr></thead><tbody id="uBody"></tbody></table></div>
   </div>`;
 }
 function readFilters() { document.querySelectorAll('[data-f]').forEach(el => uf[el.dataset.f] = el.value.trim()); }
@@ -447,9 +539,10 @@ function applyUserFilters() {
   $('uBody').innerHTML = list.length ? list.map(u => `<tr>
     <td>${uCell(u)}</td><td class="muted">${esc(u.email)}</td><td class="muted">${esc((u.kyc && u.kyc.personal && u.kyc.personal.phone) || '—')}</td>
     <td>${u.blocked ? '<span class="pill r">Bloqueado</span>' : kycPill(u)}${u.pro && u.pro.active ? ` <span class="pill b" title="${u.pro.comp ? 'Oferecido' : 'Subscrição'}">Pro${u.pro.comp ? ' ★' : ''}</span>` : ''}</td>
+    <td><span class="pill n">${esc(acqSource(u))}</span>${u.promoCode && u.promoCode !== 'MAX100' ? ` <span class="mono dim" style="font-size:11.5px">${esc(u.promoCode)}</span>` : ''}</td>
     <td class="mono">${usd(u.wallets.real)}</td><td class="muted">${dday(u.createdAt)}</td>
     <td><div class="ra"><button class="btn btn-gh" onclick="openUser('${u.id}')">${ico('i-eye')}Ver</button><button class="ib" onclick="rowMenu(event, '${u.id}')">${ico('i-dots-v')}</button></div></td></tr>`).join('')
-    : `<tr><td colspan="7"><div class="empty">Nenhum utilizador encontrado</div></td></tr>`;
+    : `<tr><td colspan="8"><div class="empty">Nenhum utilizador encontrado</div></td></tr>`;
 }
 function rowMenu(e, id) {
   e.stopPropagation(); closeMenus();
@@ -491,6 +584,8 @@ function openUser(id) {
   openDrawer('Detalhes do utilizador', `
     <div class="u" style="margin-bottom:14px">${av(u, 52)}<div><b style="font-size:16px">${esc(u.name)}</b><span>@${esc(u.username || '')} · ${esc(u.email)}</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${kycPill(u)}${u.blocked ? '<span class="pill r">Bloqueado</span>' : '<span class="pill g">Ativo</span>'}${u.provider === 'google' ? '<span class="pill n">Google</span>' : ''}</div></div></div>
     <div class="kv"><div>ID</div><div class="mono" style="font-size:11.5px">${esc(u.id)}</div><div>Registo</div><div>${dt(u.createdAt)}</div><div>Último login</div><div>${dt(u.lastLoginAt)}</div><div>1.º depósito</div><div>${dt(u.firstDepositAt)}</div><div>Resultado real</div><div class="${pnl >= 0 ? 'up' : 'down'}">${usd(pnl)}</div></div>
+    <div class="sec">Origem</div>
+    <div class="kv">${(() => { const a = u.acq || {}; return `<div>Fonte</div><div>${esc(acqSource(u))}</div><div>Campanha</div><div>${esc(a.campaign || '—')}</div><div>Código</div><div class="mono">${esc(u.promoCode || '—')}</div><div>Afiliado</div><div>${u.referredBy ? '@' + esc((userById(u.referredBy) || {}).username || '?') : '—'}</div><div>Entrada</div><div class="mono" style="font-size:11px;word-break:break-all">${esc(a.landing || '—')}</div>`; })()}</div>
     <div class="sec">Saldos</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta real (USD)</label><input class="inp" id="edReal" inputmode="decimal" value="${u.wallets.real}"></div><div><label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Conta demo (USD)</label><input class="inp" id="edDemo" inputmode="decimal" value="${u.wallets.demo == null ? '' : u.wallets.demo}" placeholder="Não criada"></div></div>
     ${can() ? `<button class="btn btn-w btn-full" onclick="saveBalances('${u.id}')">${ico('i-check')}Guardar saldos</button>` : ''}

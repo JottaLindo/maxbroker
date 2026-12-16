@@ -406,6 +406,7 @@
           <button class="lang-item" data-lang="fr" onclick="setLang('fr')"><span data-flag="fr"></span>Français</button>
         </div>
       </div>
+      <a class="lx-btn ghost tg-link" hidden target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.6 2.9c.9-.3 1.6.2 1.3 1.4Z"/></svg><span class="tgl">Telegram</span></a>
       <button class="lx-btn ghost" onclick="openAuth('login')" data-i18n="navSignIn"></button>
     </div>
   </nav>
@@ -535,7 +536,7 @@
           <div class="lx-ctas" style="justify-content:flex-start;margin-top:20px"><button class="lx-btn dark" onclick="installApp()"><span data-i18n="lxInstall"></span></button></div>
         </div>
         <div><h5 data-i18n="fProduct"></h5><a href="#mercados" data-i18n="navMarkets"></a><a href="#copy" data-i18n="navCopy"></a><a href="#ranking" data-i18n="navRank"></a><button class="fl" onclick="openAuth('register')" data-i18n="fPro"></button></div>
-        <div><h5 data-i18n="fHelp"></h5><a href="mailto:resellworld2@gmail.com" data-i18n="fContact"></a><button class="fl" onclick="openAuth('login'); setTimeout(forgot, 200)" data-i18n="fForgot"></button><button class="fl" onclick="installApp()" data-i18n="lxInstall"></button></div>
+        <div><h5 data-i18n="fHelp"></h5><a href="mailto:resellworld2@gmail.com" data-i18n="fContact"></a><a class="tg-link" hidden target="_blank" rel="noopener">Telegram</a><button class="fl" onclick="openAuth('login'); setTimeout(forgot, 200)" data-i18n="fForgot"></button><button class="fl" onclick="installApp()" data-i18n="lxInstall"></button></div>
         <div><h5 data-i18n="fLegal"></h5><a href="/legal.html?doc=terms" data-i18n="fTerms"></a><a href="/legal.html?doc=privacy" data-i18n="fPrivacy"></a><a href="/legal.html?doc=risk" data-i18n="fRisk"></a></div>
       </div>
             <p class="cp">© 2026 MAX BROKER</p>
@@ -670,7 +671,7 @@
       hLogin: 'Welcome back<span class="dot">.</span>',
       hRegister: 'Start trading<span class="dot">.</span>',
       sLogin: 'Pick up where you left off — your markets are waiting.',
-      sRegister: 'Create your account in seconds. Need practice? Generate a $10,000 demo account any time.',
+      sRegister: 'Create your account in seconds. Your $10,000 practice account is ready straight away.',
       statPayout: 'Max payout', statDemo: 'Free demo balance', statOtc: 'OTC markets',
       tabSignIn: 'Sign In', tabRegister: 'Sign Up',
       phName: 'Full name', phEmail: 'Email address', phPass: 'Password', phPromo: 'Promo code',
@@ -697,7 +698,7 @@
       hLogin: 'Bem-vindo de volta<span class="dot">.</span>',
       hRegister: 'Comece a negociar<span class="dot">.</span>',
       sLogin: 'Continue de onde parou — os seus mercados estão à espera.',
-      sRegister: 'Crie a sua conta em segundos. Quer praticar? Gere uma conta demo de $10.000 quando quiser.',
+      sRegister: 'Crie a sua conta em segundos. A conta de treino de $10.000 fica logo disponível.',
       statPayout: 'Payout máximo', statDemo: 'Saldo demo grátis', statOtc: 'Mercados OTC',
       tabSignIn: 'Entrar', tabRegister: 'Registar',
       phName: 'Nome completo', phEmail: 'Endereço de e-mail', phPass: 'Palavra-passe', phPromo: 'Código promocional',
@@ -724,7 +725,7 @@
       hLogin: 'Bienvenido de nuevo<span class="dot">.</span>',
       hRegister: 'Empieza a operar<span class="dot">.</span>',
       sLogin: 'Continúa donde lo dejaste — tus mercados te esperan.',
-      sRegister: 'Crea tu cuenta en segundos. ¿Quieres practicar? Genera una cuenta demo de $10.000 cuando quieras.',
+      sRegister: 'Crea tu cuenta en segundos. Tu cuenta de práctica de $10.000 queda lista al momento.',
       statPayout: 'Pago máximo', statDemo: 'Saldo demo gratis', statOtc: 'Mercados OTC',
       tabSignIn: 'Entrar', tabRegister: 'Registrarse',
       phName: 'Nombre completo', phEmail: 'Correo electrónico', phPass: 'Contraseña', phPromo: 'Código promocional',
@@ -751,7 +752,7 @@
       hLogin: 'Bon retour<span class="dot">.</span>',
       hRegister: 'Commencez à trader<span class="dot">.</span>',
       sLogin: 'Reprenez là où vous vous étiez arrêté — vos marchés vous attendent.',
-      sRegister: 'Créez votre compte en quelques secondes. Envie de vous entraîner ? Générez un compte démo de 10 000 $ à tout moment.',
+      sRegister: 'Créez votre compte en quelques secondes. Votre compte d’entraînement de 10 000 $ est prêt tout de suite.',
       statPayout: 'Gain max', statDemo: 'Solde démo gratuit', statOtc: 'Marchés OTC',
       tabSignIn: 'Connexion', tabRegister: 'Inscription',
       phName: 'Nom complet', phEmail: 'Adresse e-mail', phPass: 'Mot de passe', phPromo: 'Code promo',
@@ -938,7 +939,7 @@
           mode: authMode, email, password, name,
           currency: $('currency').value,
           promoCode: ($('promo').value || '').trim().toUpperCase() || null,
-          ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang
+          ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang, acq: getAcq()
         })
       });
       const data = await res.json();
@@ -984,7 +985,7 @@
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value, ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang })
+        body: JSON.stringify({ credential: resp.credential, currency: $('currency').value, ref: localStorage.getItem('maxbroker_ref') || null, lang: currentLang, acq: getAcq(), promoCode: ($('promo').value || '').trim().toUpperCase() || null })
       });
       const data = await res.json();
       if (!res.ok) { showNotice(data.error || 'Google sign-in failed'); return; }
@@ -997,8 +998,35 @@
 </script>
 <script>
   // invite links: maxbroker.onrender.com/?ref=username
+  // ---- campaign links: ?promo=MERCER100&utm_source=telegram&utm_campaign=otc247 (or ?src= / ?code=) ----
+  // Saved on this device so the sign-up, even days later, is credited to the ad or affiliate that brought the person.
+  function getAcq() { try { return JSON.parse(localStorage.getItem('mb_acq') || 'null'); } catch (_) { return null; } }
+  (function captureCampaign() {
+    try {
+      const q = new URLSearchParams(location.search), g = (...k) => { for (const x of k) { const v = q.get(x); if (v) return v.slice(0, 120); } return null; };
+      const promo = (g('promo', 'code', 'bonus', 'p') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24) || null;
+      const source = g('utm_source', 'src', 'source'), clickId = g('gclid', 'fbclid', 'ttclid', 'twclid', 'click_id', 'clickid', 'subid');
+      const hasCampaign = promo || source || g('utm_campaign') || clickId || q.get('ref');
+      const prev = getAcq();
+      if (hasCampaign) {
+        const acq = { source: source || (q.get('ref') ? 'affiliate' : null), medium: g('utm_medium', 'medium'), campaign: g('utm_campaign', 'campaign', 'c'), content: g('utm_content'), term: g('utm_term'),
+          promo: promo || (prev && prev.promo) || null, ref: q.get('ref'), clickId, landing: location.pathname + location.search, referrer: document.referrer || null, firstSeen: (prev && prev.firstSeen) || new Date().toISOString() };
+        localStorage.setItem('mb_acq', JSON.stringify(acq));
+      } else if (!prev) {
+        let host = null; try { host = document.referrer ? new URL(document.referrer).hostname : null; } catch (_) {}
+        localStorage.setItem('mb_acq', JSON.stringify({ source: host && host !== location.hostname ? host.replace(/^www\./, '') : 'direct', landing: location.pathname, firstSeen: new Date().toISOString() }));
+      }
+      const a = getAcq();
+      if (a && a.promo) {
+        const el = document.getElementById('promo'); if (el) el.value = a.promo;
+        // unknown or switched-off code: fall back to the standard MAX100 bonus
+        fetch('/api/promo/' + encodeURIComponent(a.promo)).then(r => r.json()).then(p => { if (!p.valid) { a.promo = null; localStorage.setItem('mb_acq', JSON.stringify(a)); if (el) el.value = 'MAX100'; } }).catch(() => {});
+      }
+      if (promo || q.get('ref')) setTimeout(() => { if (typeof openAuth === 'function') openAuth('register'); const el = document.getElementById('promo'); if (el) { const b = getAcq(); el.value = (b && b.promo) || 'MAX100'; } }, 2300);
+    } catch (_) {}
+  })();
   (function () { try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[\w.]{2,30}$/.test(r)) { localStorage.setItem('maxbroker_ref', r); if (typeof switchMode === 'function') setTimeout(() => switchMode('register'), 0); } } catch (_) {} })();
 </script>
-<script src="/landing.js?v=5"></script>
+<script src="/landing.js?v=6"></script>
 </body>
 </html>

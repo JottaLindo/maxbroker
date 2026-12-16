@@ -417,11 +417,40 @@ function newUser(fields) {
     id: 'mb_' + Date.now() + Math.floor(Math.random() * 1000),
     currency: 'USD',
     promoCode: 'MAX100',
-    wallets: { real: 0.00, demo: null },   // demo is created only on request
+    wallets: { real: 0.00, demo: 10000 },   // the $10,000 practice account is ready from sign-up
     favorites: ['BTC/USDC', 'ETH/USDC', 'EUR/USD'],
     createdAt: new Date().toISOString()
   }, fields);
 }
+
+// ==================== CAMPAIGNS: promo codes + where each customer came from ====================
+function promos() {
+  db.promoCodes = db.promoCodes || {};
+  if (!db.promoCodes.MAX100) db.promoCodes.MAX100 = { code: 'MAX100', bonusPct: 100, active: true, note: 'Default first-deposit bonus', createdAt: new Date().toISOString() };
+  return db.promoCodes;
+}
+const normCode = (c) => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+function promoFor(code) { const p = promos()[normCode(code)]; return p && p.active ? p : null; }
+const clip = (v, n = 80) => (v == null ? null : String(v).replace(/[<>"']/g, '').trim().slice(0, n) || null);
+// Read the campaign data the landing page saved from the ad link (utm_*, promo, click ids).
+function readAcq(body) {
+  const a = (body && typeof body.acq === 'object' && body.acq) || {};
+  return {
+    source: clip(a.source, 40), medium: clip(a.medium, 40), campaign: clip(a.campaign), content: clip(a.content), term: clip(a.term),
+    promo: normCode(a.promo || body.promoCode) || null, ref: clip(a.ref || body.ref, 30), landing: clip(a.landing, 200), referrer: clip(a.referrer, 200),
+    clickId: clip(a.clickId, 120), firstSeen: clip(a.firstSeen, 40), at: new Date().toISOString(),
+  };
+}
+// Applies the code (or the default MAX100) and links an affiliate code to its affiliate.
+function applyAcquisition(user, body) {
+  const acq = readAcq(body);
+  user.acq = acq;
+  const p = promoFor(acq.promo);
+  user.promoCode = p ? p.code : 'MAX100';
+  if (p && p.affiliateId && !user.referredBy) { user.referredBy = p.affiliateId; user.referredAt = new Date().toISOString(); }
+  if (p) { p.signups = (p.signups || 0) + 1; }
+}
+app.get('/api/promo/:code', (req, res) => { const p = promoFor(req.params.code); res.json(p ? { valid: true, code: p.code, bonusPct: p.bonusPct } : { valid: false }); });
 
 // ==================== AUTH API ====================
 app.post('/api/auth', (req, res) => {
@@ -437,11 +466,12 @@ app.post('/api/auth', (req, res) => {
       email,
       password: hashPassword(password),
       currency: currency || 'USD',
-      promoCode: promoCode || 'MAX100'
+      promoCode: 'MAX100'
     });
     if (String(password).length < 6) return res.status(400).json({ error: 'Password must have at least 6 characters.' });
     const refU = findReferrer(req.body.ref);
     if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
+    applyAcquisition(user, req.body);
     user.lang = ['en', 'pt', 'es', 'fr'].includes(req.body.lang) ? req.body.lang : 'en';
     db.users.push(user);
     saveDB();
@@ -518,10 +548,10 @@ const MAIL_FOOT = {
   fr: 'Vous recevez cet email en raison de votre compte MAX BROKER. Le trading comporte un risque de perte.'
 };
 const WELCOME_TXT = {
-  en: { subj: 'Welcome to MAX BROKER', hello: 'Welcome aboard', title: n => `Hi ${n}, your account is ready`, p1: 'Thanks for joining MAX BROKER. Markets are open 24/7: crypto, forex, stocks, commodities and indices, all in one app.', steps: [['Practise for free', 'Create a demo account with virtual funds and learn without risk.'], ['Make your first deposit', 'Use code MAX100 on your first deposit to get a 100% bonus.'], ['Verify your identity', 'Needed once before your first withdrawal. It only takes a few minutes.']], cta: 'Open MAX BROKER', note: 'If you did not create this account, reply to this email and we will help you.' },
-  pt: { subj: 'Bem-vindo à MAX BROKER', hello: 'Bem-vindo', title: n => `Olá ${n}, a sua conta está pronta`, p1: 'Obrigado por se juntar à MAX BROKER. Os mercados estão abertos 24/7: cripto, forex, ações, matérias-primas e índices, tudo numa só app.', steps: [['Pratique de graça', 'Crie uma conta demo com saldo virtual e aprenda sem risco.'], ['Faça o primeiro depósito', 'Use o código MAX100 no primeiro depósito para receber 100% de bónus.'], ['Verifique a sua identidade', 'Necessário uma vez antes do primeiro levantamento. Demora poucos minutos.']], cta: 'Abrir a MAX BROKER', note: 'Se não foi você que criou esta conta, responda a este email e ajudamos.' },
-  es: { subj: 'Bienvenido a MAX BROKER', hello: 'Bienvenido', title: n => `Hola ${n}, tu cuenta está lista`, p1: 'Gracias por unirte a MAX BROKER. Los mercados están abiertos 24/7: cripto, forex, acciones, materias primas e índices en una sola app.', steps: [['Practica gratis', 'Crea una cuenta demo con saldo virtual y aprende sin riesgo.'], ['Haz tu primer depósito', 'Usa el código MAX100 en tu primer depósito para recibir un 100% de bono.'], ['Verifica tu identidad', 'Necesario una vez antes del primer retiro. Solo tarda unos minutos.']], cta: 'Abrir MAX BROKER', note: 'Si no has creado esta cuenta, responde a este correo y te ayudaremos.' },
-  fr: { subj: 'Bienvenue sur MAX BROKER', hello: 'Bienvenue', title: n => `Bonjour ${n}, votre compte est prêt`, p1: 'Merci de rejoindre MAX BROKER. Les marchés sont ouverts 24/7 : crypto, forex, actions, matières premières et indices, dans une seule app.', steps: [['Entraînez-vous gratuitement', 'Créez un compte démo avec des fonds virtuels et apprenez sans risque.'], ['Faites votre premier dépôt', 'Utilisez le code MAX100 lors de votre premier dépôt pour un bonus de 100 %.'], ['Vérifiez votre identité', 'Nécessaire une fois avant le premier retrait. Quelques minutes suffisent.']], cta: 'Ouvrir MAX BROKER', note: 'Si vous n’avez pas créé ce compte, répondez à cet email et nous vous aiderons.' }
+  en: { subj: 'Welcome to MAX BROKER', hello: 'Welcome aboard', title: n => `Hi ${n}, your account is ready`, p1: 'Thanks for joining MAX BROKER. Markets are open 24/7: crypto, forex, stocks, commodities and indices, all in one app.', steps: [['Practise for free', 'Your $10,000 demo account with virtual funds is ready. Learn without risk.'], ['Make your first deposit', 'Use code MAX100 on your first deposit to get a 100% bonus.'], ['Verify your identity', 'Needed once before your first withdrawal. It only takes a few minutes.']], cta: 'Open MAX BROKER', note: 'If you did not create this account, reply to this email and we will help you.' },
+  pt: { subj: 'Bem-vindo à MAX BROKER', hello: 'Bem-vindo', title: n => `Olá ${n}, a sua conta está pronta`, p1: 'Obrigado por se juntar à MAX BROKER. Os mercados estão abertos 24/7: cripto, forex, ações, matérias-primas e índices, tudo numa só app.', steps: [['Pratique de graça', 'A sua conta demo de $10.000 com saldo virtual já está pronta. Aprenda sem risco.'], ['Faça o primeiro depósito', 'Use o código MAX100 no primeiro depósito para receber 100% de bónus.'], ['Verifique a sua identidade', 'Necessário uma vez antes do primeiro levantamento. Demora poucos minutos.']], cta: 'Abrir a MAX BROKER', note: 'Se não foi você que criou esta conta, responda a este email e ajudamos.' },
+  es: { subj: 'Bienvenido a MAX BROKER', hello: 'Bienvenido', title: n => `Hola ${n}, tu cuenta está lista`, p1: 'Gracias por unirte a MAX BROKER. Los mercados están abiertos 24/7: cripto, forex, acciones, materias primas e índices en una sola app.', steps: [['Practica gratis', 'Tu cuenta demo de $10.000 con saldo virtual ya está lista. Aprende sin riesgo.'], ['Haz tu primer depósito', 'Usa el código MAX100 en tu primer depósito para recibir un 100% de bono.'], ['Verifica tu identidad', 'Necesario una vez antes del primer retiro. Solo tarda unos minutos.']], cta: 'Abrir MAX BROKER', note: 'Si no has creado esta cuenta, responde a este correo y te ayudaremos.' },
+  fr: { subj: 'Bienvenue sur MAX BROKER', hello: 'Bienvenue', title: n => `Bonjour ${n}, votre compte est prêt`, p1: 'Merci de rejoindre MAX BROKER. Les marchés sont ouverts 24/7 : crypto, forex, actions, matières premières et indices, dans une seule app.', steps: [['Entraînez-vous gratuitement', 'Votre compte démo de 10 000 $ en fonds virtuels est prêt. Apprenez sans risque.'], ['Faites votre premier dépôt', 'Utilisez le code MAX100 lors de votre premier dépôt pour un bonus de 100 %.'], ['Vérifiez votre identité', 'Nécessaire une fois avant le premier retrait. Quelques minutes suffisent.']], cta: 'Ouvrir MAX BROKER', note: 'Si vous n’avez pas créé ce compte, répondez à cet email et nous vous aiderons.' }
 };
 const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function welcomeEmail(user, base, lang) {
@@ -595,7 +625,7 @@ if (GOOGLE_CLIENT_ID) {
 }
 
 app.get('/api/config', (req, res) => {
-  res.json({ googleClientId: GOOGLE_CLIENT_ID || null });
+  res.json({ googleClientId: GOOGLE_CLIENT_ID || null, telegramUrl: (db.settings && db.settings.telegramUrl) || null });
 });
 
 app.post('/api/auth/google', async (req, res) => {
@@ -621,6 +651,7 @@ app.post('/api/auth/google', async (req, res) => {
       });
       const refU = findReferrer(req.body.ref);
       if (refU) { user.referredBy = refU.id; user.referredAt = new Date().toISOString(); }
+      applyAcquisition(user, req.body);
       user.lang = ['en', 'pt', 'es', 'fr'].includes(req.body.lang) ? req.body.lang : 'en';
       db.users.push(user);
       sendWelcome(user, publicBase(req), user.lang);
@@ -915,7 +946,9 @@ function creditPayment(p, method, extra) {
   if (!user) return;
   const usd = round(p.amount * p.rate, 2);
   const first = !user.firstDepositAt;
-  const bonus = p.applyBonus && first ? usd : 0;
+  const pc = promoFor(user.promoCode) || promos().MAX100;
+  const bonus = p.applyBonus && first && pc ? round(usd * (pc.bonusPct || 0) / 100, 2) : 0;
+  if (first) { p.promoCode = pc ? pc.code : null; if (pc && bonus > 0) { pc.deposits = (pc.deposits || 0) + 1; } }
   user.wallets.real = round((user.wallets.real || 0) + usd + bonus, 2);
   if (first) user.firstDepositAt = new Date().toISOString();
   user.deposits = user.deposits || [];
@@ -1984,6 +2017,25 @@ function broadcastAudience(kind) {
     kind === 'nodeposit' ? !u.firstDepositAt :
     kind === 'inactive' ? (Date.parse(u.lastSeenAt || u.lastLoginAt || 0) || 0) < week : true));
 }
+app.get('/api/admin/promos', (req, res) => res.json(Object.values(promos()).map(p => Object.assign({}, p, { affiliate: p.affiliateId ? (db.users.find(u => u.id === p.affiliateId) || {}).username || null : null }))));
+app.post('/api/admin/promos', FULL, (req, res) => {
+  const b = req.body || {}, code = normCode(b.code);
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return res.status(400).json({ error: 'Código inválido (3 a 24 letras ou números).' });
+  const pct = Math.round(Number(b.bonusPct));
+  if (!(pct >= 0 && pct <= 200)) return res.status(400).json({ error: 'Bónus entre 0% e 200%.' });
+  let affiliateId = null;
+  if (b.affiliate) { const a = findReferrer(b.affiliate); if (!a) return res.status(400).json({ error: 'Afiliado não encontrado (use o @utilizador).' }); affiliateId = a.id; }
+  const cur = promos()[code] || { code, createdAt: new Date().toISOString(), signups: 0, deposits: 0 };
+  promos()[code] = Object.assign(cur, { bonusPct: pct, active: b.active !== false, affiliateId, note: clip(b.note, 120) });
+  saveDB(); logAdmin(req, 'promo_code', `${code} · ${pct}%${affiliateId ? ' · afiliado' : ''}${b.active === false ? ' · desativado' : ''}`);
+  res.json(promos()[code]);
+});
+app.post('/api/admin/settings/telegram', FULL, (req, res) => {
+  const u = String((req.body && req.body.url) || '').trim();
+  if (u && !/^https:\/\/(t\.me|telegram\.me)\/[\w+/-]{3,64}$/.test(u)) return res.status(400).json({ error: 'Use um link https://t.me/...' });
+  db.settings = db.settings || {}; db.settings.telegramUrl = u || null; saveDB(); logAdmin(req, 'telegram_url', u || 'removido');
+  res.json({ telegramUrl: db.settings.telegramUrl });
+});
 app.get('/api/admin/push/audience', (req, res) => {
   const k = ['all', 'depositors', 'nodeposit', 'inactive'];
   res.json(Object.fromEntries(k.map(x => [x, broadcastAudience(x).length])));

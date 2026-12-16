@@ -1492,7 +1492,7 @@
 <div class="sheet" id="rewSheet">
   <div class="grab"></div>
   <h3><span data-t="rewards"></span><button onclick="closeSheets()" aria-label="Close"><svg class="i"><use href="#ic-close"/></svg></button></h3>
-  <div class="promo-row" style="margin-top:16px"><svg class="i ic"><use href="#ic-gift"/></svg><div><b>MAX100</b><span id="promoStatus"></span></div></div>
+  <div class="promo-row" style="margin-top:16px"><svg class="i ic"><use href="#ic-gift"/></svg><div><b id="rewCode">MAX100</b><span id="promoStatus"></span></div></div>
   <button class="btn-main" style="width:100%;margin-top:16px" onclick="closeSheets(); openDeposit()"><svg class="i"><use href="#ic-plus"/></svg><span data-t="deposit"></span></button>
 </div>
 
@@ -2679,7 +2679,7 @@ function renderSettings() {
     row('ic-shield', t('kycTitle'), `<span class="kyc-badge ${st}">${t('kyc' + cap)}</span>`, "openKyc()") +
     row('ic-bank', t('setFunds'), '', "openSheet('accSheet')") +
     row('ic-flask', t('demoAccount'), hasDemo() ? money(user.wallets.demo) : t('generateShort'), "hasDemo() ? refillDemo() : createDemo()") +
-    row('ic-gift', t('rewards'), 'MAX100', "openSheet('rewSheet')") +
+    row('ic-gift', t('rewards'), esc(myPromo()), "openSheet('rewSheet')") +
     `<div class="set-sec">${t('legalSec')}</div>` +
     row('ic-doc', t('legalTerms'), '', "openLegal('terms')") +
     row('ic-lock', t('legalPrivacy'), '', "openLegal('privacy')") +
@@ -2815,22 +2815,25 @@ function renderDeposit() {
     <div class="dep-lim">${t('depLimits').replace('{min}', cs + depCfg.min).replace('{max}', cs + Number(depCfg.max).toLocaleString(lang))}</div>
     <div class="promo-row ${user.firstDepositAt ? 'hidden' : ''}">
       ${ico('ic-gift', 'i ic')}
-      <div><b>MAX100</b><span>${t('firstBonus')}</span><span class="wg">${t('wagerRule').replace('{x}', depCfg.wagerMult || 3)} · <a href="/legal.html?doc=terms&from=app#bonus">${t('seeTerms')}</a></span></div>
-      <button class="tg ${promoOn ? '' : 'off'}" onclick="togglePromo()" aria-label="MAX100"></button>
+      <div><b>${esc(myPromo())}</b><span>${promoPct === 100 ? t('firstBonus') : t('firstBonus').replace('100%', promoPct + '%')}</span><span class="wg">${t('wagerRule').replace('{x}', depCfg.wagerMult || 3)} · <a href="/legal.html?doc=terms&from=app#bonus">${t('seeTerms')}</a></span></div>
+      <button class="tg ${promoOn ? '' : 'off'}" onclick="togglePromo()" aria-label="${esc(myPromo())}"></button>
     </div>
     <div class="summary" id="depSummary"></div>
     <button class="btn-main" id="depBtn" onclick="confirmDeposit()" style="width:100%"><span>${t('payWithSumup')}</span>${ico('ic-chev')}</button>
     <p class="dep-note">${t('depNote')}</p>`;
   renderDepSummary();
 }
+const myPromo = () => (user && user.promoCode) || 'MAX100';
+let promoPct = 100;
+function loadPromo() { fetch('/api/promo/' + encodeURIComponent(myPromo())).then(r => r.json()).then(p => { if (p.valid) promoPct = p.bonusPct; if ($('rewCode')) $('rewCode').textContent = myPromo(); }).catch(() => {}); }
 function togglePromo() { promoOn = !promoOn; renderDeposit(); }
 function renderDepSummary() {
   if (!$('depSummary')) return;
   const cs = CUR_SYM[depCfg.currency] || depCfg.currency + ' ';
   const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
-  const bonus = promoOn && !user.firstDepositAt ? v : 0;
+  const bonus = promoOn && !user.firstDepositAt ? v * promoPct / 100 : 0;
   $('depSummary').innerHTML = `<div><span>${t('youPay')}</span><b>${cs}${v.toFixed(2)}</b></div>
-    <div><span>${t('bonus')} MAX100</span><b class="up">+${cs}${bonus.toFixed(2)}</b></div>
+    <div><span>${t('bonus')} ${esc(myPromo())}</span><b class="up">+${cs}${bonus.toFixed(2)}</b></div>
     <div class="tot"><span>${t('youGet')}</span><b>≈ ${cs}${(v + bonus).toFixed(2)}</b></div>
     ${depCfg.currency !== 'USD' ? `<div><span style="font-size:12px">${t('usdNote')}</span></div>` : ''}`;
 }
@@ -3916,7 +3919,7 @@ setInterval(() => {
   loadDepCfg();
   checkReturnedDeposit();
   checkReturnedPro();
-  loadLeaderboard(); setInterval(loadLeaderboard, 60000);
+  loadLeaderboard(); setInterval(loadLeaderboard, 60000); loadPromo();
   initApp();
   { const qu = new URLSearchParams(location.search).get('u'); if (qu) { history.replaceState(null, '', location.pathname); setTimeout(() => openUserProfile(qu), 400); } }
   resizeChart();
