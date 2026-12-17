@@ -345,8 +345,8 @@ function vOverview() {
   ${crumbs('Painel')}
   <div class="ph"><div><h1>Visão geral</h1><p>Acompanhe as métricas principais e gira a plataforma</p></div>
     <div class="acts">
-      <button class="btn btn-o" onclick="toggleMenu('period', event)">${ico('i-cal')}${PERIODS[period][0]}${ico('i-chev-d')}</button>
-      <div class="menu hidden" id="m-period" style="top:40px;right:110px">${Object.entries(PERIODS).map(([k, [l]]) => `<button class="mi" onclick="period='${k}'; render()">${period === k ? ico('i-check') : '<span style="width:16px"></span>'}${l}</button>`).join('')}</div>
+      <span class="dd-wrap"><button class="btn btn-o" onclick="toggleMenu('period', event)">${ico('i-cal')}${PERIODS[period][0]}${ico('i-chev-d')}</button>
+      <div class="menu hidden dd-menu" id="m-period">${Object.entries(PERIODS).map(([k, [l]]) => `<button class="mi" onclick="period='${k}'; render()">${period === k ? ico('i-check') : '<span style="width:16px"></span>'}${l}</button>`).join('')}</div></span>
       <button class="btn btn-o" onclick="exportCsv()">${ico('i-download')}Exportar</button>
     </div></div>
   <div class="pulse">
@@ -500,23 +500,28 @@ function vAssistant() {
   const sugs = ['Resumo dos últimos 7 dias', 'Gráfico de registos por dia', 'Quanto entrou em depósitos esta semana?', 'Quais os mercados mais negociados?', 'Quantas verificações estão por rever?'];
   const off = aiStatus && !aiStatus.enabled;
   return `<div class="ai" style="height:calc(100dvh - var(--top))">
-    <div class="ai-top"><span class="model"><i style="${off ? 'background:var(--text-3)' : ''}"></i>${aiStatus && aiStatus.enabled ? 'Claude · ' + esc(aiStatus.model) : 'Assistente IA'}</span>
+    <div class="ai-top"><span class="model ${off ? 'off' : 'on'}"><i></i>${aiStatus && aiStatus.enabled ? 'Assistente · ligado' : 'Assistente · só relatórios'}</span>
       <button class="ib" onclick="aiMsgs=[]; render()" title="Nova conversa">${ico('i-new')}</button></div>
     <div class="ai-body" id="aiBody">
-      ${aiMsgs.length ? `<div class="msgs">${aiMsgs.map(mm => mm.role === 'user' ? `<div class="m-user">${esc(mm.content)}</div>` : `<div class="m-ai">${orb('sm')}<div class="txt">${md(mm.content)}</div></div>`).join('')}${aiBusy ? `<div class="m-ai">${orb('sm busy')}<div class="txt dim">A analisar os dados…</div></div>` : ''}</div>`
-        : `<div class="ai-hello">${orb()}<h2>Que bom ver-te, ${esc(ME.name.split(' ')[0])}.</h2>
-            ${off ? `<p class="muted" style="max-width:440px;line-height:1.6">Para ligar o assistente, adicione <span class="mono">ANTHROPIC_API_KEY</span> no Render → Environment. Ele lê os dados da plataforma e responde com resumos e gráficos.</p>` : `<div class="sugs">${sugs.map(s => `<button data-q="${esc(s)}" onclick="askAI(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`}</div>`}
+      ${aiMsgs.length ? `<div class="msgs">${aiMsgs.map(mm => mm.role === 'user' ? `<div class="m-user">${esc(mm.content)}</div>` : `<div class="m-ai"><span class="ai-av">${emo('spark', 18)}</span><div class="txt">${md(mm.content)}</div></div>`).join('')}${aiBusy ? `<div class="m-ai"><span class="ai-av busy">${emo('spark', 18)}</span><div class="txt dim">A analisar os dados…</div></div>` : ''}</div>`
+        : `<div class="ai-hello2">
+            <div class="ai-orb2"><i class="r1"></i><i class="r2"></i><span>${emo('spark', 40)}</span></div>
+            <h2>${(() => { const h = new Date().getHours(); return h < 6 ? 'Boa noite' : h < 13 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite'; })()}, ${esc(ME.name.split(' ')[0])}</h2>
+            <p class="ai-sub">${off ? 'Os relatórios e atalhos abaixo já funcionam. As perguntas livres precisam da IA ligada.' : 'Pergunte o que quiser sobre a plataforma ou use um atalho.'}</p>
+            ${off ? `<details class="ai-off"><summary>${emo('lock', 16)}<span>IA desligada · como ligar</span></summary><p>Adicione <span class="mono">ANTHROPIC_API_KEY</span> no Render → Environment e reinicie o serviço. O assistente passa a ler os dados da plataforma e a responder com resumos e gráficos. Nunca faz alterações sozinho.</p></details>` : `<div class="sugs">${sugs.map(s => `<button onclick="askAI('${esc(s)}')">${esc(s)}</button>`).join('')}</div>`}
+            <div class="qgrid">${QUICK.map((q, i) => `<button class="qcard" style="--i:${i}" onclick="QUICK[${i}][2]()"><span class="tpl-ic pt-${q[4]}">${emo(q[0], 22)}</span><div><b>${q[1]}</b><span>${q[3]}</span></div></button>`).join('')}</div>
+          </div>`}
     </div>
-    <div class="quick">${QUICK.map((q, i) => `<button onclick="QUICK[${i}][2]()">${emo(q[0], 16)}${q[1]}</button>`).join('')}</div>
+    ${aiMsgs.length ? `<div class="quick">${QUICK.map((q, i) => `<button onclick="QUICK[${i}][2]()">${emo(q[0], 16)}${q[1]}</button>`).join('')}</div>` : ''}
     <form class="ai-in" onsubmit="event.preventDefault(); askAI()">
       <textarea id="aiIn" rows="1" placeholder="Pergunte qualquer coisa…" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault(); askAI()}"></textarea>
       <button class="send" type="submit" ${aiBusy ? 'disabled' : ''} aria-label="Enviar">${ico('i-send')}</button>
     </form>
-    <div class="ai-foot">O assistente só lê dados. Os relatórios rápidos funcionam mesmo sem IA; os emails e notificações abrem preparados para rever e enviar.</div>
+    <div class="ai-foot"><span>${emo('shield', 12)} Só lê dados. Emails e notificações abrem preparados para rever antes de enviar.</span></div>
   </div>`;
 }
 async function afterAssistant() {
-  const b = $('aiBody'); if (b) b.scrollTop = b.scrollHeight;
+  const b = $('aiBody'); if (b) b.scrollTop = aiMsgs.length ? b.scrollHeight : 0;
   if (!aiStatus) { try { aiStatus = await (await api('/api/admin/assistant/status')).json(); } catch (_) { aiStatus = { enabled: false }; } if (view === 'assistant') render(); }
 }
 async function askAI(q) {
@@ -1355,13 +1360,14 @@ async function saveReport() { try { await api('/api/admin/report/settings', { me
 async function sendReportNow() { try { await api('/api/admin/report/send', { method: 'POST', body: { to: $('rpTo').value } }); toast('Relatório enviado'); } catch (e) { toast(e.message, 'bad'); } }
 function draftPromo(i) { useMailTpl(i); go('emails'); }
 const QUICK = [
-  ['report', 'Relatório de hoje', () => quickReport(24, 'Relatório das últimas 24 horas')],
-  ['chart', 'Relatório da semana', () => quickReport(168, 'Relatório dos últimos 7 dias')],
-  ['calendar', 'Relatório do mês', () => quickReport(720, 'Relatório dos últimos 30 dias')],
-  ['mail', 'Relatório diário por email', () => reportSettings()],
-  ['gift', 'Email: bónus 1.º depósito', () => draftPromo(0)],
-  ['bell', 'Email: clientes inativos', () => draftPromo(2)],
-  ['megaphone', 'Notificação para todos', () => go('notifications')]
+  ['report', 'Relatório de hoje', () => quickReport(24, 'Relatório das últimas 24 horas'), 'Registos, depósitos, volume e casa', 'b'],
+  ['chart', 'Relatório da semana', () => quickReport(168, 'Relatório dos últimos 7 dias'), 'Os últimos 7 dias num resumo', 'g'],
+  ['calendar', 'Relatório do mês', () => quickReport(720, 'Relatório dos últimos 30 dias'), 'Os últimos 30 dias com gráfico', 'p'],
+  ['mail', 'Relatório diário', () => reportSettings(), 'Receber o resumo por email todos os dias', 'a'],
+  ['gift', 'Email de bónus', () => draftPromo(0), 'Campanha MAX100 para quem não depositou', 'g'],
+  ['bell', 'Email de regresso', () => draftPromo(2), 'Para clientes sem entrar há 7 dias', 'o'],
+  ['megaphone', 'Notificação', () => go('notifications'), 'Avisar todos no telemóvel', 'r'],
+  ['idcard', 'Verificações', () => go('kyc', 'pending'), 'Ver quem está à espera de aprovação', 'b']
 ];
 
 /* ================= SETTINGS ================= */
