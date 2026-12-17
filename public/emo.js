@@ -5,7 +5,16 @@
     p: ['#D4C6FF', '#7C3AED'], o: ['#FFC38A', '#F9731A'], s: ['#F8FAFC', '#94A3B8'], au: ['#FFF1A8', '#E0A100'],
     br: ['#F8C9A0', '#B45309'], d: ['#334057', '#141A26'], c: ['#9BF3FF', '#06B6D4']
   };
-  const grads = Object.entries(G).map(([k, [a, b]]) => `<linearGradient id="eg-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('');
+  const grads = Object.entries(G).map(([k, [a, b]]) => `<linearGradient id="eg-${k}" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity=".92"/></linearGradient>`).join('')
+    // soft 3D: a light from the top-left gives every icon a glossy bevel, plus a small drop shadow
+    + `<filter id="e-3d" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/>
+        <feSpecularLighting in="b" surfaceScale="2.4" specularConstant=".85" specularExponent="22" lighting-color="#ffffff" result="s"><fePointLight x="-40" y="-60" z="90"/></feSpecularLighting>
+        <feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
+        <feComposite in="SourceGraphic" in2="sp" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="lit"/>
+        <feOffset in="SourceAlpha" dy="1.2" result="o"/><feGaussianBlur in="o" stdDeviation=".9" result="ob"/>
+        <feComponentTransfer in="ob" result="sh"><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+        <feMerge><feMergeNode in="sh"/><feMergeNode in="lit"/></feMerge></filter>`;
   const f = k => `url(#eg-${k})`;
   const DK = '#0B1220';
   const I = {
@@ -54,7 +63,7 @@
     eye: `<path d="M2.5 16S7.5 7 16 7s13.5 9 13.5 9-5 9-13.5 9S2.5 16 2.5 16z" fill="#E0F2FE"/><circle cx="16" cy="16" r="5.6" fill="${f('b')}"/><circle cx="16" cy="16" r="2.4" fill="${DK}"/><circle cx="14.4" cy="14.4" r="1.2" fill="#fff"/>`,
     party: `<path d="M4 28 11 9l12 12z" fill="${f('p')}"/><path d="M7.5 18.5 14 25M9.6 13 19 22.4" stroke="${f('au')}" stroke-width="2" /><circle cx="22" cy="6" r="2" fill="${f('g')}"/><circle cx="27" cy="12" r="1.6" fill="${f('r')}"/><path d="M17 4c1 2 0 3.5-1.5 4.5M26 17c-2-.5-3.5.3-4.3 1.8" fill="none" stroke="${f('a')}" stroke-width="2" stroke-linecap="round"/>`
   };
-  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${grads}${Object.entries(I).map(([k, v]) => `<symbol id="e-${k}" viewBox="0 0 32 32">${v}</symbol>`).join('')}</defs></svg>`;
+  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${grads}${Object.entries(I).map(([k, v]) => `<symbol id="e-${k}" viewBox="-1 -1 34 35"><g filter="url(#e-3d)">${v}</g></symbol>`).join('')}</defs></svg>`;
   const mount = () => document.body.insertAdjacentHTML('afterbegin', sprite);
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
   window.EMO = Object.keys(I);

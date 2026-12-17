@@ -557,3 +557,11 @@ th.sort { cursor: pointer; user-select: none; } th.sort:hover, th.sort.on { colo
 .mod-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 1280px) { .mtc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ev-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .nt-grid, .em-grid, .roles { grid-template-columns: 1fr; } .tpl-list { grid-template-columns: 1fr; } .ev-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.clog { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px; }
+.clog > div { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; flex-wrap: wrap; }
+.clog > div:last-child { border-bottom: none; } .clog em { flex-basis: 100%; font-style: normal; font-size: 11.5px; color: #FB7185; padding-left: 22px; }
+.modal { max-height: 90vh; overflow: auto; }
+/* icon tiles in card titles */
+.ch b { display: flex; align-items: center; gap: 8px; }
+.ch b .emo { width: 30px; height: 30px; padding: 5px; margin: 0; border-radius: 9px; vertical-align: middle; background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border: 1px solid var(--border-hi); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.ch > div:has(> b .emo) > span { display: block; margin-left: 38px; margin-top: -4px; }

@@ -1168,6 +1168,7 @@ function vEmails() {
       <div class="sec">Enviar</div>
       <div class="two"><div><label class="lbl2">Para quem</label><select class="inp" onchange="MAILD.seg=this.value; mailCount()">${MAIL_SEG.map(([k, l]) => `<option value="${k}" ${MAILD.seg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label class="lbl2">Idioma da app</label><select class="inp" onchange="MAILD.lang=this.value; loadMailAud()">${[['all', 'Todos'], ['pt', 'Português'], ['en', 'Inglês'], ['es', 'Espanhol'], ['fr', 'Francês']].map(([k, l]) => `<option value="${k}" ${MAILD.lang === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       ${can() ? `<div style="display:flex;gap:8px;margin-top:10px"><input class="inp" id="mcTest" type="email" placeholder="Enviar teste para…" style="flex:1" value="${esc(localStorage.getItem('mb_test_mail') || '')}"><button class="btn btn-o" onclick="sendCampaign(true)">${ico('i-send')}Teste</button></div>
+      <label class="chk-l" style="margin-top:10px"><input type="checkbox" id="mcCopy" checked>Enviar também uma cópia para o email acima (para confirmares que chegou)</label>
       <button class="btn btn-g btn-full" id="mcBtn" style="margin-top:10px" onclick="sendCampaign(false)">${ico('i-mail')}Enviar campanha</button>
       <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">Só recebe quem não cancelou a subscrição. Cada email leva o link para cancelar. O plano grátis da Brevo envia até 300 emails por dia.</p>` : ''}
     </div>
@@ -1201,13 +1202,49 @@ async function sendCampaign(test) {
   if (!MAILD.subject || !MAILD.title || !MAILD.body) return toast('Preencha o assunto, o título e o texto', 'bad');
   const body = Object.assign({}, MAILD, { segment: MAILD.seg });
   if (test) { const to = $('mcTest').value.trim(); if (!to) return toast('Escreva o email de teste', 'bad'); localStorage.setItem('mb_test_mail', to); body.testTo = to; }
-  else { const n = mailAud ? mailAud[MAILD.seg] || 0 : 0; if (!n) return toast('Ninguém neste grupo', 'bad'); if (!confirm(`Enviar "${MAILD.subject}" para ${n} pessoa(s)? Não dá para cancelar depois de começar.`)) return; }
-  try { const r = await (await api('/api/admin/mail/campaign', { method: 'POST', body })).json(); toast(r.test ? 'Email de teste enviado' : `A enviar para ${r.total} pessoa(s)…`); if (!r.test) setTimeout(loadCampaigns, 1500); } catch (e) { toast(e.message, 'bad'); }
+  else {
+    const n = mailAud ? mailAud[MAILD.seg] || 0 : 0, copy = $('mcCopy') && $('mcCopy').checked ? $('mcTest').value.trim() : '';
+    if (!n && !copy) return toast('Ninguém neste grupo', 'bad');
+    const seg = (MAIL_SEG.find(x => x[0] === MAILD.seg) || [, ''])[1];
+    if (!confirm(`Enviar "${MAILD.subject}" para ${n} cliente(s) do grupo "${seg}"${copy ? ` + cópia para ${copy}` : ''}?\n\nSó recebem clientes deste grupo que não cancelaram a subscrição. Não dá para cancelar depois de começar.`)) return;
+    if (copy) { body.copyTo = copy; localStorage.setItem('mb_test_mail', copy); }
+  }
+  const b = $('mcBtn'); if (b && !test) b.disabled = true;
+  try {
+    const r = await (await api('/api/admin/mail/campaign', { method: 'POST', body })).json();
+    if (r.test) toast('Email de teste enviado · vê a caixa de entrada e o spam');
+    else { toast(`A enviar para ${r.total} pessoa(s)…`); watchCampaign(r.id); }
+  } catch (e) { toast(e.message, 'bad'); openModal(`<h3>${emo('warn', 20)} O email não foi enviado</h3><p>${esc(e.message)}</p><div class="warn-box">Confirme no Render → Environment que <b>BREVO_API_KEY</b> e <b>MAIL_FROM</b> estão preenchidos e que o remetente está verificado na Brevo (Senders &amp; IP).</div><div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Fechar</button></div>`); }
+  if (b) b.disabled = false;
+}
+function watchCampaign(id) {
+  const tick = async () => {
+    try {
+      const h = await (await api('/api/admin/mail/campaigns')).json(), c = h.find(x => x.id === id);
+      if (view === 'emails') loadCampaigns();
+      if (!c) return;
+      if (c.status !== 'done') return setTimeout(tick, 3000);
+      if (c.failed && !c.sent) openCampaign(id, h);
+      else toast(`Campanha enviada: ${c.sent} entregue${c.sent === 1 ? '' : 's'}${c.failed ? ` · ${c.failed} falharam` : ''}`, c.failed ? 'bad' : 'ok');
+    } catch (_) {}
+  };
+  setTimeout(tick, 2000);
+}
+async function openCampaign(id, list) {
+  const h = list || await (await api('/api/admin/mail/campaigns')).json(), c = h.find(x => x.id === id); if (!c) return;
+  const log = c.log || [];
+  openModal(`<h3>${emo(c.failed && !c.sent ? 'warn' : 'mail', 20)} ${esc(c.subject)}</h3>
+    <p>${esc((MAIL_SEG.find(x => x[0] === c.segment) || [, c.segment])[1])} · ${dt(c.at)} · @${esc(c.by)}</p>
+    <div class="fin" style="grid-template-columns:repeat(3,1fr)"><div><span>Total</span><b>${c.total}</b></div><div><span>Entregues ao fornecedor</span><b class="up">${c.sent}</b></div><div><span>Falharam</span><b class="${c.failed ? 'down' : ''}">${c.failed}</b></div></div>
+    ${c.stopped || c.lastError ? `<div class="warn-box" style="margin-bottom:10px"><b>Erro do fornecedor:</b> ${esc(c.stopped || c.lastError)}</div>` : ''}
+    <div class="clog">${log.map(l => `<div class="${l.ok ? 'ok' : 'bad'}">${emo(l.ok ? 'check' : 'cross', 14)}<span>${esc(l.to)}</span>${l.err ? `<em>${esc(l.err)}</em>` : ''}</div>`).join('') || '<div class="dim">Sem registo de envios.</div>'}</div>
+    <p class="muted" style="font-size:12px;margin-top:10px">"Entregue" quer dizer que a Brevo aceitou o email. Se não aparecer na caixa de entrada, veja a pasta de spam/promoções e o registo em Brevo → Transactional → Logs.</p>
+    <div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Fechar</button></div>`);
 }
 async function loadCampaigns() {
   try {
     const h = await (await api('/api/admin/mail/campaigns')).json(), el = $('mcHist'); if (!el) return;
-    el.innerHTML = h.length ? h.slice(0, 8).map(c => `<div class="mc-row"><div><b>${esc(c.subject)}</b><span>${esc((MAIL_SEG.find(s => s[0] === c.segment) || [, c.segment])[1])} · ${dt(c.at)} · @${esc(c.by)}</span><div class="mc-bar"><i style="width:${Math.round((c.sent + c.failed) / c.total * 100)}%"></i></div></div><em class="${c.status === 'done' ? 'up' : ''}">${c.sent}/${c.total}${c.failed ? ` <span class="down">· ${c.failed} falharam</span>` : ''}</em></div>`).join('') : '<div class="empty">Ainda sem campanhas</div>';
+    el.innerHTML = h.length ? h.slice(0, 8).map(c => `<div class="mc-row rowc" onclick="openCampaign('${c.id}')"><div><b>${esc(c.subject)}</b><span>${esc((MAIL_SEG.find(s => s[0] === c.segment) || [, c.segment])[1])} · ${dt(c.at)} · @${esc(c.by)}</span><div class="mc-bar"><i style="width:${Math.round((c.sent + c.failed) / c.total * 100)}%"></i></div></div><em class="${c.status === 'done' && !c.failed ? 'up' : ''}">${c.status === 'done' ? '' : emo('hourglass', 13) + ' '}${c.sent}/${c.total}${c.failed ? ` <span class="down">· ${c.failed} falharam</span>` : ''}</em></div>`).join('') : '<div class="empty">Ainda sem campanhas</div>';
     if (h.some(c => c.status === 'sending') && view === 'emails') setTimeout(loadCampaigns, 4000);
   } catch (_) {}
 }

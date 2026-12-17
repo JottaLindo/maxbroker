@@ -667,13 +667,19 @@ function cleanCampaign(b) {
 let campaignRunning = false;
 async function runCampaign(rec, c, users, base) {
   campaignRunning = true;
-  for (const u of users) {
-    try { const m = campaignEmail(c, u, base); await sendMail(u.email, m.subj, m.html, m.text); rec.sent++; }
-    catch (e) { rec.failed++; rec.lastError = e.message.slice(0, 200); lastMailError = { message: e.message, at: new Date().toISOString() }; }
-    if ((rec.sent + rec.failed) % 20 === 0) saveDB();
-    await new Promise(r => setTimeout(r, 350));
+  rec.log = [];
+  try {
+    for (const u of users) {
+      try { const m = campaignEmail(c, u, base); await sendMail(u.email, m.subj, m.html, m.text); rec.sent++; if (rec.log.length < 500) rec.log.push({ to: u.email, ok: true }); }
+      catch (e) { rec.failed++; rec.lastError = e.message.slice(0, 300); lastMailError = { message: e.message, at: new Date().toISOString() }; if (rec.log.length < 500) rec.log.push({ to: u.email, ok: false, err: e.message.slice(0, 160) }); console.error('[campaign]', u.email, e.message); }
+      if ((rec.sent + rec.failed) % 10 === 0) saveDB();
+      // stop early if the provider rejects everything (wrong key, unverified sender, daily limit)
+      if (rec.failed >= 5 && rec.sent === 0) { rec.stopped = 'Parado: o fornecedor recusou os primeiros envios. ' + (rec.lastError || ''); break; }
+      await new Promise(r => setTimeout(r, 350));
+    }
+  } finally {
+    rec.status = 'done'; rec.doneAt = new Date().toISOString(); campaignRunning = false; saveDB();
   }
-  rec.status = 'done'; rec.doneAt = new Date().toISOString(); campaignRunning = false; saveDB();
 }
 
 // ---- Daily report ----
@@ -2039,7 +2045,9 @@ app.post('/api/admin/mail/campaign', FULL, async (req, res) => {
     catch (e) { return res.status(502).json({ error: e.message }); }
   }
   if (campaignRunning) return res.status(429).json({ error: 'Já há uma campanha a ser enviada. Espere que termine.' });
-  const users = mailAudience(b.segment || 'all', b.lang || 'all').slice(0, 5000);
+  let users = mailAudience(b.segment || 'all', b.lang || 'all').slice(0, 5000);
+  const copyTo = String(b.copyTo || '').trim().toLowerCase();
+  if (copyTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(copyTo) && !users.some(u => u.email.toLowerCase() === copyTo)) users = [{ email: copyTo, name: req.admin.name || 'Admin', lang: 'pt' }].concat(users);
   if (!users.length) return res.status(400).json({ error: 'Ninguém neste grupo.' });
   const rec = { id: 'mc_' + Date.now(), subject: c.subject, segment: b.segment || 'all', lang: b.lang || 'all', total: users.length, sent: 0, failed: 0, status: 'sending', by: req.admin.username, at: new Date().toISOString() };
   db.mailCampaigns = (db.mailCampaigns || []).concat(rec).slice(-50);
@@ -2049,6 +2057,7 @@ app.post('/api/admin/mail/campaign', FULL, async (req, res) => {
   res.json({ started: true, total: users.length, id: rec.id });
 });
 app.get('/api/admin/mail/campaigns', (req, res) => res.json((db.mailCampaigns || []).slice().reverse()));
+app.get('/api/admin/mail/status-full', (req, res) => res.json({ enabled: mailReady(), via: mailVia(), from: MAIL.from || null, lastError: lastMailError, running: campaignRunning }));
 // ---- admin: reports ----
 app.get('/api/admin/report', (req, res) => res.json(platformReport(Math.min(24 * 31, Math.max(1, Number(req.query.hours) || 24)))));
 app.get('/api/admin/report/settings', (req, res) => res.json(Object.assign({ on: false, to: '', hour: 9 }, (db.settings && db.settings.dailyReport) || {}, { mail: mailReady() })));
