@@ -16,7 +16,7 @@ window.LX_I18N = {
     lxCommT: 'A broker made for all of us', lxCommS: 'Join the MAX BROKER community and practise first with a free $10,000 demo account.',
     fProduct: 'Product', fHelp: 'Help', fLegal: 'Legal', fPro: 'Max Pro', fContact: 'Contact', fForgot: 'Reset password',
     fTerms: 'Terms', fPrivacy: 'Privacy', fRisk: 'Risk warning',
-    lxRisk: 'Risk warning: trading binary options and OTC products involves a high level of risk and can result in the loss of all the money you invest. Only trade with money you can afford to lose. OTC quotes are provided by MAX BROKER. Bonuses are subject to the terms and conditions.',
+    lxRisk: 'Risk warning: trading binary options products involves a high level of risk and can result in the loss of all the money you invest. Only trade with money you can afford to lose. Quotes are provided by MAX BROKER. Bonuses are subject to the terms and conditions.',
     lxInstallIos: 'In Safari, tap Share and then “Add to Home Screen”.', lxInstallOther: 'Open the browser menu and choose “Install app”.'
   },
   pt: {
@@ -36,7 +36,7 @@ window.LX_I18N = {
     lxCommT: 'Uma corretora feita para todos nós', lxCommS: 'Junta-te à comunidade MAX BROKER e treina primeiro com uma conta demo grátis de $10.000.',
     fProduct: 'Produto', fHelp: 'Ajuda', fLegal: 'Jurídico', fPro: 'Max Pro', fContact: 'Contacto', fForgot: 'Recuperar password',
     fTerms: 'Termos', fPrivacy: 'Privacidade', fRisk: 'Aviso de risco',
-    lxRisk: 'Aviso de risco: o trading de opções binárias e produtos OTC envolve um risco elevado e pode resultar na perda de todo o dinheiro investido. Negoceia apenas com dinheiro que podes perder. As cotações OTC são fornecidas pela MAX BROKER. Os bónus estão sujeitos aos termos e condições.',
+    lxRisk: 'Aviso de risco: o trading de opções binárias e outros produtos envolve um risco elevado e pode resultar na perda de todo o dinheiro investido. Negoceia apenas com dinheiro que podes perder. As cotações são fornecidas pela MAX BROKER. Os bónus estão sujeitos aos termos e condições.',
     lxInstallIos: 'No Safari, toca em Partilhar e depois em “Adicionar ao ecrã principal”.', lxInstallOther: 'Abre o menu do browser e escolhe “Instalar app”.'
   },
   es: {
@@ -56,7 +56,7 @@ window.LX_I18N = {
     lxCommT: 'Un bróker hecho para todos', lxCommS: 'Únete a la comunidad MAX BROKER y practica primero con una cuenta demo gratis de $10.000.',
     fProduct: 'Producto', fHelp: 'Ayuda', fLegal: 'Legal', fPro: 'Max Pro', fContact: 'Contacto', fForgot: 'Recuperar contraseña',
     fTerms: 'Términos', fPrivacy: 'Privacidad', fRisk: 'Aviso de riesgo',
-    lxRisk: 'Aviso de riesgo: operar con opciones binarias y productos OTC implica un riesgo elevado y puede suponer la pérdida de todo el dinero invertido. Opera solo con dinero que puedas permitirte perder. Las cotizaciones OTC las proporciona MAX BROKER. Los bonos están sujetos a los términos y condiciones.',
+    lxRisk: 'Aviso de riesgo: operar con opciones binarias y otros productos implica un riesgo elevado y puede suponer la pérdida de todo el dinero invertido. Opera solo con dinero que puedas permitirte perder. Las cotizaciones las proporciona MAX BROKER. Los bonos están sujetos a los términos y condiciones.',
     lxInstallIos: 'En Safari, toca Compartir y luego “Añadir a pantalla de inicio”.', lxInstallOther: 'Abre el menú del navegador y elige “Instalar app”.'
   },
   fr: {
@@ -76,7 +76,7 @@ window.LX_I18N = {
     lxCommT: 'Un courtier fait pour nous tous', lxCommS: 'Rejoignez la communauté MAX BROKER et entraînez-vous d’abord avec un compte démo gratuit de 10 000 $.',
     fProduct: 'Produit', fHelp: 'Aide', fLegal: 'Juridique', fPro: 'Max Pro', fContact: 'Contact', fForgot: 'Réinitialiser le mot de passe',
     fTerms: 'Conditions', fPrivacy: 'Confidentialité', fRisk: 'Avertissement sur les risques',
-    lxRisk: 'Avertissement : le trading d’options binaires et de produits OTC comporte un risque élevé et peut entraîner la perte de la totalité de l’argent investi. Ne tradez qu’avec de l’argent que vous pouvez vous permettre de perdre. Les cotations OTC sont fournies par MAX BROKER. Les bonus sont soumis aux conditions générales.',
+    lxRisk: 'Avertissement : le trading d’options binaires et d’autres produits comporte un risque élevé et peut entraîner la perte de la totalité de l’argent investi. Ne tradez qu’avec de l’argent que vous pouvez vous permettre de perdre. Les cotations sont fournies par MAX BROKER. Les bonus sont soumis aux conditions générales.',
     lxInstallIos: 'Dans Safari, touchez Partager puis « Sur l’écran d’accueil ».', lxInstallOther: 'Ouvrez le menu du navigateur et choisissez « Installer l’application ».'
   }
 };

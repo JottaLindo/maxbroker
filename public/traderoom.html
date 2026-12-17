@@ -1579,7 +1579,7 @@ const T = {
     up: 'Higher', down: 'Lower', feeLbl: 'Fee', refunded: 'Refunded', payoutLbl: 'Payout', closesAt: 'closes at', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
     depositToTrade: 'Deposit to trade', orDemo: 'or practise with a demo account', switchDemo: 'or switch to your demo account',
     openPos: 'Open trades', about: 'About', noOpenHere: 'No open trades on this market.',
-    aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Quote type', aQuoteV: 'OTC', aQuoteLive: 'Live market price',
+    aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Price source', aQuoteV: 'MAX BROKER', aQuoteLive: 'Coinbase (live)',
     aText: 'Predict whether the price will be higher or lower when the trade expires. If you are right, you receive your stake plus the payout shown.',
     navTrades: 'Trades', navProfile: 'Profile', openTab: 'Open', closedTab: 'Closed',
     winRate: 'Win rate', tradesCount: 'Trades', pnl: 'Profit / loss',
@@ -1609,7 +1609,7 @@ const T = {
     up: 'Subir', down: 'Descer', feeLbl: 'Taxa', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
     depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
     openPos: 'Operações abertas', about: 'Sobre', noOpenHere: 'Sem operações abertas neste mercado.',
-    aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Tipo de cotação', aQuoteV: 'OTC', aQuoteLive: 'Preço de mercado ao vivo',
+    aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Fonte do preço', aQuoteV: 'MAX BROKER', aQuoteLive: 'Coinbase (ao vivo)',
     aText: 'Preveja se o preço vai estar acima ou abaixo quando a operação expirar. Se acertar, recebe o valor investido mais o payout indicado.',
     navTrades: 'Operações', navProfile: 'Perfil', openTab: 'Abertas', closedTab: 'Fechadas',
     winRate: 'Taxa de acerto', tradesCount: 'Operações', pnl: 'Lucro / prejuízo',
@@ -1639,7 +1639,7 @@ const T = {
     up: 'Sube', down: 'Baja', feeLbl: 'Comisión', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
     depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
     openPos: 'Operaciones abiertas', about: 'Acerca de', noOpenHere: 'No hay operaciones abiertas en este mercado.',
-    aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Tipo de cotización', aQuoteV: 'OTC', aQuoteLive: 'Precio de mercado en vivo',
+    aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Fuente del precio', aQuoteV: 'MAX BROKER', aQuoteLive: 'Coinbase (en vivo)',
     aText: 'Predice si el precio estará más alto o más bajo al expirar la operación. Si aciertas, recibes tu importe más el pago indicado.',
     navTrades: 'Operaciones', navProfile: 'Perfil', openTab: 'Abiertas', closedTab: 'Cerradas',
     winRate: 'Tasa de acierto', tradesCount: 'Operaciones', pnl: 'Ganancia / pérdida',
@@ -1669,7 +1669,7 @@ const T = {
     up: 'Hausse', down: 'Baisse', feeLbl: 'Frais', refunded: 'Remboursé', payoutLbl: 'Gain total', closesAt: 'clôture à', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
     depositToTrade: 'Déposer pour trader', orDemo: 'ou entraînez-vous avec un compte démo', switchDemo: 'ou passez au compte démo',
     openPos: 'Trades ouverts', about: 'À propos', noOpenHere: 'Aucun trade ouvert sur ce marché.',
-    aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Type de cotation', aQuoteV: 'OTC', aQuoteLive: 'Prix du marché en direct',
+    aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Source du prix', aQuoteV: 'MAX BROKER', aQuoteLive: 'Coinbase (en direct)',
     aText: "Prédisez si le prix sera plus haut ou plus bas à l'expiration. Si vous avez raison, vous recevez votre mise plus le gain indiqué.",
     navTrades: 'Trades', navProfile: 'Profil', openTab: 'Ouverts', closedTab: 'Clôturés',
     winRate: 'Taux de réussite', tradesCount: 'Trades', pnl: 'Gains / pertes',
@@ -2088,7 +2088,7 @@ function renderDeskLive() {
   const hi = Math.max(a.price, ...h.map(c => c.high)), lo = Math.min(a.price, ...h.map(c => c.low));
   $('dStats').innerHTML = `<div><span>5M</span><b>${pctTxt(histChange(selected, 5))}</b></div><div><span>1H</span><b>${pctTxt(histChange(selected, 59))}</b></div><div><span>${t('dkHigh')}</span><b>${fmtPx(selected, hi)}</b></div><div><span>${t('dkLow')}</span><b>${fmtPx(selected, lo)}</b></div>`;
   const pos = hi > lo ? (a.price - lo) / (hi - lo) * 100 : 50;
-  $('tpSide').innerHTML = `<div class="ts-card"><h4>${t('dkAbout').replace('{s}', esc(selected.replace('/USDC', '')))}</h4><p>${esc(aName(selected))} · ${t(a.category)} · ${a.live ? '24/7' : 'OTC 24/7'}</p>
+  $('tpSide').innerHTML = `<div class="ts-card"><h4>${t('dkAbout').replace('{s}', esc(selected.replace('/USDC', '')))}</h4><p>${esc(aName(selected))} · ${t(a.category)} · 24/7</p>
       <div class="ts-tiles"><div><span>5M</span><b>${pctTxt(histChange(selected, 5))}</b></div><div><span>15M</span><b>${pctTxt(histChange(selected, 15))}</b></div><div><span>1H</span><b>${pctTxt(histChange(selected, 59))}</b></div><div><span>1D</span><b>${pctTxt(chg(selected))}</b></div></div>
       <div class="ts-range">${t('dkRange')}<div class="bar"><i style="left:${pos.toFixed(1)}%"></i></div><div class="ends"><span>${fmtPx(selected, lo)}</span><span>${fmtPx(selected, hi)}</span></div></div>
       <div class="kv" style="margin-top:10px"><span>${t('payout')}</span><b class="up">${a.payout}%</b></div><div class="kv"><span>${t('dkFee')}</span><b>${feePct}%</b></div><div class="kv"><span>${t('aMin')}</span><b>$1.00</b></div></div>
@@ -2319,7 +2319,7 @@ function openDetail(sym) {
   renderDetail(); renderTradePanel(); setDTab('open');
   requestAnimationFrame(resizeChart);
 }
-const otcTag = s => (assets[s] && assets[s].live) ? '' : '<span class="otc">OTC</span>';
+const otcTag = () => '';
 function closeDetail() { $('detail').classList.remove('open'); }
 
 function renderDetail() {
