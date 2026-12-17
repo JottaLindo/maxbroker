@@ -1650,7 +1650,7 @@ app.get('/api/admin/overview', (req, res) => {
 app.post('/api/admin/asset', FULL, (req, res) => {
   const { symbol, payout, active } = req.body;
   if (!db.assets[symbol]) return res.status(404).json({ error: 'Asset not found' });
-  if (payout !== undefined) db.assets[symbol].payout = Number(payout);
+  if (payout !== undefined) { if (!(Number(payout) >= 10 && Number(payout) <= 98)) return res.status(400).json({ error: 'Payout entre 10 e 98' }); db.assets[symbol].payout = Number(payout); }
   if (active !== undefined) db.assets[symbol].active = Boolean(active);
   logAdmin(req, 'market_update', `${symbol} payout=${db.assets[symbol].payout} active=${db.assets[symbol].active}`);
   saveDB();
@@ -1683,7 +1683,8 @@ app.get('/api/admin/data', (req, res) => {
     withdrawals: (db.withdrawals || []).slice(-2000),
     transfers: (db.transfers || []).slice(-3000),
     trades: db.tradesHistory.slice(-3000),
-    openTrades: [...activeTrades.values()].map(t => Object.assign(publicTrade(t), { userId: t.userId }))
+    openTrades: [...activeTrades.values()].map(t => Object.assign(publicTrade(t), { userId: t.userId })),
+    online: (() => { const ids = new Set(); wss.clients.forEach(c => { if (c.userId && c.readyState === WebSocket.OPEN) ids.add(c.userId); }); return { users: ids.size, sockets: wss.clients.size }; })()
   });
 });
 
@@ -1985,6 +1986,9 @@ app.post('/api/admin/withdrawals/:id', FULL, (req, res) => {
   const w = (db.withdrawals || []).find(x => x.id === req.params.id);
   if (!w || w.status !== 'pending') return res.status(404).json({ error: 'Not found' });
   if (!['paid', 'rejected'].includes(status)) return res.status(400).json({ error: 'Bad status' });
+  const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  if (status === 'paid' && txt(req.body.txRef, 120)) w.txRef = txt(req.body.txRef, 120);
+  if (status === 'rejected' && txt(req.body.reason, 300)) w.reason = txt(req.body.reason, 300);
   w.status = status;
   w.reviewedAt = new Date().toISOString();
   const user = db.users.find(u => u.id === w.userId);
@@ -1992,8 +1996,90 @@ app.post('/api/admin/withdrawals/:id', FULL, (req, res) => {
   w.reviewedBy = req.admin.username;
   logAdmin(req, 'withdrawal_' + status, `${w.amount} ${user ? user.email : ''}`);
   saveDB();
-  if (user) { sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets }); sendToUser(user.id, { type: 'WITHDRAWAL_UPDATED', id: w.id, status, amount: w.amount }); }
+  if (user) { sendToUser(user.id, { type: 'WALLET_UPDATED', wallets: user.wallets }); sendToUser(user.id, { type: 'WITHDRAWAL_UPDATED', id: w.id, status, amount: w.amount, reason: w.reason || null }); }
   res.json({ success: true });
+});
+
+// internal notes on a withdrawal (never shown to the client)
+app.post('/api/admin/withdrawals/:id/note', (req, res) => {
+  const w = (db.withdrawals || []).find(x => x.id === req.params.id);
+  if (!w) return res.status(404).json({ error: 'Not found' });
+  const text = String((req.body && req.body.text) || '').trim().slice(0, 400);
+  if (!text) return res.status(400).json({ error: 'Nota vazia' });
+  w.notes = w.notes || [];
+  w.notes.push({ by: req.admin.username, at: new Date().toISOString(), text });
+  logAdmin(req, 'withdrawal_note', `${w.id}`);
+  saveDB();
+  res.json({ success: true, notes: w.notes });
+});
+
+// ==================== ADMIN: DEPOSITS ====================
+// Credit a deposit by hand, only after checking in the payment provider that the money arrived.
+app.post('/api/admin/payments/:id/approve', FULL, (req, res) => {
+  const p = (db.payments || []).find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'Depósito não encontrado' });
+  if (p.status === 'paid') return res.status(400).json({ error: 'Este depósito já foi creditado' });
+  const user = db.users.find(u => u.id === p.userId);
+  if (!user) return res.status(404).json({ error: 'Utilizador não encontrado' });
+  const prev = p.status;
+  p.status = 'pending'; // creditPayment only credits pending payments
+  creditPayment(p, 'manual', { manual: true, approvedBy: req.admin.username, approvedAt: new Date().toISOString(), approvedNote: String((req.body && req.body.note) || '').trim().slice(0, 200), prevStatus: prev });
+  logAdmin(req, 'deposit_manual', `${p.id} ${p.amount} ${p.currency} ${user.email}`);
+  res.json({ success: true, payment: p });
+});
+// Hide a deposit from the list (kept in the records for accounting)
+app.post('/api/admin/payments/:id/hide', FULL, (req, res) => {
+  const p = (db.payments || []).find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'Depósito não encontrado' });
+  p.hidden = !!(req.body && req.body.hidden);
+  if (p.hidden) { p.hiddenBy = req.admin.username; p.hiddenAt = new Date().toISOString(); }
+  logAdmin(req, p.hidden ? 'deposit_hide' : 'deposit_unhide', p.id);
+  saveDB();
+  res.json({ success: true });
+});
+// Ask the provider again for the real status of a pending deposit
+app.post('/api/admin/payments/:id/check', FULL, async (req, res) => {
+  const p = (db.payments || []).find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'Depósito não encontrado' });
+  try { await settlePayment(p); } catch (_) {}
+  res.json({ success: true, status: p.status });
+});
+
+// ==================== ADMIN: TRADES ====================
+// Cancel an open trade and give the full stake back (e.g. a price glitch or a client complaint)
+app.post('/api/admin/trades/:id/refund', FULL, (req, res) => {
+  const trade = activeTrades.get(req.params.id);
+  if (!trade) return res.status(404).json({ error: 'A operação já fechou' });
+  activeTrades.delete(trade.id);
+  const user = db.users.find(u => u.id === trade.userId);
+  if (user) {
+    user.wallets[trade.accountType] = round((user.wallets[trade.accountType] || 0) + trade.amount, 2);
+    if (trade.accountType === 'real' && user.wager && user.wager.done) user.wager.done = round(Math.max(0, user.wager.done - trade.amount), 2);
+  }
+  const rec = Object.assign(publicTrade(trade), { userId: trade.userId, closePrice: db.assets[trade.symbol] ? db.assets[trade.symbol].price : trade.entryPrice, result: 'DRAW', refunded: true, refundedBy: req.admin.username, payoutReturn: trade.amount, closedAt: new Date().toISOString() });
+  db.tradesHistory.push(rec);
+  if (db.tradesHistory.length > 2000) db.tradesHistory.shift();
+  db.openTrades = (db.openTrades || []).filter(x => x.id !== trade.id);
+  logAdmin(req, 'trade_refund', `${trade.id} ${trade.symbol} ${trade.amount} ${user ? user.email : ''}`);
+  saveDB();
+  if (user) sendToUser(user.id, { type: 'TRADE_RESULT', trade: rec, wallets: user.wallets });
+  res.json({ success: true });
+});
+
+// ==================== ADMIN: MARKETS (bulk) ====================
+app.post('/api/admin/assets/bulk', FULL, (req, res) => {
+  const b = req.body || {};
+  const syms = (Array.isArray(b.symbols) ? b.symbols : []).filter(s => db.assets[s]);
+  if (!syms.length) return res.status(400).json({ error: 'Nenhum mercado escolhido' });
+  if (b.payout !== undefined && !(Number(b.payout) >= 10 && Number(b.payout) <= 98)) return res.status(400).json({ error: 'Payout entre 10 e 98' });
+  for (const s of syms) {
+    if (b.payout !== undefined) db.assets[s].payout = Number(b.payout);
+    if (b.active !== undefined) db.assets[s].active = !!b.active;
+  }
+  logAdmin(req, 'market_bulk', `${syms.length} mercados${b.payout !== undefined ? ' payout=' + b.payout : ''}${b.active !== undefined ? ' active=' + !!b.active : ''}`);
+  saveDB();
+  broadcast({ type: 'ASSETS_UPDATED', assets: db.assets });
+  res.json({ success: true, count: syms.length });
 });
 
 // ==================== PUSH NOTIFICATIONS (installed app / browser) ====================

@@ -80,6 +80,16 @@ const DOC = { id_card: 'Cartão de Cidadão / ID', passport: 'Passaporte', drivi
 const region = c => { try { return new Intl.DisplayNames(['pt'], { type: 'region' }).of(c); } catch (_) { return c; } };
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const delta = (v, suffix = '') => v === 0 ? `<span class="delta dim">0${suffix}</span>` : `<span class="delta ${v > 0 ? 'up' : 'down'}">${ico(v > 0 ? 'i-trend' : 'i-chev-d')}${v > 0 ? '+' : ''}${v}${suffix}</span>`;
+const fmtNum = (v, f) => f === 'usd' ? usd(v, Math.abs(v) >= 1000 ? 0 : 2) : f === 'usd0' ? '$' + Math.round(v).toLocaleString('en-US') : f === 'pct' ? Math.round(v) + '%' : Math.round(v).toLocaleString('pt-PT');
+let animNext = true;
+function animateNums(root) {
+  root.querySelectorAll('[data-count]').forEach((el, i) => {
+    const to = Number(el.dataset.count), f = el.dataset.fmt; if (!isFinite(to) || !to) return;
+    const t0 = performance.now() + i * 40, dur = 900;
+    const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 4); el.textContent = fmtNum(to * e, f); if (k < 1) requestAnimationFrame(step); };
+    el.textContent = fmtNum(0, f); requestAnimationFrame(step);
+  });
+}
 let toastT;
 function toast(msg, type = 'ok') { const t = $('toast'); t.innerHTML = ico(type === 'ok' ? 'i-check' : 'i-x') + esc(msg); t.className = 'toast on ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2600); }
 function copyTxt(t) { if (navigator.clipboard) navigator.clipboard.writeText(t); toast('Copiado'); }
@@ -119,7 +129,7 @@ function renderNav() {
   }).join('');
 }
 function go(v, s) {
-  view = v; if (s) sub[v] = s;
+  view = v; if (s) sub[v] = s; animNext = true;
   if (v === 'settings') TEAM = null;
   closeSidebar(); closeMenus(); closePalette(); closeDrawer();
   renderNav(); render(); $('contentWrap').scrollTop = 0;
@@ -186,6 +196,9 @@ function render() {
   if (!D) return;
   const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings, campaigns: vCampaigns }[view];
   $('content').innerHTML = f();
+  const pg = $('content').querySelector('.page');
+  if (pg && animNext) { pg.classList.add('anim'); animateNums(pg); }
+  animNext = false;
   $('foot').classList.toggle('hidden', view === 'assistant');
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
@@ -304,6 +317,19 @@ function vOverview() {
   const house = real.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
   const chg = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
   const money0 = v => '$' + Math.round(v).toLocaleString('en-US');
+  const gEmo = h < 6 ? '🌙' : h < 12 ? '☀️' : h < 20 ? '🌤️' : '🌙';
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const paidToday = paid.filter(p => new Date(p.paidAt) >= d0);
+  const t24 = real.filter(t => !t.refunded && Date.now() - new Date(t.closedAt) < 86400000);
+  const tToday = real.filter(t => !t.refunded && new Date(t.closedAt) >= d0);
+  const houseToday = tToday.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
+  const kycPend = users.filter(u => kst(u) === 'pending').length;
+  const on = D.online || { users: 0, sockets: 0 };
+  const tile = (i, emo, label, v, fmt, note, c, fn) => `<div class="pt pt-${c} ${fn ? 'click' : ''}" style="--i:${i}" ${fn ? `onclick="${fn}"` : ''}><div class="pt-emo"><span>${emo}</span></div><div class="pt-tx"><span>${label}</span><b data-count="${v}" data-fmt="${fmt}">${fmtNum(v, fmt)}</b><small>${note}</small></div></div>`;
+  const st24 = {}; t24.forEach(t => { const m = st24[t.symbol] || (st24[t.symbol] = { v: 0, n: 0 }); m.v += t.amount; m.n++; });
+  const hot = Object.entries(st24).sort((a, b) => b[1].v - a[1].v).slice(0, 5);
+  const movers = Object.entries(D.assets).filter(([, a]) => a.active).map(([s, a]) => [s, (a.price - a.dayOpen) / a.dayOpen * 100]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5);
+  const hotMax = hot.length ? hot[0][1].v : 1;
 
   return `<div class="page">
   ${crumbs('Painel')}
@@ -313,44 +339,62 @@ function vOverview() {
       <div class="menu hidden" id="m-period" style="top:40px;right:110px">${Object.entries(PERIODS).map(([k, [l]]) => `<button class="mi" onclick="period='${k}'; render()">${period === k ? ico('i-check') : '<span style="width:16px"></span>'}${l}</button>`).join('')}</div>
       <button class="btn btn-o" onclick="exportCsv()">${ico('i-download')}Exportar</button>
     </div></div>
+  <div class="pulse">
+    ${tile(0, '🟢', 'Online agora', on.users, 'int', `${on.sockets} ligações abertas`, 'g')}
+    ${tile(1, '💸', 'Depósitos hoje', paidToday.reduce((s, p) => s + (p.creditedUsd || 0), 0), 'usd', `${paidToday.length} pagamento${paidToday.length === 1 ? '' : 's'}`, 'g', "go('deposits','paid')")}
+    ${tile(2, '📈', 'Volume 24h', t24.reduce((s, t) => s + t.amount, 0), 'usd', `${t24.length} operações reais`, 'b', "go('trades','real')")}
+    ${tile(3, '🏦', 'Casa hoje', houseToday, 'usd', houseToday >= 0 ? 'Resultado positivo' : 'Clientes a ganhar', houseToday >= 0 ? 'a' : 'r')}
+    ${tile(4, '🎯', 'Acerto clientes 24h', pct(t24.filter(t => t.result === 'WIN').length, t24.length), 'pct', `${t24.filter(t => t.result === 'WIN').length} de ${t24.length} ganhas`, 'p')}
+    ${tile(5, '⏳', 'Por tratar', kycPend + wdPend.length, 'int', `${kycPend} KYC · ${wdPend.length} levantamentos`, kycPend + wdPend.length ? 'r' : 'n', kycPend ? "go('kyc')" : "go('withdrawals')")}
+  </div>
   <div class="ov">
     <div class="col">
       <div class="card hero">
+        <i class="aur a1"></i><i class="aur a2"></i>
         <div class="hero-top">
           <div>
-            <h2>${greet}, ${esc(ME.name.split(' ')[0])}</h2>
+            <h2>${greet}, ${esc(ME.name.split(' ')[0])} <span class="wave">${gEmo}</span></h2>
             <div class="sub">Pronto para mais um dia produtivo? ${ico('i-pen', 'width:13px;height:13px')}</div>
             <div class="clock" id="clock">--:--</div>
           </div>
           <div class="hero-viz"><span class="lbl">Depósitos · últimos 14 dias</span>${bars(dep14.map(d => d.label), dep14.map(d => d.v), '#3F3F46', 92, money0, true)}</div>
         </div>
         <div class="minis">
-          <div class="mini"><div class="mt"><span class="mi2">${ico('i-users')}</span>Utilizadores</div><div class="mv"><b>${users.length.toLocaleString('pt-PT')}</b>${delta(newP)}</div></div>
-          <div class="mini"><div class="mt"><span class="mi2">${ico('i-in')}</span>Depósitos</div><div class="mv"><b>${money0(depP)}</b>${delta(chg(depP, depPrev), '%')}</div></div>
-          <div class="mini"><div class="mt"><span class="mi2">${ico('i-shield')}</span>Verificados</div><div class="mv"><b>${pct(verified, users.length)}%</b><span class="delta dim">${verified}/${users.length}</span></div></div>
-          <div class="mini"><div class="mt"><span class="mi2">${ico('i-out')}</span>Levant. pendentes</div><div class="mv"><b>${wdPend.length}</b><span class="delta ${wdPend.length ? 'down' : 'dim'}">${money0(wdPend.reduce((s, w) => s + w.amount, 0))}</span></div></div>
+          <div class="mini"><div class="mt"><span class="mi2">👥</span>Utilizadores</div><div class="mv"><b data-count="${users.length}" data-fmt="int">${users.length.toLocaleString('pt-PT')}</b>${delta(newP)}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">💰</span>Depósitos</div><div class="mv"><b data-count="${depP}" data-fmt="usd0">${money0(depP)}</b>${delta(chg(depP, depPrev), '%')}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">🛡️</span>Verificados</div><div class="mv"><b data-count="${pct(verified, users.length)}" data-fmt="pct">${pct(verified, users.length)}%</b><span class="delta dim">${verified}/${users.length}</span></div></div>
+          <div class="mini"><div class="mt"><span class="mi2">🏧</span>Levant. pendentes</div><div class="mv"><b data-count="${wdPend.length}" data-fmt="int">${wdPend.length}</b><span class="delta ${wdPend.length ? 'down' : 'dim'}">${money0(wdPend.reduce((s, w) => s + w.amount, 0))}</span></div></div>
         </div>
       </div>
       <div class="row2">
         <div class="card">
-          <div class="ch"><div><b>Tarefas rápidas</b><span>As suas tarefas do dia</span></div></div>
+          <div class="ch"><div><b>✅ Tarefas rápidas</b><span>As suas tarefas do dia</span></div></div>
           <div class="tabs2"><button id="tkA" onclick="taskTab='active'; renderTasks()">${ico('i-clock')}<span>Ativas (<span id="tkAn">0</span>)</span></button><button id="tkD" onclick="taskTab='done'; renderTasks()">${ico('i-check')}<span>Concluídas (<span id="tkDn">0</span>)</span></button></div>
           <form class="task-in" onsubmit="addTask(event)"><input class="inp" id="taskIn" placeholder="Adicionar tarefa rápida…" maxlength="120"><button class="btn" type="submit" aria-label="Adicionar">${ico('i-plus')}</button></form>
           <div class="tasks" id="tasks"></div>
         </div>
         <div class="card">
-          <div class="ch"><div><b>Calendário</b><span>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>
+          <div class="ch"><div><b>📅 Calendário</b><span>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>
           <div id="cal"></div>
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><b>Atividade recente</b><span>Registos, depósitos, verificações e levantamentos</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver tudo${ico('i-chev')}</button></div>
+        <div class="ch"><div><b>🕒 Atividade recente</b><span>Registos, depósitos, verificações e levantamentos</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver tudo${ico('i-chev')}</button></div>
         ${feedHtml(7)}
       </div>
     </div>
     <div class="col">
       <div class="card">
-        <div class="ch"><div><b>Novos registos</b><span>Últimos 14 dias</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver${ico('i-chev')}</button></div>
+        <div class="ch"><div><b>🔥 Mercados em alta</b><span>${hot.length ? 'Mais negociados nas últimas 24h' : 'Maiores movimentos de hoje'}</span></div><button class="btn btn-gh" onclick="go('markets')">Ver${ico('i-chev')}</button></div>
+        ${hot.length ? hot.map(([s, m], i) => `<div class="hb" style="--i:${i}"><span class="hb-l">${esc(s.replace('/USDC', ''))}</span><div class="hb-b"><i style="width:${Math.max(5, m.v / hotMax * 100)}%"></i></div><span class="hb-v">${money0(m.v)}</span><span class="hb-r dim">${m.n} op.</span></div>`).join('')
+          : movers.map(([s, c], i) => `<div class="hb" style="--i:${i}"><span class="hb-l">${esc(s.replace('/USDC', ''))}</span><div class="hb-b ${c >= 0 ? '' : 'neg'}"><i style="width:${Math.min(100, Math.max(6, Math.abs(c) * 20))}%"></i></div><span class="hb-v ${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(2)}%</span></div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="ch"><div><b>⚡ Operações ao vivo</b><span>${D.openTrades.length} aberta${D.openTrades.length === 1 ? '' : 's'} agora</span></div><button class="btn btn-gh" onclick="go('trades','all')">Ver${ico('i-chev')}</button></div>
+        ${D.openTrades.length ? D.openTrades.slice(0, 5).map(t => `<div class="mini-row rowc" onclick="go('trades','all')"><span>${t.direction === 'CALL' ? '🟢 ▲' : '🔴 ▼'} <b>${esc(t.symbol.replace('/USDC', ''))}</b> · ${esc((userById(t.userId) || {}).name || '—')}</span><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${usd(t.amount)}</span><span class="cd dim" data-exp="${t.expiresAt}">${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000))}s</span></div>`).join('') : '<div class="empty">😴 Nenhuma operação aberta neste momento</div>'}
+      </div>
+      <div class="card">
+        <div class="ch"><div><b>📊 Novos registos</b><span>Últimos 14 dias</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver${ico('i-chev')}</button></div>
         ${line(reg14.map(d => d.label), reg14.map(d => d.v), '#60A5FA', 170, v => Math.round(v))}
         <div class="ins">
           <div class="ins-i"><span class="ii" style="color:var(--blue)">${ico('i-users')}</span><div><b>Registos</b><span>Últimos 14 dias</span></div><em>${reg14.reduce((x, d) => x + d.v, 0)}</em></div>
@@ -359,7 +403,7 @@ function vOverview() {
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><b>Análise de receita</b><span>Depósitos confirmados por semana</span></div>
+        <div class="ch"><div><b>💵 Análise de receita</b><span>Depósitos confirmados por semana</span></div>
           <div style="position:relative"><button class="sel-btn" onclick="toggleMenu('rev', event)">${{ month: 'Este mês', quarter: 'Este trimestre', year: 'Este ano' }[revRange]}${ico('i-chev-d', 'width:12px;height:12px')}</button>
           <div class="menu hidden" id="m-rev" style="top:34px;right:0;min-width:160px">${[['month', 'Este mês'], ['quarter', 'Este trimestre'], ['year', 'Este ano']].map(([k, l]) => `<button class="mi" onclick="revRange='${k}'; render()">${l}</button>`).join('')}</div></div></div>
         ${bars(wk.map(x => x.l), wk.map(x => x.v), '#00E676', 190, money0)}
@@ -691,20 +735,93 @@ async function decideKyc(id, status) {
 
 /* ================= DEPOSITS ================= */
 const statCard = (icon, label, v, note) => `<div class="stat"><div class="st"><span class="si">${ico(icon)}</span>${label}</div><b>${v}</b><small>${note}</small></div>`;
+/* ================= DEPOSITS ================= */
+const PROV = { stripe: 'Stripe', skrill: 'Skrill', sumup: 'SumUp', manual: 'Manual' };
+const depProv = p => PROV[p.provider] || 'SumUp';
+const depUsd = p => p.creditedUsd ? p.creditedUsd - (p.bonusUsd || 0) : (p.amount || 0) * (p.rate || 1);
 function vDeposits() {
-  const tab = sub.deposits || 'all', list = D.payments.filter(p => tab === 'all' || p.status === tab).slice().reverse(), paid = D.payments.filter(p => p.status === 'paid');
+  const tab = sub.deposits || 'all';
+  const vis = D.payments.filter(p => !p.hidden);
+  const list = (tab === 'archived' ? D.payments.filter(p => p.hidden) : vis.filter(p => tab === 'all' || p.status === tab)).slice().reverse();
+  const paid = D.payments.filter(p => p.status === 'paid');
   const today = new Date(); today.setHours(0, 0, 0, 0);
+  const prov = D.provider ? (PROV[D.provider] || D.provider) : null;
   return `<div class="page">${crumbs('Painel', 'Finanças', 'Depósitos')}
-  <div class="ph"><div><h1>Depósitos</h1><p>Pagamentos pela SumUp · ${D.sumup.enabled ? `<span class="up">ligado (${esc(D.sumup.currency)})</span>` : '<span class="down">por configurar</span>'}</p></div></div>
-  <div class="stats">${statCard('i-in', 'Total creditado', usd(paid.reduce((s, p) => s + (p.creditedUsd || 0), 0)), `${paid.length} pagamentos`)}${statCard('i-cal', 'Hoje', usd(paid.filter(p => new Date(p.paidAt) >= today).reduce((s, p) => s + (p.creditedUsd || 0), 0)), 'Creditado hoje')}${statCard('i-clock', 'Pendentes', D.payments.filter(p => p.status === 'pending').length, 'Checkouts por concluir')}${statCard('i-wallet', 'Bónus MAX100', usd(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0)), 'Total atribuído')}</div>
-  <div class="tabs">${[['all', 'Todos'], ['paid', 'Pagos'], ['pending', 'Pendentes'], ['failed', 'Falhados'], ['expired', 'Expirados']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('deposits','${k}')">${l}</button>`).join('')}</div>
-  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Pago</th><th>Creditado</th><th>Bónus</th><th>Estado</th><th>Data</th><th>Referência</th></tr></thead><tbody>
-  ${list.length ? list.map(p => `<tr><td>${uCell(userById(p.userId))}</td><td>${cur(p.amount, p.currency)}</td><td class="up">${p.creditedUsd ? usd(p.creditedUsd) : '—'}</td><td>${p.bonusUsd ? usd(p.bonusUsd) : '—'}</td><td>${stPill(p.status)}</td><td class="muted">${dt(p.createdAt)}</td><td class="mono dim" style="font-size:11px">${esc(p.id)}</td></tr>`).join('')
-    : `<tr><td colspan="7"><div class="empty">${D.sumup.enabled ? 'Ainda sem depósitos' : 'Configure a SumUp em Definições para receber depósitos'}</div></td></tr>`}
+  <div class="ph"><div><h1>Depósitos</h1><p>Pagamentos recebidos · ${prov ? `<span class="up">${esc(prov)} ligado</span>` : '<span class="down">nenhum fornecedor ligado</span>'}</p></div></div>
+  <div class="stats">${statCard('i-in', 'Total creditado', usd(paid.reduce((s, p) => s + (p.creditedUsd || 0), 0)), `${paid.length} pagamentos`)}${statCard('i-cal', 'Hoje', usd(paid.filter(p => new Date(p.paidAt) >= today).reduce((s, p) => s + (p.creditedUsd || 0), 0)), 'Creditado hoje')}${statCard('i-clock', 'Pendentes', vis.filter(p => p.status === 'pending').length, 'Checkouts por concluir')}${statCard('i-wallet', 'Bónus atribuído', usd(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0)), 'Total em bónus')}</div>
+  <div class="tabs">${[['all', 'Todos'], ['paid', 'Pagos'], ['pending', 'Pendentes'], ['failed', 'Falhados'], ['expired', 'Expirados'], ['archived', 'Removidos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('deposits','${k}')">${l}</button>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Pago</th><th>Creditado</th><th>Bónus</th><th>Via</th><th>Estado</th><th>Data</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${list.length ? list.map(p => `<tr class="rowc" onclick="openDep('${p.id}')"><td>${uCell(userById(p.userId))}</td><td><b>${cur(p.amount, p.currency)}</b></td><td class="up">${p.creditedUsd ? usd(p.creditedUsd) : '—'}</td><td>${p.bonusUsd ? usd(p.bonusUsd) : '—'}</td><td class="muted">${p.manual ? '<span class="pill b">Manual</span>' : esc(depProv(p))}</td><td>${stPill(p.status)}</td><td class="muted">${dt(p.createdAt)}</td>
+    <td onclick="event.stopPropagation()"><div class="ra">
+      <button class="ib" title="Ver" onclick="openDep('${p.id}')">${ico('i-eye')}</button>
+      ${can() && p.status !== 'paid' && !p.hidden ? `<button class="btn btn-g btn-s" onclick="approveDep('${p.id}')">${ico('i-check')}Aceitar</button>` : ''}
+      ${can() ? (p.hidden ? `<button class="ib" title="Repor na lista" onclick="hideDep('${p.id}', false)">${ico('i-refresh')}</button>` : `<button class="ib danger" title="Remover da lista" onclick="hideDep('${p.id}', true)">${ico('i-trash')}</button>`) : ''}
+    </div></td></tr>`).join('')
+    : `<tr><td colspan="8"><div class="empty">${tab === 'archived' ? 'Nenhum depósito removido' : prov ? 'Ainda sem depósitos' : 'Ligue a Stripe, Skrill ou SumUp em Definições para receber depósitos'}</div></td></tr>`}
   </tbody></table></div></div>`;
+}
+function openDep(id) {
+  const p = D.payments.find(x => x.id === id); if (!p) return;
+  const u = userById(p.userId) || {};
+  const all = D.payments.filter(x => x.userId === p.userId && x.status === 'paid');
+  const isFirst = p.status === 'paid' && all.length && all.sort((a, b) => new Date(a.paidAt) - new Date(b.paidAt))[0].id === p.id;
+  const steps = [
+    ['Checkout criado', p.createdAt, true],
+    [p.manual ? `Aceite manualmente por ${esc(p.approvedBy || '—')}` : 'Pagamento confirmado', p.paidAt, p.status === 'paid'],
+    ['Saldo creditado ao cliente', p.paidAt, p.status === 'paid']
+  ];
+  openDrawer('Depósito', `
+    <div class="dz-hero ${p.status}">
+      <div class="dz-emo">${p.status === 'paid' ? '💰' : p.status === 'pending' ? '⏳' : p.status === 'failed' ? '⚠️' : '🕓'}</div>
+      <div><span>${esc(depProv(p))}${p.manual ? ' · Manual' : ''}</span><b>${cur(p.amount, p.currency)}</b>${stPill(p.status)}${p.hidden ? ' <span class="pill n">Removido da lista</span>' : ''}</div>
+    </div>
+    <div class="tl">${steps.map(([l, d, ok]) => `<div class="tl-i ${ok ? 'ok' : ''}"><i></i><div><b>${l}</b><span>${ok && d ? dt(d) : '—'}</span></div></div>`).join('')}</div>
+    <div class="sec">Valores</div>
+    <div class="kv"><div>Pago</div><div><b>${cur(p.amount, p.currency)}</b></div><div>Câmbio para USD</div><div class="mono">${p.rate ? Number(p.rate).toFixed(4) : '—'}</div><div>Depósito em USD</div><div>${usd(depUsd(p))}</div><div>Bónus</div><div>${p.bonusUsd ? `<span class="up">${usd(p.bonusUsd)}</span> · ${esc(p.promoCode || '')}` : p.applyBonus ? 'Pedido (só no 1.º depósito)' : 'Não'}</div><div>Creditado</div><div class="up"><b>${p.creditedUsd ? usd(p.creditedUsd) : '—'}</b></div><div>1.º depósito</div><div>${isFirst ? '✅ Sim' : 'Não'}</div></div>
+    <div class="sec">Cliente</div>
+    <div class="u-card" onclick="openUser('${esc(p.userId)}')">${av(u, 40)}<div><b>${esc(u.name || '—')}</b><span>@${esc(u.username || '')} · ${esc(u.email || '')}</span></div>${u.id ? kycPill(u) : ''}</div>
+    <div class="kv"><div>Saldo real</div><div>${usd((u.wallets || {}).real || 0)}</div><div>Depósitos pagos</div><div>${all.length} · ${usd(all.reduce((s, x) => s + (x.creditedUsd || 0), 0))}</div></div>
+    <div class="sec">Referências</div>
+    <div class="kv"><div>Referência</div><div class="mono cp" onclick="copyTxt('${esc(p.id)}')">${esc(p.id)} ${ico('i-copy', 'width:12px;height:12px')}</div>${p.checkoutId ? `<div>ID no fornecedor</div><div class="mono cp" onclick="copyTxt('${esc(p.checkoutId)}')">${esc(String(p.checkoutId).slice(0, 26))}… ${ico('i-copy', 'width:12px;height:12px')}</div>` : ''}${p.approvedNote ? `<div>Nota</div><div>${esc(p.approvedNote)}</div>` : ''}${p.prevStatus ? `<div>Estado antes</div><div>${stPill(p.prevStatus)}</div>` : ''}</div>
+    ${can() ? `<div class="dr-acts">
+      ${p.status === 'pending' && p.provider !== 'skrill' ? `<button class="btn btn-o btn-full" onclick="checkDep('${p.id}')">${ico('i-refresh')}Verificar no fornecedor</button>` : ''}
+      ${p.status !== 'paid' ? `<button class="btn btn-g btn-full" onclick="approveDep('${p.id}')">${ico('i-check')}Aceitar manualmente</button>` : ''}
+      <button class="btn btn-gh btn-full" onclick="hideDep('${p.id}', ${!p.hidden})">${ico(p.hidden ? 'i-refresh' : 'i-trash')}${p.hidden ? 'Repor na lista' : 'Remover da lista'}</button>
+    </div>` : ''}`);
+}
+function approveDep(id) {
+  const p = D.payments.find(x => x.id === id); if (!p) return;
+  const u = userById(p.userId) || {};
+  openModal(`<h3>Aceitar depósito manualmente</h3>
+    <p class="muted" style="margin:6px 0 14px">Vai creditar <b style="color:var(--text)">${cur(p.amount, p.currency)}</b> a <b style="color:var(--text)">${esc(u.name || '')}</b>${p.applyBonus && !u.firstDepositAt ? ', mais o bónus do 1.º depósito' : ''}.</p>
+    <div class="warn-box">⚠️ Faça isto só depois de confirmar na ${esc(depProv(p))} que o dinheiro entrou. Não dá para desfazer automaticamente.</div>
+    <label class="dim" style="font-size:12px;display:block;margin:12px 0 5px">Nota (opcional)</label><input class="inp" id="depNote" maxlength="200" placeholder="Ex.: confirmado no painel da Stripe">
+    <div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="depOk" onclick="doApproveDep('${p.id}')">${ico('i-check')}Creditar ao cliente</button></div>`);
+}
+async function doApproveDep(id) {
+  const b = $('depOk'); b.disabled = true;
+  try { await api(`/api/admin/payments/${id}/approve`, { method: 'POST', body: { note: $('depNote').value } }); closeModal(); closeDrawer(); toast('Depósito creditado ao cliente'); await refresh(); }
+  catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+}
+async function hideDep(id, hidden) {
+  if (hidden && !confirm('Remover este depósito da lista? Fica guardado em "Removidos" e não mexe no saldo do cliente.')) return;
+  try { await api(`/api/admin/payments/${id}/hide`, { method: 'POST', body: { hidden } }); closeDrawer(); toast(hidden ? 'Removido da lista' : 'Reposto na lista'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+async function checkDep(id) {
+  try { const r = await (await api(`/api/admin/payments/${id}/check`, { method: 'POST' })).json(); toast(r.status === 'paid' ? 'Confirmado e creditado ✅' : 'Ainda ' + ((ST[r.status] || [])[1] || r.status).toLowerCase()); await refresh(); if (r.status !== 'pending') openDep(id); } catch (e) { toast(e.message, 'bad'); }
 }
 
 /* ================= WITHDRAWALS ================= */
+const WD_ICON = { Skrill: '💜', 'MB WAY': '📱', Bank: '🏦', Banco: '🏦', Crypto: '🪙' };
+function userMoney(id) {
+  const paid = D.payments.filter(p => p.userId === id && p.status === 'paid');
+  const dep = paid.reduce((s, p) => s + depUsd(p), 0), bonus = paid.reduce((s, p) => s + (p.bonusUsd || 0), 0);
+  const wds = D.withdrawals.filter(w => w.userId === id);
+  const out = wds.filter(w => w.status === 'paid').reduce((s, w) => s + w.amount, 0), pend = wds.filter(w => w.status === 'pending').reduce((s, w) => s + w.amount, 0);
+  const tr = D.trades.filter(t => t.userId === id && t.accountType === 'real' && !t.refunded);
+  const pnl = tr.reduce((s, t) => s + (t.payoutReturn - t.amount), 0), wins = tr.filter(t => t.result === 'WIN').length;
+  return { dep, bonus, out, pend, pnl, n: tr.length, wins, wr: pct(wins, tr.length), deps: paid.length, wds };
+}
 function vWithdrawals() {
   const tab = sub.withdrawals || 'pending', list = D.withdrawals.filter(w => tab === 'all' || w.status === tab).slice().reverse();
   const pend = D.withdrawals.filter(w => w.status === 'pending'), paidW = D.withdrawals.filter(w => w.status === 'paid');
@@ -712,59 +829,221 @@ function vWithdrawals() {
   <div class="ph"><div><h1>Levantamentos</h1><p>O valor fica retido até marcar como pago ou rejeitar (rejeitar devolve o saldo)</p></div></div>
   <div class="stats">${statCard('i-out', 'Por pagar', pend.length, usd(pend.reduce((s, w) => s + w.amount, 0)))}${statCard('i-check', 'Pagos', paidW.length, usd(paidW.reduce((s, w) => s + w.amount, 0)))}${statCard('i-x', 'Rejeitados', D.withdrawals.filter(w => w.status === 'rejected').length, 'Valor devolvido')}${statCard('i-shield', 'Clientes verificados', D.users.filter(u => kst(u) === 'approved').length, 'Podem levantar')}</div>
   <div class="tabs">${[['pending', 'Pendentes'], ['paid', 'Pagos'], ['rejected', 'Rejeitados'], ['all', 'Todos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('withdrawals','${k}')">${l}</button>`).join('')}</div>
-  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>Pedido</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${list.length ? list.map(w => `<tr><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(w.destination)}</span><button class="ib" style="width:26px;height:26px;display:inline-grid;vertical-align:middle" data-v="${esc(w.destination)}" onclick="copyTxt(this.dataset.v)">${ico('i-copy')}</button></td><td class="muted">${dt(w.createdAt)}</td><td>${stPill(w.status)}</td>
-    <td><div class="ra">${w.status === 'pending' && can() ? `<button class="btn btn-g" onclick="decideWd('${w.id}','paid')">${ico('i-check')}Pago</button><button class="btn btn-o" onclick="decideWd('${w.id}','rejected')">${ico('i-x')}Rejeitar</button>` : w.status === 'pending' ? '<span class="dim">Só administradores</span>' : `<span class="dim">${dt(w.reviewedAt)}${w.reviewedBy ? ' · ' + esc(w.reviewedBy) : ''}</span>`}</div></td></tr>`).join('')
-    : `<tr><td colspan="7"><div class="empty">Nada por aqui</div></td></tr>`}
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>Pedido</th><th>Risco</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${list.length ? list.map(w => { const r = wdRisk(w); return `<tr class="rowc" onclick="openWd('${w.id}')"><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${WD_ICON[w.method] || '💳'} ${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(String(w.destination || '').slice(0, 26))}</span></td><td class="muted">${dt(w.createdAt)}</td><td>${r.warn ? `<span class="pill a">⚠️ ${r.warn}</span>` : '<span class="pill g">✓ OK</span>'}</td><td>${stPill(w.status)}</td>
+    <td onclick="event.stopPropagation()"><div class="ra"><button class="ib" title="Ver" onclick="openWd('${w.id}')">${ico('i-eye')}</button>${w.status === 'pending' && can() ? `<button class="btn btn-g btn-s" onclick="wdPay('${w.id}')">${ico('i-check')}Pago</button><button class="btn btn-o btn-s" onclick="wdReject('${w.id}')">${ico('i-x')}Rejeitar</button>` : w.status !== 'pending' ? `<span class="dim" style="font-size:11.5px">${w.reviewedBy ? esc(w.reviewedBy) : ''}</span>` : ''}</div></td></tr>`; }).join('')
+    : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
   </tbody></table></div></div>`;
 }
+function wdRisk(w) {
+  const u = userById(w.userId) || {}, m = userMoney(w.userId);
+  const checks = [];
+  const age = u.createdAt ? (Date.now() - new Date(u.createdAt)) / 86400000 : 0;
+  checks.push([kst(u) === 'approved', 'Identidade verificada (KYC)']);
+  if (w.method === 'Bank' || w.method === 'Banco' || (w.details && w.details.iban)) {
+    const holder = String((w.details && w.details.holder) || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const kname = String((u.kyc && u.kyc.personal && (u.kyc.personal.fullName || [u.kyc.personal.firstName, u.kyc.personal.lastName].filter(Boolean).join(' '))) || u.name || '').toLowerCase().trim();
+    const same = holder && kname && kname.split(' ').filter(x => x.length > 2).some(x => holder.includes(x));
+    checks.push([same, same ? 'Titular do IBAN coincide com o nome' : 'Titular do IBAN diferente do nome do cliente']);
+  }
+  checks.push([m.deps > 0, m.deps ? `Fez ${m.deps} depósito(s)` : 'Nunca depositou']);
+  checks.push([w.amount <= m.dep + Math.max(0, m.pnl) + 0.01, w.amount > m.dep ? `Levanta mais do que depositou (+${usd(w.amount - m.dep)} de lucro)` : 'Valor abaixo do total depositado']);
+  checks.push([age >= 3, age < 3 ? `Conta recente (${Math.max(0, Math.floor(age))} dia(s))` : `Conta com ${Math.floor(age)} dias`]);
+  checks.push([!(m.n >= 10 && m.wr >= 80), m.n >= 10 && m.wr >= 80 ? `Acerto muito alto (${m.wr}% em ${m.n})` : `Acerto ${m.wr}% em ${m.n} operações`]);
+  checks.push([!(u.wager && u.wager.required > (u.wager.done || 0)), u.wager && u.wager.required > (u.wager.done || 0) ? 'Volume do bónus por completar' : 'Sem volume de bónus por completar']);
+  const bad = checks.filter(c => !c[0]).length;
+  return { checks, warn: bad ? `${bad} alerta${bad > 1 ? 's' : ''}` : '' };
+}
+function openWd(id) {
+  const w = D.withdrawals.find(x => x.id === id); if (!w) return;
+  const u = userById(w.userId) || {}, m = userMoney(w.userId), r = wdRisk(w);
+  const det = Object.assign({}, w.details || {});
+  const LBL = { email: 'Email Skrill', phone: 'Telemóvel MB WAY', holder: 'Titular', iban: 'IBAN', bic: 'BIC / SWIFT', coin: 'Moeda', network: 'Rede', address: 'Endereço' };
+  const fields = Object.keys(det).length ? Object.entries(det).filter(([, v]) => v) : [['destination', w.destination]];
+  const prev = m.wds.filter(x => x.id !== w.id).slice(-6).reverse();
+  openDrawer('Levantamento', `
+    <div class="dz-hero ${w.status}">
+      <div class="dz-emo">${WD_ICON[w.method] || '💳'}</div>
+      <div><span>${esc(w.method)} · pedido há ${ago(w.createdAt)}</span><b>${usd(w.amount)}</b>${stPill(w.status)}${r.warn ? ` <span class="pill a">⚠️ ${r.warn}</span>` : ' <span class="pill g">✓ Sem alertas</span>'}</div>
+    </div>
+    <div class="sec">Enviar para</div>
+    <div class="dest">${fields.map(([k, v]) => `<div class="dest-i"><span>${LBL[k] || 'Destino'}</span><b class="mono">${esc(k === 'phone' ? '+351 ' + v : v)}</b><button class="ib" onclick="copyTxt(this.dataset.v)" data-v="${esc(v)}">${ico('i-copy')}</button></div>`).join('')}</div>
+    <div class="sec">Verificações</div>
+    <div class="chk">${r.checks.map(([ok, l]) => `<div class="${ok ? 'ok' : 'bad'}">${ok ? '✅' : '⚠️'}<span>${esc(l)}</span></div>`).join('')}</div>
+    <div class="sec">Cliente</div>
+    <div class="u-card" onclick="openUser('${esc(w.userId)}')">${av(u, 40)}<div><b>${esc(u.name || '—')}</b><span>@${esc(u.username || '')} · ${esc(u.email || '')}</span></div>${u.id ? kycPill(u) : ''}</div>
+    <div class="fin">
+      <div><span>💵 Depositou</span><b>${usd(m.dep)}</b></div>
+      <div><span>🏧 Já levantou</span><b>${usd(m.out)}</b></div>
+      <div><span>📊 Resultado trading</span><b class="${m.pnl >= 0 ? 'up' : 'down'}">${m.pnl >= 0 ? '+' : ''}${usd(m.pnl)}</b></div>
+      <div><span>👛 Saldo real</span><b>${usd((u.wallets || {}).real || 0)}</b></div>
+      <div><span>🎯 Acerto</span><b>${m.wr}% <small>${m.n} op.</small></b></div>
+      <div><span>🎁 Bónus recebido</span><b>${usd(m.bonus)}</b></div>
+    </div>
+    <div class="kv"><div>Conta criada</div><div>${dt(u.createdAt)}</div><div>Último login</div><div>${dt(u.lastLoginAt)}</div><div>Pedido</div><div>${dt(w.createdAt)}</div>${w.reviewedAt ? `<div>Decidido</div><div>${dt(w.reviewedAt)} · ${esc(w.reviewedBy || '')}</div>` : ''}${w.txRef ? `<div>Ref. do pagamento</div><div class="mono">${esc(w.txRef)}</div>` : ''}${w.reason ? `<div>Motivo da rejeição</div><div>${esc(w.reason)}</div>` : ''}</div>
+    ${prev.length ? `<div class="sec">Levantamentos anteriores</div>${prev.map(x => `<div class="mini-row"><span>${WD_ICON[x.method] || '💳'} ${usd(x.amount)} · ${esc(x.method)}</span><span class="dim">${dday(x.createdAt)}</span>${stPill(x.status)}</div>`).join('')}` : ''}
+    <div class="sec">Notas internas</div>
+    <div id="wdNotes">${(w.notes || []).map(n => `<div class="note"><b>${esc(n.by)}</b><span>${dt(n.at)}</span><p>${esc(n.text)}</p></div>`).join('') || '<div class="dim" style="font-size:12.5px">Sem notas. Só a equipa vê isto.</div>'}</div>
+    <form class="task-in" style="margin-top:8px" onsubmit="addWdNote(event, '${w.id}')"><input class="inp" id="wdNoteIn" maxlength="400" placeholder="Escrever nota para a equipa…"><button class="btn" type="submit">${ico('i-plus')}</button></form>
+    ${w.status === 'pending' && can() ? `<div class="dr-acts two"><button class="btn btn-o btn-full" onclick="wdReject('${w.id}')">${ico('i-x')}Rejeitar</button><button class="btn btn-g btn-full" onclick="wdPay('${w.id}')">${ico('i-check')}Marcar como pago</button></div>` : ''}`);
+}
+function wdPay(id) {
+  const w = D.withdrawals.find(x => x.id === id); if (!w) return;
+  openModal(`<h3>Marcar como pago</h3><p class="muted" style="margin:6px 0 14px">Confirma que já enviou <b style="color:var(--text)">${usd(w.amount)}</b> por ${esc(w.method)} para <span class="mono">${esc(String(w.destination || '').slice(0, 34))}</span>?</p>
+    <label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Referência da transferência (opcional)</label><input class="inp" id="wdTx" maxlength="120" placeholder="ID da transação, hash, referência SEPA…">
+    <div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Cancelar</button><button class="btn btn-g" onclick="decideWd('${id}','paid')">${ico('i-check')}Já paguei</button></div>`);
+}
+function wdReject(id) {
+  const w = D.withdrawals.find(x => x.id === id); if (!w) return;
+  openModal(`<h3>Rejeitar levantamento</h3><p class="muted" style="margin:6px 0 14px">${usd(w.amount)} volta para o saldo real do cliente.</p>
+    <label class="dim" style="font-size:12px;display:block;margin-bottom:5px">Motivo (o cliente vê esta mensagem)</label>
+    <div class="chips">${['Dados de pagamento inválidos', 'O titular da conta não coincide', 'Volume do bónus por completar', 'Precisamos de mais documentos'].map(x => `<button type="button" onclick="$('wdReason').value=this.textContent">${x}</button>`).join('')}</div>
+    <textarea class="inp" id="wdReason" rows="3" maxlength="300" placeholder="Escreva o motivo…" style="margin-top:8px;resize:vertical"></textarea>
+    <div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Cancelar</button><button class="btn btn-r" onclick="decideWd('${id}','rejected')">${ico('i-x')}Rejeitar e devolver</button></div>`);
+}
 async function decideWd(id, status) {
-  if (!confirm(status === 'paid' ? 'Confirma que já enviou este pagamento ao cliente?' : 'Rejeitar e devolver o valor ao saldo do cliente?')) return;
-  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body: { status } }); toast(status === 'paid' ? 'Marcado como pago' : 'Levantamento rejeitado'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+  const body = { status };
+  if (status === 'paid' && $('wdTx')) body.txRef = $('wdTx').value;
+  if (status === 'rejected' && $('wdReason')) body.reason = $('wdReason').value;
+  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body }); closeModal(); closeDrawer(); toast(status === 'paid' ? 'Marcado como pago ✅' : 'Levantamento rejeitado e saldo devolvido'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+async function addWdNote(e, id) {
+  e.preventDefault(); const v = $('wdNoteIn').value.trim(); if (!v) return;
+  try { const r = await (await api(`/api/admin/withdrawals/${id}/note`, { method: 'POST', body: { text: v } })).json(); const w = D.withdrawals.find(x => x.id === id); if (w) w.notes = r.notes; openWd(id); toast('Nota guardada'); } catch (er) { toast(er.message, 'bad'); }
 }
 
 /* ================= TRADES ================= */
-function vTrades() {
-  const acc = sub.trades || 'real', closed = D.trades.filter(t => acc === 'all' || t.accountType === acc).slice(-300).reverse(), open = D.openTrades.filter(t => acc === 'all' || t.accountType === acc);
-  const res = closed.reduce((s, t) => s + (t.amount - t.payoutReturn), 0), wins = closed.filter(t => t.result === 'WIN').length;
-  const row = (t, isOpen) => `<tr><td>${uCell(userById(t.userId))}</td><td><b>${esc(t.symbol)}</b></td><td><span class="pill ${t.direction === 'CALL' ? 'g' : 'r'}">${t.direction === 'CALL' ? 'Subir' : 'Descer'}</span></td><td>${usd(t.amount)}</td>
-    <td class="muted mono">${t.entryPrice} → ${isOpen ? '…' : t.closePrice}</td>
-    <td>${isOpen ? '<span class="pill b">Aberta</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${usd(t.payoutReturn - t.amount)}</span>`}</td>
-    <td><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${t.accountType === 'real' ? 'Real' : 'Demo'}</span></td><td class="muted">${isOpen ? Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000)) + 's' : dt(t.closedAt)}</td></tr>`;
-  return `<div class="page">${crumbs('Painel', 'Mercado', 'Operações')}
-  <div class="ph"><div><h1>Operações</h1><p>Abertas em tempo real e histórico recente</p></div><div class="tabs2">${[['real', 'Real'], ['demo', 'Demo'], ['all', 'Todas']].map(([k, l]) => `<button class="${acc === k ? 'on' : ''}" onclick="go('trades','${k}')">${l}</button>`).join('')}</div></div>
-  <div class="stats">${statCard('i-activity', 'Abertas agora', open.length, usd(open.reduce((s, t) => s + t.amount, 0)) + ' em jogo')}${statCard('i-candles', 'Volume', usd(closed.reduce((s, t) => s + t.amount, 0)), closed.length + ' operações')}${statCard('i-scale', 'Resultado da casa', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res)}</span>`, 'Nas operações listadas')}${statCard('i-gauge', 'Acerto dos clientes', pct(wins, closed.length) + '%', `${wins} ganhas`)}</div>
-  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Mercado</th><th>Direção</th><th>Valor</th><th>Entrada → Fecho</th><th>Resultado</th><th>Conta</th><th>Fecho</th></tr></thead><tbody>
-  ${open.map(t => row(t, true)).join('')}${closed.slice(0, 150).map(t => row(t, false)).join('')}
-  ${!open.length && !closed.length ? '<tr><td colspan="8"><div class="empty">Sem operações</div></td></tr>' : ''}
-  </tbody></table></div></div>`;
+const TF = { q: '', res: 'all', dir: 'all', per: 'all', min: '', show: 100 };
+function tradeList() {
+  const acc = sub.trades || 'real', q = TF.q.trim().toLowerCase(), days = { today: 1, week: 7, month: 30 }[TF.per] || 0, min = Number(TF.min) || 0;
+  return D.trades.filter(t => {
+    if (acc !== 'all' && t.accountType !== acc) return false;
+    if (TF.res === 'refunded' ? !t.refunded : TF.res !== 'all' && (t.result !== TF.res || t.refunded)) return false;
+    if (TF.dir !== 'all' && t.direction !== TF.dir) return false;
+    if (days && Date.now() - new Date(t.closedAt) > days * 86400000) return false;
+    if (min && t.amount < min) return false;
+    if (q) { const u = userById(t.userId) || {}; if (!(`${t.symbol} ${u.name || ''} ${u.username || ''} ${u.email || ''}`.toLowerCase().includes(q))) return false; }
+    return true;
+  }).slice().reverse();
 }
+function vTrades() {
+  const acc = sub.trades || 'real', closed = tradeList(), open = D.openTrades.filter(t => acc === 'all' || t.accountType === acc);
+  const res = closed.reduce((s, t) => s + (t.amount - t.payoutReturn), 0), wins = closed.filter(t => t.result === 'WIN').length;
+  const vol = closed.reduce((s, t) => s + t.amount, 0);
+  const byM = {}; closed.forEach(t => { const m = byM[t.symbol] || (byM[t.symbol] = { v: 0, r: 0, n: 0 }); m.v += t.amount; m.r += t.amount - t.payoutReturn; m.n++; });
+  const topM = Object.entries(byM).sort((a, b) => b[1].v - a[1].v).slice(0, 6), maxV = topM.length ? topM[0][1].v : 1;
+  const byU = {}; closed.forEach(t => { const m = byU[t.userId] || (byU[t.userId] = { p: 0, n: 0 }); m.p += t.payoutReturn - t.amount; m.n++; });
+  const topU = Object.entries(byU).sort((a, b) => b[1].p - a[1].p).slice(0, 5);
+  const row = (t, isOpen) => `<tr class="rowc" onclick="openTrade('${t.id}', ${isOpen})"><td>${uCell(userById(t.userId))}</td><td><b>${esc(t.symbol)}</b></td><td><span class="pill ${t.direction === 'CALL' ? 'g' : 'r'}">${t.direction === 'CALL' ? '▲ Subir' : '▼ Descer'}</span></td><td>${usd(t.amount)}</td>
+    <td class="muted mono">${t.entryPrice} → ${isOpen ? '…' : t.closePrice}</td>
+    <td>${isOpen ? '<span class="pill b live-dot">Aberta</span>' : t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : ''}">${t.result === 'WIN' ? '+' : ''}${usd(t.payoutReturn - t.amount)}</span>`}</td>
+    <td><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${t.accountType === 'real' ? 'Real' : 'Demo'}</span></td><td class="muted">${isOpen ? `<span class="cd" data-exp="${t.expiresAt}">${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000))}s</span>` : dt(t.closedAt)}</td>
+    <td onclick="event.stopPropagation()"><div class="ra">${isOpen && can() ? `<button class="btn btn-o btn-s" onclick="refundTrade('${t.id}')">↩ Reembolsar</button>` : `<button class="ib" onclick="openTrade('${t.id}', ${isOpen})">${ico('i-eye')}</button>`}</div></td></tr>`;
+  const sel = (k, opts) => `<select class="inp sel" onchange="TF.${k}=this.value; TF.show=100; render()">${opts.map(([v, l]) => `<option value="${v}" ${TF[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  return `<div class="page">${crumbs('Painel', 'Mercado', 'Operações')}
+  <div class="ph"><div><h1>Operações</h1><p>Abertas em tempo real e histórico com filtros</p></div><div class="acts"><div class="tabs2">${[['real', 'Real'], ['demo', 'Demo'], ['all', 'Todas']].map(([k, l]) => `<button class="${acc === k ? 'on' : ''}" onclick="go('trades','${k}')">${l}</button>`).join('')}</div><button class="btn btn-o" onclick="exportTrades()">${ico('i-download')}CSV</button></div></div>
+  <div class="stats">${statCard('i-activity', 'Abertas agora', open.length, usd(open.reduce((s, t) => s + t.amount, 0)) + ' em jogo')}${statCard('i-candles', 'Volume', usd(vol), closed.length + ' operações')}${statCard('i-scale', 'Resultado da casa', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res)}</span>`, 'Com os filtros atuais')}${statCard('i-gauge', 'Acerto dos clientes', pct(wins, closed.length) + '%', `${wins} ganhas`)}</div>
+  <div class="row2" style="margin-bottom:14px">
+    <div class="card"><div class="ch"><div><b>🔥 Mercados mais negociados</b><span>Volume e resultado da casa</span></div></div>
+      ${topM.length ? topM.map(([s, m]) => `<div class="hb"><span class="hb-l">${esc(s)}</span><div class="hb-b"><i style="width:${Math.max(4, m.v / maxV * 100)}%"></i></div><span class="hb-v">${usd(m.v, 0)}</span><span class="hb-r ${m.r >= 0 ? 'up' : 'down'}">${m.r >= 0 ? '+' : ''}${usd(m.r, 0)}</span></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
+    <div class="card"><div class="ch"><div><b>🏆 Clientes com mais lucro</b><span>Com os filtros atuais</span></div></div>
+      ${topU.length ? topU.map(([id, m], i) => `<div class="mini-row rowc" onclick="openUser('${id}')"><span>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${esc((userById(id) || {}).name || '—')}</span><span class="dim">${m.n} op.</span><b class="${m.p >= 0 ? 'up' : 'down'}">${m.p >= 0 ? '+' : ''}${usd(m.p)}</b></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
+  </div>
+  <div class="fbar">
+    <div class="fsearch">${ico('i-search')}<input class="inp" placeholder="Procurar cliente ou mercado…" value="${esc(TF.q)}" oninput="TF.q=this.value; clearTimeout(window._tq); window._tq=setTimeout(()=>{TF.show=100; render(); const i=document.querySelector('.fsearch input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},300)"></div>
+    ${sel('res', [['all', 'Todos os resultados'], ['WIN', '✅ Ganhas pelo cliente'], ['LOSS', '❌ Perdidas pelo cliente'], ['DRAW', '➖ Empate'], ['refunded', '↩ Reembolsadas']])}
+    ${sel('dir', [['all', 'Subir e descer'], ['CALL', '▲ Subir'], ['PUT', '▼ Descer']])}
+    ${sel('per', [['all', 'Sempre'], ['today', 'Hoje'], ['week', '7 dias'], ['month', '30 dias']])}
+    <input class="inp" style="width:120px" type="number" min="0" placeholder="Valor mín." value="${esc(TF.min)}" onchange="TF.min=this.value; render()">
+    ${TF.q || TF.res !== 'all' || TF.dir !== 'all' || TF.per !== 'all' || TF.min ? `<button class="btn btn-gh" onclick="Object.assign(TF,{q:'',res:'all',dir:'all',per:'all',min:'',show:100}); render()">${ico('i-x')}Limpar</button>` : ''}
+  </div>
+  <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Mercado</th><th>Direção</th><th>Valor</th><th>Entrada → Fecho</th><th>Resultado do cliente</th><th>Conta</th><th>Fecho</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${open.map(t => row(t, true)).join('')}${closed.slice(0, TF.show).map(t => row(t, false)).join('')}
+  ${!open.length && !closed.length ? '<tr><td colspan="9"><div class="empty">Sem operações com estes filtros</div></td></tr>' : ''}
+  </tbody></table></div>
+  ${closed.length > TF.show ? `<button class="btn btn-o btn-full" style="margin-top:10px" onclick="TF.show+=150; render()">Mostrar mais (${closed.length - TF.show} restantes)</button>` : ''}</div>`;
+}
+function openTrade(id, isOpen) {
+  const t = (isOpen ? D.openTrades : D.trades).find(x => x.id === id); if (!t) return;
+  const u = userById(t.userId) || {};
+  const pl = isOpen ? null : t.payoutReturn - t.amount;
+  const dur = t.durationSec || (t.expiresAt && t.openedAt ? Math.round((t.expiresAt - new Date(t.openedAt)) / 1000) : null);
+  openDrawer('Operação', `
+    <div class="dz-hero ${isOpen ? 'pending' : t.result === 'WIN' ? 'failed' : 'paid'}">
+      <div class="dz-emo">${isOpen ? '⏱️' : t.refunded ? '↩️' : t.result === 'WIN' ? '🟢' : t.result === 'LOSS' ? '🔴' : '➖'}</div>
+      <div><span>${esc(t.symbol)} · ${t.direction === 'CALL' ? '▲ Subir' : '▼ Descer'} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span><b>${usd(t.amount)}</b>${isOpen ? '<span class="pill b">Aberta</span>' : t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="pill ${t.result === 'WIN' ? 'g' : t.result === 'LOSS' ? 'r' : 'n'}">Cliente ${t.result === 'WIN' ? 'ganhou' : t.result === 'LOSS' ? 'perdeu' : 'empatou'} ${pl ? usd(Math.abs(pl)) : ''}</span>`}</div>
+    </div>
+    <div class="kv"><div>Preço de entrada</div><div class="mono">${t.entryPrice}</div><div>Preço de fecho</div><div class="mono">${isOpen ? (D.assets[t.symbol] ? D.assets[t.symbol].price + ' (agora)' : '…') : t.closePrice}</div><div>Payout</div><div>${t.payout || '—'}%</div><div>Taxa</div><div>${t.fee ? usd(t.fee) : '—'}</div><div>Retorno</div><div>${isOpen ? '—' : usd(t.payoutReturn)}</div><div>Resultado da casa</div><div class="${isOpen ? '' : (t.amount - t.payoutReturn) >= 0 ? 'up' : 'down'}">${isOpen ? '—' : usd(t.amount - t.payoutReturn)}</div><div>Duração</div><div>${dur ? dur + 's' : '—'}</div><div>Aberta</div><div>${dt(t.openedAt || t.createdAt)}</div><div>${isOpen ? 'Fecha' : 'Fechada'}</div><div>${isOpen ? dt(t.expiresAt) : dt(t.closedAt)}</div>${t.refundedBy ? `<div>Reembolsada por</div><div>${esc(t.refundedBy)}</div>` : ''}${t.copiedFrom ? `<div>Copiada de</div><div>@${esc((userById(t.copiedFrom) || {}).username || '?')}</div>` : ''}<div>ID</div><div class="mono" style="font-size:11px">${esc(t.id)}</div></div>
+    <div class="sec">Cliente</div>
+    <div class="u-card" onclick="openUser('${esc(t.userId)}')">${av(u, 40)}<div><b>${esc(u.name || '—')}</b><span>@${esc(u.username || '')}</span></div>${u.id ? kycPill(u) : ''}</div>
+    ${isOpen && can() ? `<div class="dr-acts"><button class="btn btn-o btn-full" onclick="refundTrade('${t.id}')">↩ Cancelar e devolver ${usd(t.amount)}</button></div>` : ''}`);
+}
+async function refundTrade(id) {
+  if (!confirm('Cancelar esta operação aberta e devolver o valor total ao cliente?')) return;
+  try { await api(`/api/admin/trades/${id}/refund`, { method: 'POST' }); closeDrawer(); toast('Operação cancelada e valor devolvido'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+function exportTrades() {
+  const rows = [['Data', 'Cliente', 'Email', 'Mercado', 'Direção', 'Valor', 'Entrada', 'Fecho', 'Resultado', 'Retorno', 'Casa', 'Conta']].concat(tradeList().map(t => { const u = userById(t.userId) || {}; return [t.closedAt, u.name, u.email, t.symbol, t.direction, t.amount, t.entryPrice, t.closePrice, t.refunded ? 'REEMBOLSO' : t.result, t.payoutReturn, (t.amount - t.payoutReturn).toFixed(2), t.accountType]; }));
+  const csv = rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `maxbroker-operacoes-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); toast('CSV criado');
+}
+setInterval(() => document.querySelectorAll('.cd[data-exp]').forEach(el => { el.textContent = Math.max(0, Math.ceil((Number(el.dataset.exp) - Date.now()) / 1000)) + 's'; }), 1000);
 
 /* ================= MARKETS ================= */
-const CAT = { crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices' };
+const CAT = { crypto: 'Cripto', forex: 'Forex', stocks: 'Ações', commodities: 'Matérias-primas', indices: 'Índices' };
+const MF = { q: '', cat: 'all', sort: 'vol', sel: new Set() };
+function mStats() {
+  const since = Date.now() - 86400000, st = {};
+  D.trades.forEach(t => { if (t.accountType !== 'real' || t.refunded || new Date(t.closedAt) < since) return; const m = st[t.symbol] || (st[t.symbol] = { v: 0, n: 0, r: 0 }); m.v += t.amount; m.n++; m.r += t.amount - t.payoutReturn; });
+  D.openTrades.forEach(t => { const m = st[t.symbol] || (st[t.symbol] = { v: 0, n: 0, r: 0 }); m.o = (m.o || 0) + t.amount; });
+  return st;
+}
 function vMarkets() {
+  const st = mStats(), cats = [...new Set(Object.values(D.assets).map(a => a.category))];
+  const q = MF.q.trim().toLowerCase();
+  let rows = Object.entries(D.assets).filter(([s, a]) => (MF.cat === 'all' || a.category === MF.cat) && (!q || (s + ' ' + a.name).toLowerCase().includes(q)));
+  const k = s => st[s] || {};
+  const chg = a => (a.price - a.dayOpen) / a.dayOpen * 100;
+  rows.sort((a, b) => MF.sort === 'name' ? a[0].localeCompare(b[0]) : MF.sort === 'chg' ? chg(b[1]) - chg(a[1]) : MF.sort === 'res' ? (k(b[0]).r || 0) - (k(a[0]).r || 0) : MF.sort === 'pay' ? b[1].payout - a[1].payout : (k(b[0]).v || 0) - (k(a[0]).v || 0));
+  const all = Object.values(D.assets), vol = Object.values(st).reduce((s, m) => s + m.v, 0), res = Object.values(st).reduce((s, m) => s + m.r, 0);
+  const top = Object.entries(st).sort((a, b) => b[1].v - a[1].v)[0];
+  const nSel = MF.sel.size;
+  const th = (key, l) => `<th class="sort ${MF.sort === key ? 'on' : ''}" onclick="MF.sort='${key}'; render()">${l}${MF.sort === key ? ' ↓' : ''}</th>`;
   return `<div class="page">${crumbs('Painel', 'Mercado', 'Mercados')}
-  <div class="ph"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div><span class="pill n" id="feedPill">Coinbase…</span></div>
-  <div class="tbl"><table><thead><tr><th>Ativo</th><th>Categoria</th><th>Preço</th><th>Hoje</th><th>Payout %</th><th>Ativo</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}${a.live ? ' <span class="pill g" style="font-size:10px;padding:2px 6px">LIVE</span>' : ''}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra">${can() ? `<button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button>` : ''}</div></td></tr>`; }).join('')}
+  <div class="ph"><div><h1>Mercados</h1><p>Payout, disponibilidade e desempenho de cada ativo (aplica-se em tempo real)</p></div><span class="pill n" id="feedPill">Coinbase…</span></div>
+  <div class="stats">${statCard('i-trend', 'Mercados ativos', `${all.filter(a => a.active).length}<small style="font-size:13px;color:var(--text-3)"> / ${all.length}</small>`, `${all.filter(a => a.live).length} com preço real (LIVE)`)}${statCard('i-candles', 'Volume 24h', usd(vol, 0), 'Contas reais')}${statCard('i-scale', 'Resultado da casa 24h', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res, 0)}</span>`, 'Contas reais')}${statCard('i-activity', 'Mais negociado', top ? esc(top[0]) : '—', top ? usd(top[1].v, 0) + ' em 24h' : 'Sem operações')}</div>
+  <div class="fbar">
+    <div class="fsearch">${ico('i-search')}<input class="inp" placeholder="Procurar mercado…" value="${esc(MF.q)}" oninput="MF.q=this.value; clearTimeout(window._mq); window._mq=setTimeout(()=>{render(); const i=document.querySelector('.fsearch input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},250)"></div>
+    <div class="tabs2">${[['all', 'Todos'], ...cats.map(c => [c, CAT[c] || c])].map(([c, l]) => `<button class="${MF.cat === c ? 'on' : ''}" onclick="MF.cat='${c}'; render()">${l}</button>`).join('')}</div>
+  </div>
+  ${can() ? `<div class="bulk ${nSel ? 'on' : ''}"><b>${nSel} selecionado${nSel === 1 ? '' : 's'}</b>
+    <span class="dim">Payout:</span>${[80, 85, 86, 90].map(v => `<button class="btn btn-o btn-s" onclick="bulkAssets({payout:${v}})">${v}%</button>`).join('')}<input class="num" id="bulkPay" type="number" min="10" max="98" placeholder="%"><button class="btn btn-o btn-s" onclick="const v=Number($('bulkPay').value); if(v) bulkAssets({payout:v})">Aplicar</button>
+    <span class="bsep"></span><button class="btn btn-g btn-s" onclick="bulkAssets({active:true})">Ativar</button><button class="btn btn-o btn-s" onclick="bulkAssets({active:false})">Desativar</button><button class="btn btn-gh btn-s" onclick="MF.sel.clear(); render()">${ico('i-x')}</button></div>` : ''}
+  <div class="tbl"><table><thead><tr>${can() ? `<th style="width:34px"><input type="checkbox" ${nSel && nSel === rows.length ? 'checked' : ''} onchange="${rows.length ? `[${rows.map(([s]) => `'${esc(s)}'`).join(',')}].forEach(s=>this.checked?MF.sel.add(s):MF.sel.delete(s)); render()` : ''}"></th>` : ''}${th('name', 'Ativo')}<th>Categoria</th><th>Preço</th>${th('chg', 'Hoje')}${th('vol', 'Volume 24h')}<th>Op. 24h</th>${th('res', 'Casa 24h')}<th>Em aberto</th>${th('pay', 'Payout %')}<th>Ativo</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+  ${rows.map(([s, a]) => { const c = chg(a), m = k(s); return `<tr class="${a.active ? '' : 'off'}">${can() ? `<td><input type="checkbox" ${MF.sel.has(s) ? 'checked' : ''} onchange="this.checked?MF.sel.add('${esc(s)}'):MF.sel.delete('${esc(s)}'); render()"></td>` : ''}<td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}${a.live ? ' <span class="pill g live-dot" style="font-size:10px;padding:2px 6px">LIVE</span>' : ''}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(2)}%</td><td>${m.v ? usd(m.v, 0) : '<span class="dim">—</span>'}</td><td class="muted">${m.n || 0}</td><td class="${(m.r || 0) >= 0 ? 'up' : 'down'}">${m.n ? usd(m.r, 0) : '<span class="dim">—</span>'}</td><td>${m.o ? `<span class="pill b">${usd(m.o, 0)}</span>` : '<span class="dim">—</span>'}</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}" ${can() ? `onchange="saveAsset('${esc(s)}')"` : 'disabled'}></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" ${can() ? `onclick="this.classList.toggle('on'); saveAsset('${esc(s)}')"` : 'disabled'} aria-label="Ativo"></button></td><td><div class="ra"><button class="ib" title="Ver operações" onclick="TF.q='${esc(s)}'; go('trades','all')">${ico('i-eye')}</button></div></td></tr>`; }).join('') || `<tr><td colspan="12"><div class="empty">Nenhum mercado encontrado</div></td></tr>`}
   </tbody></table></div></div>`;
 }
 async function loadFeed() {
   try {
     const f = await (await api('/api/admin/feed')).json(), el = $('feedPill'); if (!el) return;
-    el.className = 'pill ' + (f.connected && f.liveCount ? 'g' : 'n');
+    el.className = 'pill ' + (f.connected && f.liveCount ? 'g live-dot' : 'n');
     el.textContent = f.connected && f.liveCount ? `Coinbase ao vivo · ${f.liveCount}/${f.cryptoCount} cripto` : f.connected ? 'Coinbase a ligar…' : 'Coinbase desligada (preços simulados)';
   } catch (_) {}
 }
 async function saveAsset(sym) {
   const payout = Number(document.getElementById('pay-' + sym).value), active = document.getElementById('act-' + sym).classList.contains('on');
   if (!(payout >= 10 && payout <= 98)) return toast('Payout entre 10 e 98', 'bad');
-  try { await api('/api/admin/asset', { method: 'POST', body: { symbol: sym, payout, active } }); toast(`${sym} atualizado`); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+  try { await api('/api/admin/asset', { method: 'POST', body: { symbol: sym, payout, active } }); D.assets[sym].payout = payout; D.assets[sym].active = active; toast(`${sym} · ${payout}% · ${active ? 'ativo' : 'desativado'}`); } catch (e) { toast(e.message, 'bad'); }
+}
+async function bulkAssets(ch) {
+  const symbols = [...MF.sel]; if (!symbols.length) return;
+  if (ch.active === false && !confirm(`Desativar ${symbols.length} mercado(s)? Os clientes deixam de os ver.`)) return;
+  try { const r = await (await api('/api/admin/assets/bulk', { method: 'POST', body: Object.assign({ symbols }, ch) })).json(); toast(`${r.count} mercados atualizados`); MF.sel.clear(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
 }
 
 /* ================= SETTINGS ================= */
 let TEAM = null;
-const ACTIONS = { login: 'entrou no painel', balance: 'alterou saldo', user_create: 'criou utilizador', user_block: 'bloqueou', user_unblock: 'desbloqueou', kyc_approved: 'aprovou verificação', kyc_rejected: 'rejeitou verificação', withdrawal_paid: 'pagou levantamento', withdrawal_rejected: 'rejeitou levantamento', market_update: 'alterou mercado', team_create: 'adicionou membro', team_update: 'editou membro', team_delete: 'removeu membro', password_change: 'mudou a palavra-passe' };
+const ACTIONS = { login: 'entrou no painel', balance: 'alterou saldo', user_create: 'criou utilizador', user_block: 'bloqueou', user_unblock: 'desbloqueou', kyc_approved: 'aprovou verificação', kyc_rejected: 'rejeitou verificação', withdrawal_paid: 'pagou levantamento', withdrawal_rejected: 'rejeitou levantamento', market_update: 'alterou mercado', team_create: 'adicionou membro', team_update: 'editou membro', team_delete: 'removeu membro', password_change: 'mudou a palavra-passe', deposit_manual: 'aceitou depósito manualmente', deposit_hide: 'removeu depósito da lista', deposit_unhide: 'repôs depósito', withdrawal_note: 'anotou levantamento', trade_refund: 'reembolsou operação', market_bulk: 'alterou vários mercados' };
 async function loadTeam() { try { TEAM = await (await api('/api/admin/team')).json(); } catch (_) { TEAM = { team: [], log: [] }; } if (view === 'settings') render(); }
 function vSettings() {
   if (!TEAM) loadTeam();

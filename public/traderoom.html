@@ -1026,6 +1026,7 @@
     .wh-row.rejected .wh-ic { background: rgba(255,59,105,.12); color: var(--red); }
     .wh-row.pending .wh-ic svg { animation: spinSlow 3s linear infinite; }
     @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .wh-row .wh-why { color: #FB7185; white-space: normal; }
     .wh-tx { flex: 1; min-width: 0; } .wh-tx b { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
     .wh-tx span { display: block; font-size: 12px; color: var(--text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (prefers-reduced-motion: reduce) { #wdSheet .dz { opacity: 1; transform: none; animation: none !important; } .whero .orb, .wsteps b, .wh-row.pending .wh-ic svg { animation: none; } }
@@ -4082,7 +4083,7 @@ function renderWithdraw() {
     <div class="dz wfields" style="--i:3">${fields}</div>
     <button class="dz btn-main dpay" style="--i:4" id="wdBtn" onclick="submitWithdraw()">${ico('ic-arrow-down')}<span id="wdBtnTx">${t('wdSubmit')}</span><i class="shine"></i></button>
     <div class="dz dtrust" style="--i:5"><span>${ico('ic-shield')}${wt('safe')}</span><span>${ico('ic-clock')}${wt('fast')}</span></div>
-    ${wdList.length ? `<div class="dz" style="--i:6"><div class="lbl">${t('wdHistory')}</div><div class="whist">${wdList.slice(0, 5).map(w => `<div class="wh-row ${w.status}"><div class="wh-ic">${ico(w.status === 'paid' ? 'ic-check' : w.status === 'rejected' ? 'ic-close' : 'ic-clock')}</div><div class="wh-tx"><b>${money(w.amount)}</b><span>${esc(w.method)} · ${when(w.createdAt)}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div></div>` : ''}`;
+    ${wdList.length ? `<div class="dz" style="--i:6"><div class="lbl">${t('wdHistory')}</div><div class="whist">${wdList.slice(0, 5).map(w => `<div class="wh-row ${w.status}"><div class="wh-ic">${ico(w.status === 'paid' ? 'ic-check' : w.status === 'rejected' ? 'ic-close' : 'ic-clock')}</div><div class="wh-tx"><b>${money(w.amount)}</b><span>${esc(w.method)} · ${when(w.createdAt)}</span>${w.reason ? `<span class="wh-why">${esc(w.reason)}</span>` : ''}</div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div></div>` : ''}`;
   const firstPaint = !$('wdSheet').classList.contains('settled');
   if (firstPaint) whShown = 0;
   wdPaint(firstPaint);
@@ -4170,6 +4171,13 @@ function connect() {
         if (Date.now() - lastDeskLive > 1000) renderDeskLive();
         if (Date.now() - lastListRender > 600) { lastListRender = Date.now(); updateListPrices(); renderMovers(); }
         if (liveChanged) { $('assetList').dataset.key = ''; renderList(); if (selected) renderDetail(); }
+        break;
+      }
+      case 'WITHDRAWAL_UPDATED': {
+        const w = wdList.find(x => x.id === m.id); if (w) { w.status = m.status; if (m.reason) w.reason = m.reason; }
+        if (m.status === 'paid') toast('ok', t('wdpaid'), money(m.amount));
+        else if (m.status === 'rejected') toast('bad', t('wdrejected'), m.reason || money(m.amount));
+        if ($('wdSheet').classList.contains('on')) renderWithdraw();
         break;
       }
       case 'SESSION':
