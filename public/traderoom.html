@@ -1161,6 +1161,16 @@
       body:not(.dopen) .list > .empty { grid-column: 1 / -1; }
       body:not(.dopen) .movers { padding: 0 24px 4px; }
       .d-head .back { display: grid; }
+      /* a market opens as a full page: the home list is hidden behind it */
+      body.dopen .pane-main { position: absolute; width: 0; height: 0; border: 0; padding: 0; overflow: visible; background: none !important; }
+      body.dopen .pane-main > :not(.navbar) { display: none !important; }
+      body.dopen .shell { grid-template-columns: minmax(0, 1fr) !important; }
+      body.dopen .detail { animation: dOpen .35s var(--ease); }
+    }
+    @keyframes dOpen { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      body.dopen .tp-inner { max-width: 860px; }
+      body.dopen .chart-wrap { height: max(300px, calc(100vh - 440px)); }
     }
     /* ================= WIDE DESKTOP: three columns like a pro trading terminal ================= */
     .hd-right, .d-stats, .tp-quick, .tp-side, .dk-ticker, .fab .kbd { display: none; }
@@ -2382,6 +2392,7 @@ async function refillDemo() {
    NAVIGATION
    ===================================================================== */
 function go(view) {
+  if (view === 'home' && document.body.classList.contains('dopen')) closeDetail();
   ['home', 'trades', 'profile'].forEach(v => {
     $('v-' + v).classList.toggle('on', v === view);
     $('nav-' + v).classList.toggle('on', v === view);

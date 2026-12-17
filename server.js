@@ -567,7 +567,7 @@ async function sendMail(to, subject, html, text) {
   throw new Error('Email is not configured');
 }
 // ---- Branded email layout (table-based so Gmail/Outlook/Apple Mail render it the same) ----
-function emailLayout({ base, banner, alt, hello, title, paras, steps, cta, ctaUrl, note, foot }) {
+function emailLayout({ base, banner, alt, hello, title, paras, steps, cta, ctaUrl, note, foot, badgeColor }) {
   const P = x => `<p style="margin:0 0 14px;color:#AAB4C8;font-size:15px;line-height:1.6">${x}</p>`;
   const stepRows = (steps || []).map((st, i) => `<tr><td style="padding:0 0 12px" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
       <td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#0F3D2A;color:#00E676;font-weight:800;font-size:13px;line-height:26px;text-align:center">${i + 1}</div></td>
@@ -576,7 +576,7 @@ function emailLayout({ base, banner, alt, hello, title, paras, steps, cta, ctaUr
 <body style="margin:0;padding:0;background:#06090F">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#06090F"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0D121D;border:1px solid #1E2536;border-radius:20px;overflow:hidden;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
-  <tr><td><img src="${base}/assets/${banner}" width="560" alt="${alt}" style="display:block;width:100%;height:auto;border:0"></td></tr>
+  ${banner ? `<tr><td><img src="${base}/assets/${banner}" width="560" alt="${alt}" style="display:block;width:100%;height:auto;border:0"></td></tr>` : `<tr><td style="padding:26px 28px 0"><div style="height:6px;border-radius:3px;background:${badgeColor || '#00E676'};width:64px"></div></td></tr>`}
   <tr><td style="padding:28px 28px 8px">
     ${hello ? `<p style="margin:0 0 6px;color:#00E676;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase">${hello}</p>` : ''}
     <h1 style="margin:0 0 14px;color:#FFFFFF;font-size:24px;line-height:1.25;font-weight:800">${title}</h1>
@@ -619,6 +619,101 @@ function resetEmail(link, base, lang) {
   const html = emailLayout({ base, banner: 'email-reset.jpg', alt: 'Secure password reset', title: subj, paras: [intro], cta, ctaUrl: link, note: foot, foot: MAIL_FOOT[lang] || MAIL_FOOT.en });
   return { subj, html, text: `${intro}\n\n${link}\n\n${foot}` };
 }
+
+// ---- Verification result emails ----
+const KYC_MAIL = {
+  en: { okS: 'Your identity is verified', okH: 'Verification approved', okT: n => `All set, ${n}!`, okP: ['Your identity has been verified successfully. Your account is fully unlocked.', 'You can now request withdrawals whenever you want.'], noS: 'We could not verify your identity', noH: 'Action needed', noT: n => `${n}, we need new documents`, noP: ['We could not approve your verification this time.'], why: 'Reason', noP2: 'Open the app, go to Profile → Verification and send the documents again. It only takes a few minutes.', cta: 'Open MAX BROKER', ctaNo: 'Send documents again' },
+  pt: { okS: 'A sua identidade foi verificada', okH: 'Verificação aprovada', okT: n => `Tudo certo, ${n}!`, okP: ['A sua identidade foi verificada com sucesso. A sua conta está totalmente desbloqueada.', 'Já pode pedir levantamentos sempre que quiser.'], noS: 'Não conseguimos verificar a sua identidade', noH: 'Ação necessária', noT: n => `${n}, precisamos de novos documentos`, noP: ['Desta vez não foi possível aprovar a sua verificação.'], why: 'Motivo', noP2: 'Abra a app, vá a Perfil → Verificação e envie os documentos de novo. Demora poucos minutos.', cta: 'Abrir a MAX BROKER', ctaNo: 'Enviar documentos de novo' },
+  es: { okS: 'Tu identidad está verificada', okH: 'Verificación aprobada', okT: n => `¡Todo listo, ${n}!`, okP: ['Tu identidad se ha verificado correctamente. Tu cuenta está totalmente desbloqueada.', 'Ya puedes solicitar retiros cuando quieras.'], noS: 'No hemos podido verificar tu identidad', noH: 'Acción necesaria', noT: n => `${n}, necesitamos nuevos documentos`, noP: ['Esta vez no hemos podido aprobar tu verificación.'], why: 'Motivo', noP2: 'Abre la app, ve a Perfil → Verificación y envía los documentos de nuevo. Solo tarda unos minutos.', cta: 'Abrir MAX BROKER', ctaNo: 'Enviar documentos de nuevo' },
+  fr: { okS: 'Votre identité est vérifiée', okH: 'Vérification approuvée', okT: n => `C’est fait, ${n} !`, okP: ['Votre identité a été vérifiée avec succès. Votre compte est entièrement débloqué.', 'Vous pouvez demander des retraits quand vous le souhaitez.'], noS: 'Nous n’avons pas pu vérifier votre identité', noH: 'Action requise', noT: n => `${n}, nous avons besoin de nouveaux documents`, noP: ['Nous n’avons pas pu approuver votre vérification cette fois-ci.'], why: 'Motif', noP2: 'Ouvrez l’app, allez dans Profil → Vérification et renvoyez vos documents. Quelques minutes suffisent.', cta: 'Ouvrir MAX BROKER', ctaNo: 'Renvoyer les documents' }
+};
+function kycEmail(user, status, reason, base, lang) {
+  const L = KYC_MAIL[lang] || KYC_MAIL.en, name = escHtml((user.name || '').split(' ')[0] || user.username || '');
+  const ok = status === 'approved';
+  const paras = ok ? L.okP : L.noP.concat(reason ? [`<b style="color:#F8FAFC">${L.why}:</b> ${escHtml(reason)}`] : [], [L.noP2]);
+  const html = emailLayout({ base, banner: null, badgeColor: ok ? '#00E676' : '#F59E0B', hello: ok ? L.okH : L.noH, title: ok ? L.okT(name) : L.noT(name), paras, cta: ok ? L.cta : L.ctaNo, ctaUrl: `${base}/traderoom.html`, foot: MAIL_FOOT[lang] || MAIL_FOOT.en });
+  return { subj: ok ? L.okS : L.noS, html, text: `${ok ? L.okT(name) : L.noT(name)}\n\n${paras.map(x => x.replace(/<[^>]+>/g, '')).join('\n\n')}\n\n${base}/traderoom.html` };
+}
+
+// ---- Promotional email campaigns (respect the unsubscribe choice) ----
+function mailSecret() { if (!db.mailSecret) { db.mailSecret = crypto.randomBytes(24).toString('hex'); saveDB(); } return db.mailSecret; }
+const unsubToken = id => crypto.createHmac('sha256', mailSecret()).update('unsub:' + id).digest('hex').slice(0, 32);
+const UNSUB_TXT = {
+  en: 'Don’t want these emails? <a href="{u}" style="color:#8A96AD">Unsubscribe</a>.', pt: 'Não quer receber estes emails? <a href="{u}" style="color:#8A96AD">Cancelar subscrição</a>.',
+  es: '¿No quieres recibir estos correos? <a href="{u}" style="color:#8A96AD">Darse de baja</a>.', fr: 'Vous ne souhaitez plus recevoir ces emails ? <a href="{u}" style="color:#8A96AD">Se désabonner</a>.'
+};
+function mailAudience(seg, lang) {
+  const week = Date.now() - 7 * 864e5;
+  return db.users.filter(u => u.email && !u.blocked && !u.emailOptOut && (!lang || lang === 'all' || (u.lang || 'en') === lang) && (
+    seg === 'depositors' ? !!u.firstDepositAt :
+    seg === 'nodeposit' ? !u.firstDepositAt :
+    seg === 'verified' ? (u.kyc && u.kyc.status === 'approved') :
+    seg === 'unverified' ? !(u.kyc && u.kyc.status === 'approved') :
+    seg === 'inactive' ? (Date.parse(u.lastSeenAt || u.lastLoginAt || 0) || 0) < week : true));
+}
+function campaignEmail(c, user, base) {
+  const name = escHtml((user.name || '').split(' ')[0] || user.username || '');
+  const fill = v => escHtml(v).replace(/\{nome\}|\{name\}/gi, name);
+  const lang = user.lang || 'pt', u = `${base}/api/unsubscribe?u=${encodeURIComponent(user.id || 'preview')}&t=${user.id ? unsubToken(user.id) : 'x'}`;
+  const paras = String(c.body || '').split(/\n{2,}/).map(x => fill(x.trim()).replace(/\n/g, '<br>')).filter(Boolean);
+  const html = emailLayout({ base, banner: c.banner ? 'email-welcome.jpg' : null, badgeColor: c.color || '#00E676', alt: 'MAX BROKER', hello: fill(c.hello || ''), title: fill(c.title || c.subject), paras, cta: c.cta ? fill(c.cta) : null, ctaUrl: c.ctaUrl || `${base}/traderoom.html`, note: c.note ? fill(c.note) : null, foot: (MAIL_FOOT[lang] || MAIL_FOOT.en) + '<br>' + (UNSUB_TXT[lang] || UNSUB_TXT.en).replace('{u}', u) });
+  return { subj: String(c.subject || '').replace(/\{nome\}|\{name\}/gi, (user.name || '').split(' ')[0] || ''), html, text: `${(c.title || '').replace(/\{nome\}|\{name\}/gi, name)}\n\n${String(c.body || '').replace(/\{nome\}|\{name\}/gi, name)}\n\n${c.ctaUrl || base + '/traderoom.html'}\n\n${u}` };
+}
+function cleanCampaign(b) {
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const url = t(b.ctaUrl, 300);
+  return { subject: t(b.subject, 120), hello: t(b.hello, 60), title: t(b.title, 140), body: t(b.body, 4000), cta: t(b.cta, 40), ctaUrl: /^https:\/\//.test(url) ? url : '', note: t(b.note, 300), banner: !!b.banner, color: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#00E676' };
+}
+let campaignRunning = false;
+async function runCampaign(rec, c, users, base) {
+  campaignRunning = true;
+  for (const u of users) {
+    try { const m = campaignEmail(c, u, base); await sendMail(u.email, m.subj, m.html, m.text); rec.sent++; }
+    catch (e) { rec.failed++; rec.lastError = e.message.slice(0, 200); lastMailError = { message: e.message, at: new Date().toISOString() }; }
+    if ((rec.sent + rec.failed) % 20 === 0) saveDB();
+    await new Promise(r => setTimeout(r, 350));
+  }
+  rec.status = 'done'; rec.doneAt = new Date().toISOString(); campaignRunning = false; saveDB();
+}
+
+// ---- Daily report ----
+function platformReport(hours = 24) {
+  const since = Date.now() - hours * 3600e3, inR = d => d && Date.parse(d) >= since;
+  const paid = (db.payments || []).filter(p => p.status === 'paid' && inR(p.paidAt));
+  const real = db.tradesHistory.filter(t => t.accountType === 'real' && !t.refunded && inR(t.closedAt));
+  const wds = (db.withdrawals || []).filter(w => inR(w.createdAt));
+  const by = {}; real.forEach(t => { by[t.symbol] = (by[t.symbol] || 0) + t.amount; });
+  return {
+    hours, at: new Date().toISOString(),
+    newUsers: db.users.filter(u => inR(u.createdAt)).length, totalUsers: db.users.length,
+    activeUsers: db.users.filter(u => inR(u.lastSeenAt || u.lastLoginAt)).length,
+    deposits: round(paid.reduce((s, p) => s + (p.creditedUsd || 0) - (p.bonusUsd || 0), 0), 2), depositCount: paid.length, firstDeposits: paid.filter(p => p.promoCode).length,
+    bonus: round(paid.reduce((s, p) => s + (p.bonusUsd || 0), 0), 2),
+    withdrawRequests: wds.length, withdrawAmount: round(wds.reduce((s, w) => s + w.amount, 0), 2),
+    pendingWithdrawals: (db.withdrawals || []).filter(w => w.status === 'pending').length, pendingKyc: db.users.filter(u => u.kyc && u.kyc.status === 'pending').length,
+    trades: real.length, volume: round(real.reduce((s, t) => s + t.amount, 0), 2), house: round(real.reduce((s, t) => s + t.amount - t.payoutReturn, 0), 2),
+    clientWinRate: real.length ? Math.round(real.filter(t => t.result === 'WIN').length / real.length * 100) : 0,
+    topMarkets: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([s, v]) => ({ symbol: s, volume: round(v, 2) }))
+  };
+}
+function reportEmail(r, base) {
+  const $ = v => '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const row = (k, v, c) => `<tr><td style="padding:9px 0;border-bottom:1px solid #1E2536;color:#8A96AD;font-size:14px">${k}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #1E2536;color:${c || '#F8FAFC'};font-size:14px;font-weight:700">${v}</td></tr>`;
+  const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${row('Novos registos', r.newUsers)}${row('Utilizadores ativos', r.activeUsers)}${row('Depósitos', `${$(r.deposits)} (${r.depositCount})`, '#00E676')}${row('Bónus atribuído', $(r.bonus))}${row('Pedidos de levantamento', `${$(r.withdrawAmount)} (${r.withdrawRequests})`)}${row('Volume real', `${$(r.volume)} · ${r.trades} operações`)}${row('Resultado da casa', $(r.house), r.house >= 0 ? '#00E676' : '#FF3B69')}${row('Acerto dos clientes', r.clientWinRate + '%')}${row('Por tratar', `${r.pendingKyc} KYC · ${r.pendingWithdrawals} levantamentos`, (r.pendingKyc + r.pendingWithdrawals) ? '#F59E0B' : '#F8FAFC')}</table>`;
+  const top = r.topMarkets.length ? `Mercados mais negociados: ${r.topMarkets.map(m => `${escHtml(m.symbol)} (${$(m.volume)})`).join(', ')}.` : 'Sem operações reais nas últimas 24 horas.';
+  const html = emailLayout({ base, banner: null, hello: 'Relatório diário', title: `MAX BROKER · últimas ${r.hours} horas`, paras: [table, top], cta: 'Abrir o painel', ctaUrl: `${base}/admin.html`, foot: 'Relatório automático enviado pelo painel de administração.' });
+  return { subj: `Relatório diário MAX BROKER · ${new Date().toLocaleDateString('pt-PT')}`, html, text: JSON.stringify(r, null, 2) };
+}
+function lisbonNow() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(new Date()); const g = k => p.find(x => x.type === k).value; return { day: `${g('year')}-${g('month')}-${g('day')}`, hour: Number(g('hour')) }; }
+setInterval(() => {
+  const s = db.settings && db.settings.dailyReport;
+  if (!s || !s.on || !s.to || !mailReady()) return;
+  const n = lisbonNow();
+  if (n.hour !== (s.hour == null ? 9 : s.hour) || s.lastDay === n.day) return;
+  s.lastDay = n.day; saveDB();
+  const m = reportEmail(platformReport(24), s.base || '');
+  sendMail(s.to, m.subj, m.html, m.text).catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; });
+}, 5 * 60 * 1000);
 
 const RESET_TTL = 30 * 60000;
 function createResetLink(user, base) {
@@ -1903,6 +1998,13 @@ app.post('/api/admin/mail/preview', FULL, async (req, res) => {
     res.json({ ok: true });
   } catch (e) { lastMailError = { message: e.message, at: new Date().toISOString() }; res.status(502).json({ error: e.message }); }
 });
+app.get('/api/unsubscribe', (req, res) => {
+  const u = db.users.find(x => x.id === req.query.u);
+  let ok = false;
+  try { const t = Buffer.from(String(req.query.t || '')), want = Buffer.from(u ? unsubToken(u.id) : ''); ok = !!u && t.length === want.length && crypto.timingSafeEqual(t, want); } catch (_) {}
+  if (ok) { u.emailOptOut = true; u.emailOptOutAt = new Date().toISOString(); saveDB(); }
+  res.type('html').send(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAX BROKER</title><body style="margin:0;background:#06090F;color:#F8FAFC;font-family:Inter,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:420px;padding:28px;text-align:center"><div style="font-weight:800;letter-spacing:.5px;margin-bottom:18px">MAX <span style="color:#00E676">BROKER</span></div><h1 style="font-size:22px">${ok ? 'Subscrição cancelada' : 'Link inválido'}</h1><p style="color:#8A96AD;line-height:1.6">${ok ? 'Já não vai receber emails promocionais. Os emails importantes da sua conta (segurança, depósitos e levantamentos) continuam a chegar.' : 'Este link não é válido ou expirou.'}</p></div></body>`);
+});
 app.get('/api/email-preview/:kind', (req, res) => {
   const base = publicBase(req), lang = RESET_TXT[req.query.lang] ? req.query.lang : 'pt';
   const m = req.params.kind === 'reset' ? resetEmail(`${base}/reset.html?preview=1`, base, lang) : welcomeEmail({ name: 'João' }, base, lang);
@@ -1914,6 +2016,55 @@ app.post('/api/admin/mail/test', FULL, async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
   try { await sendMail(to, 'MAX BROKER · teste de email', '<p>O envio de emails está a funcionar.</p>', 'O envio de emails está a funcionar.'); res.json({ ok: true }); }
   catch (e) { lastMailError = { message: e.message, at: new Date().toISOString() }; res.status(502).json({ error: e.message }); }
+});
+
+// ---- admin: email campaigns ----
+app.get('/api/admin/mail/audience', (req, res) => {
+  const lang = req.query.lang || 'all', segs = ['all', 'depositors', 'nodeposit', 'verified', 'unverified', 'inactive'];
+  res.json(Object.assign(Object.fromEntries(segs.map(k => [k, mailAudience(k, lang).length])), { optedOut: db.users.filter(u => u.emailOptOut).length, ready: mailReady() }));
+});
+app.post('/api/admin/mail/campaign/preview', (req, res) => {
+  const c = cleanCampaign(req.body || {});
+  res.json({ html: campaignEmail(c, { name: 'João Silva', lang: 'pt' }, publicBase(req)).html });
+});
+app.post('/api/admin/mail/campaign', FULL, async (req, res) => {
+  if (!mailReady()) return res.status(400).json({ error: 'O envio de emails não está configurado (Brevo).' });
+  const b = req.body || {}, c = cleanCampaign(b);
+  if (!c.subject || !c.title || !c.body) return res.status(400).json({ error: 'Preencha o assunto, o título e o texto.' });
+  const base = publicBase(req);
+  if (b.testTo) {
+    const to = String(b.testTo).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email de teste inválido' });
+    try { const m = campaignEmail(c, { name: req.admin.name || 'Admin', lang: 'pt' }, base); await sendMail(to, '[Teste] ' + m.subj, m.html, m.text); return res.json({ test: true }); }
+    catch (e) { return res.status(502).json({ error: e.message }); }
+  }
+  if (campaignRunning) return res.status(429).json({ error: 'Já há uma campanha a ser enviada. Espere que termine.' });
+  const users = mailAudience(b.segment || 'all', b.lang || 'all').slice(0, 5000);
+  if (!users.length) return res.status(400).json({ error: 'Ninguém neste grupo.' });
+  const rec = { id: 'mc_' + Date.now(), subject: c.subject, segment: b.segment || 'all', lang: b.lang || 'all', total: users.length, sent: 0, failed: 0, status: 'sending', by: req.admin.username, at: new Date().toISOString() };
+  db.mailCampaigns = (db.mailCampaigns || []).concat(rec).slice(-50);
+  logAdmin(req, 'mail_campaign', `${users.length} · ${c.subject}`);
+  saveDB();
+  runCampaign(rec, c, users, base);
+  res.json({ started: true, total: users.length, id: rec.id });
+});
+app.get('/api/admin/mail/campaigns', (req, res) => res.json((db.mailCampaigns || []).slice().reverse()));
+// ---- admin: reports ----
+app.get('/api/admin/report', (req, res) => res.json(platformReport(Math.min(24 * 31, Math.max(1, Number(req.query.hours) || 24)))));
+app.get('/api/admin/report/settings', (req, res) => res.json(Object.assign({ on: false, to: '', hour: 9 }, (db.settings && db.settings.dailyReport) || {}, { mail: mailReady() })));
+app.post('/api/admin/report/settings', FULL, (req, res) => {
+  const b = req.body || {}, to = String(b.to || '').trim();
+  if (b.on && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
+  db.settings = db.settings || {};
+  db.settings.dailyReport = Object.assign(db.settings.dailyReport || {}, { on: !!b.on, to, hour: Math.min(23, Math.max(0, Number(b.hour) || 9)), base: publicBase(req) });
+  logAdmin(req, 'report_settings', `${b.on ? 'on' : 'off'} ${to}`);
+  saveDB(); res.json({ success: true });
+});
+app.post('/api/admin/report/send', FULL, async (req, res) => {
+  const to = String((req.body && req.body.to) || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
+  try { const m = reportEmail(platformReport(Number(req.body.hours) || 24), publicBase(req)); await sendMail(to, m.subj, m.html, m.text); res.json({ ok: true }); }
+  catch (e) { res.status(502).json({ error: e.message }); }
 });
 
 app.post('/api/admin/user/:id/pro', FULL, (req, res) => {
@@ -1978,7 +2129,43 @@ app.post('/api/admin/kyc/:userId', (req, res) => {
   logAdmin(req, 'kyc_' + status, user.email);
   saveDB();
   sendToUser(user.id, { type: 'KYC_UPDATED', kyc: safeUser(user).kyc });
+  let mailed = false;
+  if (req.body.email !== false && mailReady() && user.email) {
+    const m = kycEmail(user, status, user.kyc.rejectionReason, publicBase(req), user.lang || 'pt');
+    sendMail(user.email, m.subj, m.html, m.text).catch(e => { lastMailError = { message: e.message, at: new Date().toISOString() }; });
+    mailed = true;
+  }
+  res.json({ success: true, mailed });
+});
+// KYC moderation: internal notes, back to review, flag
+app.post('/api/admin/kyc/:userId/note', (req, res) => {
+  const user = db.users.find(u => u.id === req.params.userId);
+  if (!user || !user.kyc) return res.status(404).json({ error: 'Not found' });
+  const text = String((req.body && req.body.text) || '').trim().slice(0, 400);
+  if (!text) return res.status(400).json({ error: 'Nota vazia' });
+  user.kyc.notes = (user.kyc.notes || []).concat({ by: req.admin.username, at: new Date().toISOString(), text }).slice(-50);
+  logAdmin(req, 'kyc_note', user.email);
+  saveDB(); res.json({ success: true, notes: user.kyc.notes });
+});
+app.post('/api/admin/kyc/:userId/flag', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.userId);
+  if (!user || !user.kyc) return res.status(404).json({ error: 'Not found' });
+  user.kyc.flagged = !!(req.body && req.body.flagged);
+  logAdmin(req, user.kyc.flagged ? 'kyc_flag' : 'kyc_unflag', user.email);
+  saveDB(); res.json({ success: true });
+});
+app.post('/api/admin/kyc/:userId/reopen', FULL, (req, res) => {
+  const user = db.users.find(u => u.id === req.params.userId);
+  if (!user || !user.kyc) return res.status(404).json({ error: 'Not found' });
+  user.kyc.status = 'pending'; user.kyc.rejectionReason = null;
+  logAdmin(req, 'kyc_reopen', user.email);
+  saveDB(); sendToUser(user.id, { type: 'KYC_UPDATED', kyc: safeUser(user).kyc });
   res.json({ success: true });
+});
+app.get('/api/email-preview-kyc/:status', (req, res) => {
+  const lang = KYC_MAIL[req.query.lang] ? req.query.lang : 'pt';
+  const m = kycEmail({ name: 'João Silva' }, req.params.status === 'rejected' ? 'rejected' : 'approved', req.query.reason || 'A fotografia do documento está desfocada.', publicBase(req), lang);
+  res.type('html').send(m.html);
 });
 
 app.post('/api/admin/withdrawals/:id', FULL, (req, res) => {

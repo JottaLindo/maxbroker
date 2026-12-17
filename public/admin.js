@@ -103,17 +103,22 @@ const inPrev = (date, days = PERIODS[period][1]) => { if (!days) return false; c
 const NAV = [
   { sec: 'Principal' },
   { id: 'overview', label: 'Visão geral', icon: 'i-home', desc: 'Métricas principais e estado da plataforma' },
-  { id: 'assistant', label: 'Assistente IA', icon: 'i-bot', desc: 'Pergunte sobre os dados da plataforma', tag: 'Ferramentas' },
+  { id: 'assistant', label: 'Assistente', icon: 'i-bot', desc: 'Relatórios automáticos e perguntas sobre os dados', tag: 'Ferramentas' },
   { id: 'users', label: 'Utilizadores', icon: 'i-users', desc: 'Gerir contas e acessos', group: [{ id: 'users', s: 'all', label: 'Todos', icon: 'i-user', desc: 'Todos os utilizadores' }, { id: 'users', s: 'blocked', label: 'Bloqueados', icon: 'i-user-x', desc: 'Contas bloqueadas' }] },
   { id: 'kyc', label: 'Verificações', icon: 'i-shield', desc: 'Rever documentos de identidade', count: () => D.users.filter(u => kst(u) === 'pending').length },
   { sec: 'Finanças' },
-  { id: 'deposits', label: 'Depósitos', icon: 'i-in', desc: 'Pagamentos recebidos pela SumUp' },
+  { id: 'deposits', label: 'Depósitos', icon: 'i-in', desc: 'Pagamentos recebidos' },
   { id: 'withdrawals', label: 'Levantamentos', icon: 'i-out', desc: 'Pedidos de levantamento', count: () => D.withdrawals.filter(w => w.status === 'pending').length },
   { id: 'campaigns', label: 'Campanhas', icon: 'i-trend', desc: 'Origem dos clientes, códigos e links de anúncio' },
   { sec: 'Mercado' },
   { id: 'trades', label: 'Operações', icon: 'i-candles', desc: 'Operações abertas e histórico' },
-  { id: 'markets', label: 'Mercados', icon: 'i-trend', desc: 'Payout e disponibilidade dos ativos' },
+  { id: 'markets', label: 'Mercados', icon: 'i-gauge', desc: 'Payout e disponibilidade dos ativos' },
+  { sec: 'Comunicação' },
+  { id: 'notifications', label: 'Notificações', icon: 'i-bell', desc: 'Enviar notificações para o telemóvel' },
+  { id: 'emails', label: 'Emails', icon: 'i-mail', desc: 'Campanhas e emails automáticos' },
   { sec: 'Admin' },
+  { id: 'logs', label: 'Registos', icon: 'i-activity', desc: 'Atividade da app e ações da equipa' },
+  { id: 'team', label: 'Equipa', icon: 'i-key', desc: 'Membros e permissões' },
   { id: 'settings', label: 'Definições', icon: 'i-gear', desc: 'Integrações e configuração' }
 ];
 function renderNav() {
@@ -130,7 +135,7 @@ function renderNav() {
 }
 function go(v, s) {
   view = v; if (s) sub[v] = s; animNext = true;
-  if (v === 'settings') TEAM = null;
+  if (v === 'settings' || v === 'team' || v === 'logs') TEAM = null;
   closeSidebar(); closeMenus(); closePalette(); closeDrawer();
   renderNav(); render(); $('contentWrap').scrollTop = 0;
 }
@@ -194,7 +199,7 @@ function gaugeRing(p) {
 const crumbs = (...parts) => `<div class="crumbs">${ico('i-home')}${parts.map((p, i) => `${ico('i-chev')}${i === parts.length - 1 ? `<b>${p}</b>` : p}`).join('')}</div>`;
 function render() {
   if (!D) return;
-  const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings, campaigns: vCampaigns }[view];
+  const f = { overview: vOverview, assistant: vAssistant, users: vUsers, kyc: vKyc, deposits: vDeposits, withdrawals: vWithdrawals, trades: vTrades, markets: vMarkets, settings: vSettings, campaigns: vCampaigns, notifications: vNotifications, emails: vEmails, logs: vLogs, team: vTeam }[view];
   $('content').innerHTML = f();
   const pg = $('content').querySelector('.page');
   if (pg && animNext) { pg.classList.add('anim'); animateNums(pg); }
@@ -203,9 +208,11 @@ function render() {
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
   if (view === 'assistant') afterAssistant();
-  if (view === 'settings') { loadMailStatus(); loadHof(); loadBroadcast(); }
+  if (view === 'settings') { loadHof(); }
   if (view === 'campaigns') loadPromos();
   if (view === 'markets') loadFeed();
+  if (view === 'notifications') { loadBroadcast(); pushPrev(); }
+  if (view === 'emails') { loadMailStatus().then(loadMailAud); mailPrev(); loadCampaigns(); }
 }
 
 /* ================= CAMPAIGNS ================= */
@@ -317,7 +324,7 @@ function vOverview() {
   const house = real.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
   const chg = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
   const money0 = v => '$' + Math.round(v).toLocaleString('en-US');
-  const gEmo = h < 6 ? '🌙' : h < 12 ? '☀️' : h < 20 ? '🌤️' : '🌙';
+  const gEmo = emo(h < 6 ? 'moon' : h < 12 ? 'sun' : h < 20 ? 'cloudsun' : 'moon', 26);
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);
   const paidToday = paid.filter(p => new Date(p.paidAt) >= d0);
   const t24 = real.filter(t => !t.refunded && Date.now() - new Date(t.closedAt) < 86400000);
@@ -325,7 +332,7 @@ function vOverview() {
   const houseToday = tToday.reduce((s, t) => s + (t.amount - t.payoutReturn), 0);
   const kycPend = users.filter(u => kst(u) === 'pending').length;
   const on = D.online || { users: 0, sockets: 0 };
-  const tile = (i, emo, label, v, fmt, note, c, fn) => `<div class="pt pt-${c} ${fn ? 'click' : ''}" style="--i:${i}" ${fn ? `onclick="${fn}"` : ''}><div class="pt-emo"><span>${emo}</span></div><div class="pt-tx"><span>${label}</span><b data-count="${v}" data-fmt="${fmt}">${fmtNum(v, fmt)}</b><small>${note}</small></div></div>`;
+  const tile = (i, emoN, label, v, fmt, note, c, fn) => `<div class="pt pt-${c} ${fn ? 'click' : ''}" style="--i:${i}" ${fn ? `onclick="${fn}"` : ''}><div class="pt-emo"><span>${emo(emoN, 26)}</span></div><div class="pt-tx"><span>${label}</span><b data-count="${v}" data-fmt="${fmt}">${fmtNum(v, fmt)}</b><small>${note}</small></div></div>`;
   const st24 = {}; t24.forEach(t => { const m = st24[t.symbol] || (st24[t.symbol] = { v: 0, n: 0 }); m.v += t.amount; m.n++; });
   const hot = Object.entries(st24).sort((a, b) => b[1].v - a[1].v).slice(0, 5);
   const movers = Object.entries(D.assets).filter(([, a]) => a.active).map(([s, a]) => [s, (a.price - a.dayOpen) / a.dayOpen * 100]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5);
@@ -340,12 +347,12 @@ function vOverview() {
       <button class="btn btn-o" onclick="exportCsv()">${ico('i-download')}Exportar</button>
     </div></div>
   <div class="pulse">
-    ${tile(0, '🟢', 'Online agora', on.users, 'int', `${on.sockets} ligações abertas`, 'g')}
-    ${tile(1, '💸', 'Depósitos hoje', paidToday.reduce((s, p) => s + (p.creditedUsd || 0), 0), 'usd', `${paidToday.length} pagamento${paidToday.length === 1 ? '' : 's'}`, 'g', "go('deposits','paid')")}
-    ${tile(2, '📈', 'Volume 24h', t24.reduce((s, t) => s + t.amount, 0), 'usd', `${t24.length} operações reais`, 'b', "go('trades','real')")}
-    ${tile(3, '🏦', 'Casa hoje', houseToday, 'usd', houseToday >= 0 ? 'Resultado positivo' : 'Clientes a ganhar', houseToday >= 0 ? 'a' : 'r')}
-    ${tile(4, '🎯', 'Acerto clientes 24h', pct(t24.filter(t => t.result === 'WIN').length, t24.length), 'pct', `${t24.filter(t => t.result === 'WIN').length} de ${t24.length} ganhas`, 'p')}
-    ${tile(5, '⏳', 'Por tratar', kycPend + wdPend.length, 'int', `${kycPend} KYC · ${wdPend.length} levantamentos`, kycPend + wdPend.length ? 'r' : 'n', kycPend ? "go('kyc')" : "go('withdrawals')")}
+    ${tile(0, 'online', 'Online agora', on.users, 'int', `${on.sockets} ligações abertas`, 'g')}
+    ${tile(1, 'cash', 'Depósitos hoje', paidToday.reduce((s, p) => s + (p.creditedUsd || 0), 0), 'usd', `${paidToday.length} pagamento${paidToday.length === 1 ? '' : 's'}`, 'g', "go('deposits','paid')")}
+    ${tile(2, 'chart', 'Volume 24h', t24.reduce((s, t) => s + t.amount, 0), 'usd', `${t24.length} operações reais`, 'b', "go('trades','real')")}
+    ${tile(3, 'bank', 'Casa hoje', houseToday, 'usd', houseToday >= 0 ? 'Resultado positivo' : 'Clientes a ganhar', houseToday >= 0 ? 'a' : 'r')}
+    ${tile(4, 'target', 'Acerto clientes 24h', pct(t24.filter(t => t.result === 'WIN').length, t24.length), 'pct', `${t24.filter(t => t.result === 'WIN').length} de ${t24.length} ganhas`, 'p')}
+    ${tile(5, 'hourglass', 'Por tratar', kycPend + wdPend.length, 'int', `${kycPend} KYC · ${wdPend.length} levantamentos`, kycPend + wdPend.length ? 'r' : 'n', kycPend ? "go('kyc')" : "go('withdrawals')")}
   </div>
   <div class="ov">
     <div class="col">
@@ -360,41 +367,41 @@ function vOverview() {
           <div class="hero-viz"><span class="lbl">Depósitos · últimos 14 dias</span>${bars(dep14.map(d => d.label), dep14.map(d => d.v), '#3F3F46', 92, money0, true)}</div>
         </div>
         <div class="minis">
-          <div class="mini"><div class="mt"><span class="mi2">👥</span>Utilizadores</div><div class="mv"><b data-count="${users.length}" data-fmt="int">${users.length.toLocaleString('pt-PT')}</b>${delta(newP)}</div></div>
-          <div class="mini"><div class="mt"><span class="mi2">💰</span>Depósitos</div><div class="mv"><b data-count="${depP}" data-fmt="usd0">${money0(depP)}</b>${delta(chg(depP, depPrev), '%')}</div></div>
-          <div class="mini"><div class="mt"><span class="mi2">🛡️</span>Verificados</div><div class="mv"><b data-count="${pct(verified, users.length)}" data-fmt="pct">${pct(verified, users.length)}%</b><span class="delta dim">${verified}/${users.length}</span></div></div>
-          <div class="mini"><div class="mt"><span class="mi2">🏧</span>Levant. pendentes</div><div class="mv"><b data-count="${wdPend.length}" data-fmt="int">${wdPend.length}</b><span class="delta ${wdPend.length ? 'down' : 'dim'}">${money0(wdPend.reduce((s, w) => s + w.amount, 0))}</span></div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${emo('users', 16)}</span>Utilizadores</div><div class="mv"><b data-count="${users.length}" data-fmt="int">${users.length.toLocaleString('pt-PT')}</b>${delta(newP)}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${emo('cash', 16)}</span>Depósitos</div><div class="mv"><b data-count="${depP}" data-fmt="usd0">${money0(depP)}</b>${delta(chg(depP, depPrev), '%')}</div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${emo('shield', 16)}</span>Verificados</div><div class="mv"><b data-count="${pct(verified, users.length)}" data-fmt="pct">${pct(verified, users.length)}%</b><span class="delta dim">${verified}/${users.length}</span></div></div>
+          <div class="mini"><div class="mt"><span class="mi2">${emo('wallet', 16)}</span>Levant. pendentes</div><div class="mv"><b data-count="${wdPend.length}" data-fmt="int">${wdPend.length}</b><span class="delta ${wdPend.length ? 'down' : 'dim'}">${money0(wdPend.reduce((s, w) => s + w.amount, 0))}</span></div></div>
         </div>
       </div>
       <div class="row2">
         <div class="card">
-          <div class="ch"><div><b>✅ Tarefas rápidas</b><span>As suas tarefas do dia</span></div></div>
+          <div class="ch"><div><b>${emo('check', 18)} Tarefas rápidas</b><span>As suas tarefas do dia</span></div></div>
           <div class="tabs2"><button id="tkA" onclick="taskTab='active'; renderTasks()">${ico('i-clock')}<span>Ativas (<span id="tkAn">0</span>)</span></button><button id="tkD" onclick="taskTab='done'; renderTasks()">${ico('i-check')}<span>Concluídas (<span id="tkDn">0</span>)</span></button></div>
           <form class="task-in" onsubmit="addTask(event)"><input class="inp" id="taskIn" placeholder="Adicionar tarefa rápida…" maxlength="120"><button class="btn" type="submit" aria-label="Adicionar">${ico('i-plus')}</button></form>
           <div class="tasks" id="tasks"></div>
         </div>
         <div class="card">
-          <div class="ch"><div><b>📅 Calendário</b><span>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>
+          <div class="ch"><div><b>${emo('calendar', 18)} Calendário</b><span>${new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>
           <div id="cal"></div>
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><b>🕒 Atividade recente</b><span>Registos, depósitos, verificações e levantamentos</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver tudo${ico('i-chev')}</button></div>
+        <div class="ch"><div><b>${emo('clock', 18)} Atividade recente</b><span>Registos, depósitos, verificações e levantamentos</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver tudo${ico('i-chev')}</button></div>
         ${feedHtml(7)}
       </div>
     </div>
     <div class="col">
       <div class="card">
-        <div class="ch"><div><b>🔥 Mercados em alta</b><span>${hot.length ? 'Mais negociados nas últimas 24h' : 'Maiores movimentos de hoje'}</span></div><button class="btn btn-gh" onclick="go('markets')">Ver${ico('i-chev')}</button></div>
+        <div class="ch"><div><b>${emo('fire', 18)} Mercados em alta</b><span>${hot.length ? 'Mais negociados nas últimas 24h' : 'Maiores movimentos de hoje'}</span></div><button class="btn btn-gh" onclick="go('markets')">Ver${ico('i-chev')}</button></div>
         ${hot.length ? hot.map(([s, m], i) => `<div class="hb" style="--i:${i}"><span class="hb-l">${esc(s.replace('/USDC', ''))}</span><div class="hb-b"><i style="width:${Math.max(5, m.v / hotMax * 100)}%"></i></div><span class="hb-v">${money0(m.v)}</span><span class="hb-r dim">${m.n} op.</span></div>`).join('')
           : movers.map(([s, c], i) => `<div class="hb" style="--i:${i}"><span class="hb-l">${esc(s.replace('/USDC', ''))}</span><div class="hb-b ${c >= 0 ? '' : 'neg'}"><i style="width:${Math.min(100, Math.max(6, Math.abs(c) * 20))}%"></i></div><span class="hb-v ${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(2)}%</span></div>`).join('')}
       </div>
       <div class="card">
-        <div class="ch"><div><b>⚡ Operações ao vivo</b><span>${D.openTrades.length} aberta${D.openTrades.length === 1 ? '' : 's'} agora</span></div><button class="btn btn-gh" onclick="go('trades','all')">Ver${ico('i-chev')}</button></div>
-        ${D.openTrades.length ? D.openTrades.slice(0, 5).map(t => `<div class="mini-row rowc" onclick="go('trades','all')"><span>${t.direction === 'CALL' ? '🟢 ▲' : '🔴 ▼'} <b>${esc(t.symbol.replace('/USDC', ''))}</b> · ${esc((userById(t.userId) || {}).name || '—')}</span><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${usd(t.amount)}</span><span class="cd dim" data-exp="${t.expiresAt}">${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000))}s</span></div>`).join('') : '<div class="empty">😴 Nenhuma operação aberta neste momento</div>'}
+        <div class="ch"><div><b>${emo('bolt', 18)} Operações ao vivo</b><span>${D.openTrades.length} aberta${D.openTrades.length === 1 ? '' : 's'} agora</span></div><button class="btn btn-gh" onclick="go('trades','all')">Ver${ico('i-chev')}</button></div>
+        ${D.openTrades.length ? D.openTrades.slice(0, 5).map(t => `<div class="mini-row rowc" onclick="go('trades','all')"><span>${emo(t.direction === 'CALL' ? 'up' : 'down', 16)} <b>${esc(t.symbol.replace('/USDC', ''))}</b> · ${esc((userById(t.userId) || {}).name || '—')}</span><span class="pill ${t.accountType === 'real' ? 'g' : 'a'}">${usd(t.amount)}</span><span class="cd dim" data-exp="${t.expiresAt}">${Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 1000))}s</span></div>`).join('') : `<div class="empty">${emo('sleep', 30)}<br>Nenhuma operação aberta neste momento</div>`}
       </div>
       <div class="card">
-        <div class="ch"><div><b>📊 Novos registos</b><span>Últimos 14 dias</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver${ico('i-chev')}</button></div>
+        <div class="ch"><div><b>${emo('report', 18)} Novos registos</b><span>Últimos 14 dias</span></div><button class="btn btn-gh" onclick="go('users','all')">Ver${ico('i-chev')}</button></div>
         ${line(reg14.map(d => d.label), reg14.map(d => d.v), '#60A5FA', 170, v => Math.round(v))}
         <div class="ins">
           <div class="ins-i"><span class="ii" style="color:var(--blue)">${ico('i-users')}</span><div><b>Registos</b><span>Últimos 14 dias</span></div><em>${reg14.reduce((x, d) => x + d.v, 0)}</em></div>
@@ -403,7 +410,7 @@ function vOverview() {
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><b>💵 Análise de receita</b><span>Depósitos confirmados por semana</span></div>
+        <div class="ch"><div><b>${emo('coin', 18)} Análise de receita</b><span>Depósitos confirmados por semana</span></div>
           <div style="position:relative"><button class="sel-btn" onclick="toggleMenu('rev', event)">${{ month: 'Este mês', quarter: 'Este trimestre', year: 'Este ano' }[revRange]}${ico('i-chev-d', 'width:12px;height:12px')}</button>
           <div class="menu hidden" id="m-rev" style="top:34px;right:0;min-width:160px">${[['month', 'Este mês'], ['quarter', 'Este trimestre'], ['year', 'Este ano']].map(([k, l]) => `<button class="mi" onclick="revRange='${k}'; render()">${l}</button>`).join('')}</div></div></div>
         ${bars(wk.map(x => x.l), wk.map(x => x.v), '#00E676', 190, money0)}
@@ -497,11 +504,12 @@ function vAssistant() {
         : `<div class="ai-hello">${orb()}<h2>Que bom ver-te, ${esc(ME.name.split(' ')[0])}.</h2>
             ${off ? `<p class="muted" style="max-width:440px;line-height:1.6">Para ligar o assistente, adicione <span class="mono">ANTHROPIC_API_KEY</span> no Render → Environment. Ele lê os dados da plataforma e responde com resumos e gráficos.</p>` : `<div class="sugs">${sugs.map(s => `<button data-q="${esc(s)}" onclick="askAI(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`}</div>`}
     </div>
+    <div class="quick">${QUICK.map((q, i) => `<button onclick="QUICK[${i}][2]()">${emo(q[0], 16)}${q[1]}</button>`).join('')}</div>
     <form class="ai-in" onsubmit="event.preventDefault(); askAI()">
       <textarea id="aiIn" rows="1" placeholder="Pergunte qualquer coisa…" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault(); askAI()}"></textarea>
       <button class="send" type="submit" ${aiBusy ? 'disabled' : ''} aria-label="Enviar">${ico('i-send')}</button>
     </form>
-    <div class="ai-foot">O assistente só lê dados. As alterações fazem-se nas páginas do painel.</div>
+    <div class="ai-foot">O assistente só lê dados. Os relatórios rápidos funcionam mesmo sem IA; os emails e notificações abrem preparados para rever e enviar.</div>
   </div>`;
 }
 async function afterAssistant() {
@@ -699,14 +707,29 @@ async function toggleBlock(id, blocked) {
 }
 
 /* ================= KYC ================= */
+function kycFlags(u) {
+  const p = u.kyc.personal || {}, d = u.kyc.document || {}, f = [];
+  if (p.age < 18) f.push(['r', 'Menor de 18 anos']);
+  if (d.expiry && new Date(d.expiry) < new Date()) f.push(['r', 'Documento expirado']);
+  const legal = `${p.firstName || ''} ${p.lastName || ''}`.toLowerCase().trim(), acc = String(u.name || '').toLowerCase();
+  if (legal && acc && !legal.split(/\s+/).filter(x => x.length > 2).some(x => acc.includes(x))) f.push(['a', 'Nome legal diferente do nome da conta']);
+  if (d.number && D.users.some(x => x.id !== u.id && x.kyc && x.kyc.document && String(x.kyc.document.number).replace(/\s/g, '').toUpperCase() === String(d.number).replace(/\s/g, '').toUpperCase())) f.push(['r', 'Documento já usado noutra conta']);
+  if (legal && D.users.some(x => x.id !== u.id && x.kyc && x.kyc.personal && `${x.kyc.personal.firstName} ${x.kyc.personal.lastName}`.toLowerCase().trim() === legal && x.kyc.personal.dob === p.dob)) f.push(['r', 'Mesma pessoa noutra conta']);
+  if (u.kyc.flagged) f.push(['a', 'Sinalizado pela equipa']);
+  return f;
+}
+let kycQ = '';
 function vKyc() {
   const tab = sub.kyc || 'pending', all = D.users.filter(u => u.kyc && !u.kyc.manual).sort((a, b) => new Date(b.kyc.submittedAt) - new Date(a.kyc.submittedAt));
-  const list = tab === 'all' ? all : all.filter(u => u.kyc.status === tab), n = s => all.filter(u => u.kyc.status === s).length;
+  const q = kycQ.trim().toLowerCase();
+  const list = (tab === 'all' ? all : tab === 'flagged' ? all.filter(u => kycFlags(u).length) : all.filter(u => u.kyc.status === tab)).filter(u => !q || `${u.name} ${u.email} ${u.username} ${(u.kyc.personal || {}).firstName} ${(u.kyc.personal || {}).lastName} ${(u.kyc.document || {}).number}`.toLowerCase().includes(q)), n = s => all.filter(u => u.kyc.status === s).length;
   return `<div class="page">${crumbs('Painel', 'Verificações')}
   <div class="ph"><div><h1>Verificações de identidade</h1><p>Rever documentos, confirmar maioridade e libertar levantamentos</p></div></div>
-  <div class="tabs">${[['pending', 'Em análise'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('kyc','${k}')">${l}<span class="n">${k === 'all' ? all.length : n(k)}</span></button>`).join('')}</div>
+  <div class="stats">${statCard('i-clock', 'Em análise', n('pending'), 'À espera de decisão')}${statCard('i-check', 'Aprovadas', n('approved'), 'Podem levantar')}${statCard('i-x', 'Rejeitadas', n('rejected'), 'Podem reenviar')}${statCard('i-ban', 'Com alertas', all.filter(u => kycFlags(u).length).length, 'Rever com atenção')}</div>
+  <div class="tabs">${[['pending', 'Em análise'], ['flagged', 'Com alertas'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('kyc','${k}')">${l}<span class="n">${k === 'all' ? all.length : k === 'flagged' ? all.filter(u => kycFlags(u).length).length : n(k)}</span></button>`).join('')}</div>
+  <div class="fbar"><div class="fsearch">${ico('i-search')}<input class="inp" placeholder="Procurar nome, email ou n.º de documento…" value="${esc(kycQ)}" oninput="kycQ=this.value; clearTimeout(window._kq); window._kq=setTimeout(()=>{render(); const i=document.querySelector('.fsearch input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},300)"></div></div>
   <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Nome legal</th><th>Idade</th><th>Documento</th><th>Residência</th><th>Submetido</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${list.length ? list.map(u => { const p = u.kyc.personal, d = u.kyc.document; return `<tr><td>${uCell(u)}</td><td>${esc(p.firstName)} ${esc(p.lastName)}</td><td class="${p.age < 18 ? 'down' : ''}">${esc(p.age)}</td><td>${DOC[d.type] || esc(d.type)}<br><span class="dim mono" style="font-size:11px">${esc(d.number)}</span></td><td class="muted">${esc(region(p.country))}</td><td class="muted">${dt(u.kyc.submittedAt)}</td><td>${kycPill(u)}</td><td><div class="ra"><button class="btn btn-gh" onclick="openKyc('${u.id}')">${ico('i-eye')}Rever</button></div></td></tr>`; }).join('') : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
+  ${list.length ? list.map(u => { const p = u.kyc.personal, d = u.kyc.document; return `<tr><td>${uCell(u)}</td><td>${esc(p.firstName)} ${esc(p.lastName)}</td><td class="${p.age < 18 ? 'down' : ''}">${esc(p.age)}</td><td>${DOC[d.type] || esc(d.type)}<br><span class="dim mono" style="font-size:11px">${esc(d.number)}</span></td><td class="muted">${esc(region(p.country))}</td><td class="muted">${dt(u.kyc.submittedAt)}</td><td>${kycPill(u)}${(() => { const f = kycFlags(u); return f.length ? ` <span class="pill ${f.some(x => x[0] === 'r') ? 'r' : 'a'}" title="${esc(f.map(x => x[1]).join(' · '))}">${emo('warn', 12)} ${f.length}</span>` : ''; })()}</td><td><div class="ra"><button class="btn btn-gh" onclick="openKyc('${u.id}')">${ico('i-eye')}Rever</button></div></td></tr>`; }).join('') : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
   </tbody></table></div></div>`;
 }
 async function loadDoc(uid, w) { const k = uid + '/' + w; if (imgCache[k]) return imgCache[k]; const r = await api(`/api/admin/kyc/${uid}/file/${w}`); return imgCache[k] = URL.createObjectURL(await r.blob()); }
@@ -722,15 +745,45 @@ function openKyc(id) {
     <div class="kv"><div>Nome</div><div>${esc(p.firstName)} ${esc(p.lastName)}</div><div>Nascimento</div><div>${esc(p.dob)} · <b class="${p.age >= 18 ? 'up' : 'down'}">${esc(p.age)} anos</b></div><div>Nacionalidade</div><div>${esc(region(p.nationality))}</div><div>Residência</div><div>${esc(region(p.country))}</div><div>Morada</div><div>${esc(p.address)}, ${esc(p.postalCode)} ${esc(p.city)}</div><div>Telefone</div><div>${esc(p.phone || '—')}</div></div>
     <div class="sec">Documento</div>
     <div class="kv"><div>Tipo</div><div>${DOC[d.type] || esc(d.type)}</div><div>Número</div><div class="mono">${esc(d.number)}</div><div>Validade</div><div class="${expired ? 'down' : ''}">${esc(d.expiry)}</div><div>País emissor</div><div>${esc(region(d.issuingCountry))}</div><div>Submetido</div><div>${dt(u.kyc.submittedAt)}</div>${u.kyc.reviewedAt ? `<div>Revisto</div><div>${dt(u.kyc.reviewedAt)}${u.kyc.reviewedBy ? ' · ' + esc(u.kyc.reviewedBy) : ''}</div>` : ''}${u.kyc.rejectionReason ? `<div>Motivo</div><div class="down">${esc(u.kyc.rejectionReason)}</div>` : ''}</div>
-    ${pend ? `<div class="sec">Decisão</div><input class="inp" id="rejReason" placeholder="Motivo da rejeição (obrigatório para rejeitar)">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn btn-r" style="padding:10px" onclick="decideKyc('${u.id}','rejected')">${ico('i-x')}Rejeitar</button><button class="btn btn-g" style="padding:10px" onclick="decideKyc('${u.id}','approved')">${ico('i-check')}Aprovar</button></div>` : ''}`);
+    <div class="sec">Verificações automáticas</div>
+    <div class="chk">${(() => { const f = kycFlags(u); return f.length ? f.map(([c, l]) => `<div class="bad">${emo('warn', 16)}<span>${esc(l)}</span></div>`).join('') : `<div class="ok">${emo('check', 16)}<span>Sem alertas: maior de idade, documento válido e único</span></div>`; })()}</div>
+    ${u.kyc.status !== 'pending' ? `<div class="kv" style="margin-top:10px"><div>Decidido</div><div>${dt(u.kyc.reviewedAt)}${u.kyc.reviewedBy ? ' · @' + esc(u.kyc.reviewedBy) : ''}</div>${u.kyc.rejectionReason ? `<div>Motivo</div><div>${esc(u.kyc.rejectionReason)}</div>` : ''}</div>` : ''}
+    <div class="sec">Notas internas</div>
+    <div>${(u.kyc.notes || []).map(n => `<div class="note"><b>${esc(n.by)}</b><span>${dt(n.at)}</span><p>${esc(n.text)}</p></div>`).join('') || '<div class="dim" style="font-size:12.5px">Sem notas. Só a equipa vê isto.</div>'}</div>
+    <form class="task-in" style="margin-top:8px" onsubmit="addKycNote(event, '${u.id}')"><input class="inp" id="kycNoteIn" maxlength="400" placeholder="Escrever nota para a equipa…"><button class="btn" type="submit">${ico('i-plus')}</button></form>
+    ${pend ? `<div class="sec">Decisão</div>
+      <div class="chips">${['A fotografia do documento está desfocada', 'O documento está expirado', 'A selfie não corresponde ao documento', 'Faltam fotografias (frente, verso ou selfie)', 'Os dados não coincidem com o documento', 'Tem de ter 18 anos ou mais'].map(x => `<button type="button" onclick="$('rejReason').value=this.textContent">${x}</button>`).join('')}</div>
+      <input class="inp" id="rejReason" style="margin-top:8px" placeholder="Motivo da rejeição (o cliente vê esta mensagem)">
+      <label class="chk-l" style="margin-top:10px"><input type="checkbox" id="kycMail" checked>Enviar email ao cliente com o resultado <a href="/api/email-preview-kyc/approved?lang=${esc(u.lang || 'pt')}" target="_blank">ver aprovado</a> · <a href="#" onclick="event.preventDefault(); window.open('/api/email-preview-kyc/rejected?lang=${esc(u.lang || 'pt')}&reason=' + encodeURIComponent($('rejReason').value || 'Motivo indicado pela equipa'))">ver rejeitado</a></label>
+      <div class="dr-acts two"><button class="btn btn-r" onclick="decideKyc('${u.id}','rejected')">${ico('i-x')}Rejeitar</button><button class="btn btn-g" onclick="decideKyc('${u.id}','approved')">${ico('i-check')}Aprovar</button></div>`
+    : can() ? `<div class="sec">Moderação</div><div class="mod-acts">
+      <button class="btn btn-o" onclick="kycAct('${u.id}','reopen')">${ico('i-refresh')}Voltar a analisar</button>
+      <button class="btn btn-o" onclick="kycAct('${u.id}','flag', ${!u.kyc.flagged})">${ico('i-ban')}${u.kyc.flagged ? 'Tirar sinal' : 'Sinalizar'}</button>
+      <button class="btn ${u.blocked ? 'btn-o' : 'btn-r'}" onclick="kycAct('${u.id}','block', ${!u.blocked})">${ico('i-lock')}${u.blocked ? 'Desbloquear conta' : 'Bloquear conta'}</button>
+      <button class="btn btn-gh" onclick="openUser('${u.id}')">${ico('i-user')}Ver cliente</button></div>` : ''}`);
   files.forEach(async w => { try { const url = await loadDoc(u.id, w), el = $('doc-' + w); if (el) { el.innerHTML = `<span>${names[w]}</span><img src="${url}" alt="">`; el.dataset.url = url; } } catch (_) { const el = $('doc-' + w); if (el) el.innerHTML = `<span>${names[w]}</span>Indisponível`; } });
 }
 function zoomDoc(w) { const el = $('doc-' + w), url = el && el.dataset.url; if (!url) return; const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${url}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); }
 async function decideKyc(id, status) {
   const reason = $('rejReason') ? $('rejReason').value.trim() : '';
   if (status === 'rejected' && !reason) { $('rejReason').focus(); return toast('Indique o motivo da rejeição', 'bad'); }
-  try { await api(`/api/admin/kyc/${id}`, { method: 'POST', body: { status, reason } }); toast(status === 'approved' ? 'Verificação aprovada' : 'Verificação rejeitada'); closeDrawer(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+  const email = $('kycMail') ? $('kycMail').checked : true;
+  try { const r = await (await api(`/api/admin/kyc/${id}`, { method: 'POST', body: { status, reason, email } })).json(); toast((status === 'approved' ? 'Verificação aprovada' : 'Verificação rejeitada') + (r.mailed ? ' · email enviado' : '')); closeDrawer(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+}
+async function addKycNote(e, id) {
+  e.preventDefault(); const v = $('kycNoteIn').value.trim(); if (!v) return;
+  try { const r = await (await api(`/api/admin/kyc/${id}/note`, { method: 'POST', body: { text: v } })).json(); const u = userById(id); if (u) u.kyc.notes = r.notes; openKyc(id); toast('Nota guardada'); } catch (er) { toast(er.message, 'bad'); }
+}
+async function kycAct(id, act, on) {
+  const u = userById(id); if (!u) return;
+  if (act === 'block' && on && !confirm(`Bloquear a conta de ${u.name}? A pessoa deixa de conseguir entrar.`)) return;
+  try {
+    if (act === 'reopen') await api(`/api/admin/kyc/${id}/reopen`, { method: 'POST' });
+    if (act === 'flag') await api(`/api/admin/kyc/${id}/flag`, { method: 'POST', body: { flagged: on } });
+    if (act === 'block') await api(`/api/admin/user/${id}/block`, { method: 'POST', body: { blocked: on } });
+    toast({ reopen: 'Voltou para análise', flag: on ? 'Sinalizado' : 'Sinal retirado', block: on ? 'Conta bloqueada' : 'Conta desbloqueada' }[act]);
+    await refresh(); openKyc(id);
+  } catch (e) { toast(e.message, 'bad'); }
 }
 
 /* ================= DEPOSITS ================= */
@@ -772,12 +825,12 @@ function openDep(id) {
   ];
   openDrawer('Depósito', `
     <div class="dz-hero ${p.status}">
-      <div class="dz-emo">${p.status === 'paid' ? '💰' : p.status === 'pending' ? '⏳' : p.status === 'failed' ? '⚠️' : '🕓'}</div>
+      <div class="dz-emo">${emo(p.status === 'paid' ? 'cash' : p.status === 'pending' ? 'hourglass' : p.status === 'failed' ? 'warn' : 'clock', 30)}</div>
       <div><span>${esc(depProv(p))}${p.manual ? ' · Manual' : ''}</span><b>${cur(p.amount, p.currency)}</b>${stPill(p.status)}${p.hidden ? ' <span class="pill n">Removido da lista</span>' : ''}</div>
     </div>
     <div class="tl">${steps.map(([l, d, ok]) => `<div class="tl-i ${ok ? 'ok' : ''}"><i></i><div><b>${l}</b><span>${ok && d ? dt(d) : '—'}</span></div></div>`).join('')}</div>
     <div class="sec">Valores</div>
-    <div class="kv"><div>Pago</div><div><b>${cur(p.amount, p.currency)}</b></div><div>Câmbio para USD</div><div class="mono">${p.rate ? Number(p.rate).toFixed(4) : '—'}</div><div>Depósito em USD</div><div>${usd(depUsd(p))}</div><div>Bónus</div><div>${p.bonusUsd ? `<span class="up">${usd(p.bonusUsd)}</span> · ${esc(p.promoCode || '')}` : p.applyBonus ? 'Pedido (só no 1.º depósito)' : 'Não'}</div><div>Creditado</div><div class="up"><b>${p.creditedUsd ? usd(p.creditedUsd) : '—'}</b></div><div>1.º depósito</div><div>${isFirst ? '✅ Sim' : 'Não'}</div></div>
+    <div class="kv"><div>Pago</div><div><b>${cur(p.amount, p.currency)}</b></div><div>Câmbio para USD</div><div class="mono">${p.rate ? Number(p.rate).toFixed(4) : '—'}</div><div>Depósito em USD</div><div>${usd(depUsd(p))}</div><div>Bónus</div><div>${p.bonusUsd ? `<span class="up">${usd(p.bonusUsd)}</span> · ${esc(p.promoCode || '')}` : p.applyBonus ? 'Pedido (só no 1.º depósito)' : 'Não'}</div><div>Creditado</div><div class="up"><b>${p.creditedUsd ? usd(p.creditedUsd) : '—'}</b></div><div>1.º depósito</div><div>${isFirst ? emo('check', 14) + ' Sim' : 'Não'}</div></div>
     <div class="sec">Cliente</div>
     <div class="u-card" onclick="openUser('${esc(p.userId)}')">${av(u, 40)}<div><b>${esc(u.name || '—')}</b><span>@${esc(u.username || '')} · ${esc(u.email || '')}</span></div>${u.id ? kycPill(u) : ''}</div>
     <div class="kv"><div>Saldo real</div><div>${usd((u.wallets || {}).real || 0)}</div><div>Depósitos pagos</div><div>${all.length} · ${usd(all.reduce((s, x) => s + (x.creditedUsd || 0), 0))}</div></div>
@@ -794,7 +847,7 @@ function approveDep(id) {
   const u = userById(p.userId) || {};
   openModal(`<h3>Aceitar depósito manualmente</h3>
     <p class="muted" style="margin:6px 0 14px">Vai creditar <b style="color:var(--text)">${cur(p.amount, p.currency)}</b> a <b style="color:var(--text)">${esc(u.name || '')}</b>${p.applyBonus && !u.firstDepositAt ? ', mais o bónus do 1.º depósito' : ''}.</p>
-    <div class="warn-box">⚠️ Faça isto só depois de confirmar na ${esc(depProv(p))} que o dinheiro entrou. Não dá para desfazer automaticamente.</div>
+    <div class="warn-box">${emo('warn', 16)} Faça isto só depois de confirmar na ${esc(depProv(p))} que o dinheiro entrou. Não dá para desfazer automaticamente.</div>
     <label class="dim" style="font-size:12px;display:block;margin:12px 0 5px">Nota (opcional)</label><input class="inp" id="depNote" maxlength="200" placeholder="Ex.: confirmado no painel da Stripe">
     <div class="m-acts"><button class="btn btn-o" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="depOk" onclick="doApproveDep('${p.id}')">${ico('i-check')}Creditar ao cliente</button></div>`);
 }
@@ -808,11 +861,12 @@ async function hideDep(id, hidden) {
   try { await api(`/api/admin/payments/${id}/hide`, { method: 'POST', body: { hidden } }); closeDrawer(); toast(hidden ? 'Removido da lista' : 'Reposto na lista'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
 }
 async function checkDep(id) {
-  try { const r = await (await api(`/api/admin/payments/${id}/check`, { method: 'POST' })).json(); toast(r.status === 'paid' ? 'Confirmado e creditado ✅' : 'Ainda ' + ((ST[r.status] || [])[1] || r.status).toLowerCase()); await refresh(); if (r.status !== 'pending') openDep(id); } catch (e) { toast(e.message, 'bad'); }
+  try { const r = await (await api(`/api/admin/payments/${id}/check`, { method: 'POST' })).json(); toast(r.status === 'paid' ? 'Confirmado e creditado' : 'Ainda ' + ((ST[r.status] || [])[1] || r.status).toLowerCase()); await refresh(); if (r.status !== 'pending') openDep(id); } catch (e) { toast(e.message, 'bad'); }
 }
 
 /* ================= WITHDRAWALS ================= */
-const WD_ICON = { Skrill: '💜', 'MB WAY': '📱', Bank: '🏦', Banco: '🏦', Crypto: '🪙' };
+const WD_EMO = { Skrill: 'wallet', 'MB WAY': 'phone', Bank: 'bank', Banco: 'bank', Crypto: 'crypto' };
+const wdIco = (m, s = 16) => emo(WD_EMO[m] || 'card', s);
 function userMoney(id) {
   const paid = D.payments.filter(p => p.userId === id && p.status === 'paid');
   const dep = paid.reduce((s, p) => s + depUsd(p), 0), bonus = paid.reduce((s, p) => s + (p.bonusUsd || 0), 0);
@@ -830,7 +884,7 @@ function vWithdrawals() {
   <div class="stats">${statCard('i-out', 'Por pagar', pend.length, usd(pend.reduce((s, w) => s + w.amount, 0)))}${statCard('i-check', 'Pagos', paidW.length, usd(paidW.reduce((s, w) => s + w.amount, 0)))}${statCard('i-x', 'Rejeitados', D.withdrawals.filter(w => w.status === 'rejected').length, 'Valor devolvido')}${statCard('i-shield', 'Clientes verificados', D.users.filter(u => kst(u) === 'approved').length, 'Podem levantar')}</div>
   <div class="tabs">${[['pending', 'Pendentes'], ['paid', 'Pagos'], ['rejected', 'Rejeitados'], ['all', 'Todos']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('withdrawals','${k}')">${l}</button>`).join('')}</div>
   <div class="tbl"><table><thead><tr><th>Utilizador</th><th>Valor</th><th>Método</th><th>Destino</th><th>Pedido</th><th>Risco</th><th>Estado</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${list.length ? list.map(w => { const r = wdRisk(w); return `<tr class="rowc" onclick="openWd('${w.id}')"><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${WD_ICON[w.method] || '💳'} ${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(String(w.destination || '').slice(0, 26))}</span></td><td class="muted">${dt(w.createdAt)}</td><td>${r.warn ? `<span class="pill a">⚠️ ${r.warn}</span>` : '<span class="pill g">✓ OK</span>'}</td><td>${stPill(w.status)}</td>
+  ${list.length ? list.map(w => { const r = wdRisk(w); return `<tr class="rowc" onclick="openWd('${w.id}')"><td>${uCell(userById(w.userId))}</td><td><b>${usd(w.amount)}</b></td><td>${wdIco(w.method)} ${esc(w.method)}</td><td><span class="mono" style="font-size:11.5px">${esc(String(w.destination || '').slice(0, 26))}</span></td><td class="muted">${dt(w.createdAt)}</td><td>${r.warn ? `<span class="pill a">${emo('warn', 12)} ${r.warn}</span>` : `<span class="pill g">${emo('check', 12)} OK</span>`}</td><td>${stPill(w.status)}</td>
     <td onclick="event.stopPropagation()"><div class="ra"><button class="ib" title="Ver" onclick="openWd('${w.id}')">${ico('i-eye')}</button>${w.status === 'pending' && can() ? `<button class="btn btn-g btn-s" onclick="wdPay('${w.id}')">${ico('i-check')}Pago</button><button class="btn btn-o btn-s" onclick="wdReject('${w.id}')">${ico('i-x')}Rejeitar</button>` : w.status !== 'pending' ? `<span class="dim" style="font-size:11.5px">${w.reviewedBy ? esc(w.reviewedBy) : ''}</span>` : ''}</div></td></tr>`; }).join('')
     : `<tr><td colspan="8"><div class="empty">Nada por aqui</div></td></tr>`}
   </tbody></table></div></div>`;
@@ -863,25 +917,25 @@ function openWd(id) {
   const prev = m.wds.filter(x => x.id !== w.id).slice(-6).reverse();
   openDrawer('Levantamento', `
     <div class="dz-hero ${w.status}">
-      <div class="dz-emo">${WD_ICON[w.method] || '💳'}</div>
-      <div><span>${esc(w.method)} · pedido há ${ago(w.createdAt)}</span><b>${usd(w.amount)}</b>${stPill(w.status)}${r.warn ? ` <span class="pill a">⚠️ ${r.warn}</span>` : ' <span class="pill g">✓ Sem alertas</span>'}</div>
+      <div class="dz-emo">${wdIco(w.method, 30)}</div>
+      <div><span>${esc(w.method)} · pedido há ${ago(w.createdAt)}</span><b>${usd(w.amount)}</b>${stPill(w.status)}${r.warn ? ` <span class="pill a">${emo('warn', 12)} ${r.warn}</span>` : ` <span class="pill g">${emo('check', 12)} Sem alertas</span>`}</div>
     </div>
     <div class="sec">Enviar para</div>
     <div class="dest">${fields.map(([k, v]) => `<div class="dest-i"><span>${LBL[k] || 'Destino'}</span><b class="mono">${esc(k === 'phone' ? '+351 ' + v : v)}</b><button class="ib" onclick="copyTxt(this.dataset.v)" data-v="${esc(v)}">${ico('i-copy')}</button></div>`).join('')}</div>
     <div class="sec">Verificações</div>
-    <div class="chk">${r.checks.map(([ok, l]) => `<div class="${ok ? 'ok' : 'bad'}">${ok ? '✅' : '⚠️'}<span>${esc(l)}</span></div>`).join('')}</div>
+    <div class="chk">${r.checks.map(([ok, l]) => `<div class="${ok ? 'ok' : 'bad'}">${emo(ok ? 'check' : 'warn', 16)}<span>${esc(l)}</span></div>`).join('')}</div>
     <div class="sec">Cliente</div>
     <div class="u-card" onclick="openUser('${esc(w.userId)}')">${av(u, 40)}<div><b>${esc(u.name || '—')}</b><span>@${esc(u.username || '')} · ${esc(u.email || '')}</span></div>${u.id ? kycPill(u) : ''}</div>
     <div class="fin">
-      <div><span>💵 Depositou</span><b>${usd(m.dep)}</b></div>
-      <div><span>🏧 Já levantou</span><b>${usd(m.out)}</b></div>
-      <div><span>📊 Resultado trading</span><b class="${m.pnl >= 0 ? 'up' : 'down'}">${m.pnl >= 0 ? '+' : ''}${usd(m.pnl)}</b></div>
-      <div><span>👛 Saldo real</span><b>${usd((u.wallets || {}).real || 0)}</b></div>
-      <div><span>🎯 Acerto</span><b>${m.wr}% <small>${m.n} op.</small></b></div>
-      <div><span>🎁 Bónus recebido</span><b>${usd(m.bonus)}</b></div>
+      <div><span>${emo('cash', 13)} Depositou</span><b>${usd(m.dep)}</b></div>
+      <div><span>${emo('wallet', 13)} Já levantou</span><b>${usd(m.out)}</b></div>
+      <div><span>${emo('chart', 13)} Resultado trading</span><b class="${m.pnl >= 0 ? 'up' : 'down'}">${m.pnl >= 0 ? '+' : ''}${usd(m.pnl)}</b></div>
+      <div><span>${emo('coin', 13)} Saldo real</span><b>${usd((u.wallets || {}).real || 0)}</b></div>
+      <div><span>${emo('target', 13)} Acerto</span><b>${m.wr}% <small>${m.n} op.</small></b></div>
+      <div><span>${emo('gift', 13)} Bónus recebido</span><b>${usd(m.bonus)}</b></div>
     </div>
     <div class="kv"><div>Conta criada</div><div>${dt(u.createdAt)}</div><div>Último login</div><div>${dt(u.lastLoginAt)}</div><div>Pedido</div><div>${dt(w.createdAt)}</div>${w.reviewedAt ? `<div>Decidido</div><div>${dt(w.reviewedAt)} · ${esc(w.reviewedBy || '')}</div>` : ''}${w.txRef ? `<div>Ref. do pagamento</div><div class="mono">${esc(w.txRef)}</div>` : ''}${w.reason ? `<div>Motivo da rejeição</div><div>${esc(w.reason)}</div>` : ''}</div>
-    ${prev.length ? `<div class="sec">Levantamentos anteriores</div>${prev.map(x => `<div class="mini-row"><span>${WD_ICON[x.method] || '💳'} ${usd(x.amount)} · ${esc(x.method)}</span><span class="dim">${dday(x.createdAt)}</span>${stPill(x.status)}</div>`).join('')}` : ''}
+    ${prev.length ? `<div class="sec">Levantamentos anteriores</div>${prev.map(x => `<div class="mini-row"><span>${wdIco(x.method, 14)} ${usd(x.amount)} · ${esc(x.method)}</span><span class="dim">${dday(x.createdAt)}</span>${stPill(x.status)}</div>`).join('')}` : ''}
     <div class="sec">Notas internas</div>
     <div id="wdNotes">${(w.notes || []).map(n => `<div class="note"><b>${esc(n.by)}</b><span>${dt(n.at)}</span><p>${esc(n.text)}</p></div>`).join('') || '<div class="dim" style="font-size:12.5px">Sem notas. Só a equipa vê isto.</div>'}</div>
     <form class="task-in" style="margin-top:8px" onsubmit="addWdNote(event, '${w.id}')"><input class="inp" id="wdNoteIn" maxlength="400" placeholder="Escrever nota para a equipa…"><button class="btn" type="submit">${ico('i-plus')}</button></form>
@@ -905,7 +959,7 @@ async function decideWd(id, status) {
   const body = { status };
   if (status === 'paid' && $('wdTx')) body.txRef = $('wdTx').value;
   if (status === 'rejected' && $('wdReason')) body.reason = $('wdReason').value;
-  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body }); closeModal(); closeDrawer(); toast(status === 'paid' ? 'Marcado como pago ✅' : 'Levantamento rejeitado e saldo devolvido'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
+  try { await api(`/api/admin/withdrawals/${id}`, { method: 'POST', body }); closeModal(); closeDrawer(); toast(status === 'paid' ? 'Marcado como pago' : 'Levantamento rejeitado e saldo devolvido'); await refresh(); } catch (e) { toast(e.message, 'bad'); }
 }
 async function addWdNote(e, id) {
   e.preventDefault(); const v = $('wdNoteIn').value.trim(); if (!v) return;
@@ -944,14 +998,14 @@ function vTrades() {
   <div class="ph"><div><h1>Operações</h1><p>Abertas em tempo real e histórico com filtros</p></div><div class="acts"><div class="tabs2">${[['real', 'Real'], ['demo', 'Demo'], ['all', 'Todas']].map(([k, l]) => `<button class="${acc === k ? 'on' : ''}" onclick="go('trades','${k}')">${l}</button>`).join('')}</div><button class="btn btn-o" onclick="exportTrades()">${ico('i-download')}CSV</button></div></div>
   <div class="stats">${statCard('i-activity', 'Abertas agora', open.length, usd(open.reduce((s, t) => s + t.amount, 0)) + ' em jogo')}${statCard('i-candles', 'Volume', usd(vol), closed.length + ' operações')}${statCard('i-scale', 'Resultado da casa', `<span class="${res >= 0 ? 'up' : 'down'}">${usd(res)}</span>`, 'Com os filtros atuais')}${statCard('i-gauge', 'Acerto dos clientes', pct(wins, closed.length) + '%', `${wins} ganhas`)}</div>
   <div class="row2" style="margin-bottom:14px">
-    <div class="card"><div class="ch"><div><b>🔥 Mercados mais negociados</b><span>Volume e resultado da casa</span></div></div>
+    <div class="card"><div class="ch"><div><b>${emo('fire', 18)} Mercados mais negociados</b><span>Volume e resultado da casa</span></div></div>
       ${topM.length ? topM.map(([s, m]) => `<div class="hb"><span class="hb-l">${esc(s)}</span><div class="hb-b"><i style="width:${Math.max(4, m.v / maxV * 100)}%"></i></div><span class="hb-v">${usd(m.v, 0)}</span><span class="hb-r ${m.r >= 0 ? 'up' : 'down'}">${m.r >= 0 ? '+' : ''}${usd(m.r, 0)}</span></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
-    <div class="card"><div class="ch"><div><b>🏆 Clientes com mais lucro</b><span>Com os filtros atuais</span></div></div>
-      ${topU.length ? topU.map(([id, m], i) => `<div class="mini-row rowc" onclick="openUser('${id}')"><span>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${esc((userById(id) || {}).name || '—')}</span><span class="dim">${m.n} op.</span><b class="${m.p >= 0 ? 'up' : 'down'}">${m.p >= 0 ? '+' : ''}${usd(m.p)}</b></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
+    <div class="card"><div class="ch"><div><b>${emo('trophy', 18)} Clientes com mais lucro</b><span>Com os filtros atuais</span></div></div>
+      ${topU.length ? topU.map(([id, m], i) => `<div class="mini-row rowc" onclick="openUser('${id}')"><span>${i < 3 ? emo('medal' + (i + 1), 18) : '<span class="rk">' + (i + 1) + '</span>'} ${esc((userById(id) || {}).name || '—')}</span><span class="dim">${m.n} op.</span><b class="${m.p >= 0 ? 'up' : 'down'}">${m.p >= 0 ? '+' : ''}${usd(m.p)}</b></div>`).join('') : '<div class="empty">Sem dados</div>'}</div>
   </div>
   <div class="fbar">
     <div class="fsearch">${ico('i-search')}<input class="inp" placeholder="Procurar cliente ou mercado…" value="${esc(TF.q)}" oninput="TF.q=this.value; clearTimeout(window._tq); window._tq=setTimeout(()=>{TF.show=100; render(); const i=document.querySelector('.fsearch input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},300)"></div>
-    ${sel('res', [['all', 'Todos os resultados'], ['WIN', '✅ Ganhas pelo cliente'], ['LOSS', '❌ Perdidas pelo cliente'], ['DRAW', '➖ Empate'], ['refunded', '↩ Reembolsadas']])}
+    ${sel('res', [['all', 'Todos os resultados'], ['WIN', 'Ganhas pelo cliente'], ['LOSS', 'Perdidas pelo cliente'], ['DRAW', 'Empate'], ['refunded', 'Reembolsadas']])}
     ${sel('dir', [['all', 'Subir e descer'], ['CALL', '▲ Subir'], ['PUT', '▼ Descer']])}
     ${sel('per', [['all', 'Sempre'], ['today', 'Hoje'], ['week', '7 dias'], ['month', '30 dias']])}
     <input class="inp" style="width:120px" type="number" min="0" placeholder="Valor mín." value="${esc(TF.min)}" onchange="TF.min=this.value; render()">
@@ -970,7 +1024,7 @@ function openTrade(id, isOpen) {
   const dur = t.durationSec || (t.expiresAt && t.openedAt ? Math.round((t.expiresAt - new Date(t.openedAt)) / 1000) : null);
   openDrawer('Operação', `
     <div class="dz-hero ${isOpen ? 'pending' : t.result === 'WIN' ? 'failed' : 'paid'}">
-      <div class="dz-emo">${isOpen ? '⏱️' : t.refunded ? '↩️' : t.result === 'WIN' ? '🟢' : t.result === 'LOSS' ? '🔴' : '➖'}</div>
+      <div class="dz-emo">${emo(isOpen ? 'clock' : t.refunded ? 'coin' : t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : 'target', 30)}</div>
       <div><span>${esc(t.symbol)} · ${t.direction === 'CALL' ? '▲ Subir' : '▼ Descer'} · ${t.accountType === 'real' ? 'Real' : 'Demo'}</span><b>${usd(t.amount)}</b>${isOpen ? '<span class="pill b">Aberta</span>' : t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="pill ${t.result === 'WIN' ? 'g' : t.result === 'LOSS' ? 'r' : 'n'}">Cliente ${t.result === 'WIN' ? 'ganhou' : t.result === 'LOSS' ? 'perdeu' : 'empatou'} ${pl ? usd(Math.abs(pl)) : ''}</span>`}</div>
     </div>
     <div class="kv"><div>Preço de entrada</div><div class="mono">${t.entryPrice}</div><div>Preço de fecho</div><div class="mono">${isOpen ? (D.assets[t.symbol] ? D.assets[t.symbol].price + ' (agora)' : '…') : t.closePrice}</div><div>Payout</div><div>${t.payout || '—'}%</div><div>Taxa</div><div>${t.fee ? usd(t.fee) : '—'}</div><div>Retorno</div><div>${isOpen ? '—' : usd(t.payoutReturn)}</div><div>Resultado da casa</div><div class="${isOpen ? '' : (t.amount - t.payoutReturn) >= 0 ? 'up' : 'down'}">${isOpen ? '—' : usd(t.amount - t.payoutReturn)}</div><div>Duração</div><div>${dur ? dur + 's' : '—'}</div><div>Aberta</div><div>${dt(t.openedAt || t.createdAt)}</div><div>${isOpen ? 'Fecha' : 'Fechada'}</div><div>${isOpen ? dt(t.expiresAt) : dt(t.closedAt)}</div>${t.refundedBy ? `<div>Reembolsada por</div><div>${esc(t.refundedBy)}</div>` : ''}${t.copiedFrom ? `<div>Copiada de</div><div>@${esc((userById(t.copiedFrom) || {}).username || '?')}</div>` : ''}<div>ID</div><div class="mono" style="font-size:11px">${esc(t.id)}</div></div>
@@ -1041,35 +1095,235 @@ async function bulkAssets(ch) {
   try { const r = await (await api('/api/admin/assets/bulk', { method: 'POST', body: Object.assign({ symbols }, ch) })).json(); toast(`${r.count} mercados atualizados`); MF.sel.clear(); await refresh(); } catch (e) { toast(e.message, 'bad'); }
 }
 
+
+/* ================= NOTIFICATIONS ================= */
+const PUSH_TPL = [
+  { cat: 'Bónus', ic: 'gift', c: 'g', title: 'O teu bónus de 100% está à espera', body: 'Faz o primeiro depósito com o código MAX100 e duplica o teu saldo. Só no primeiro depósito.', aud: 'nodeposit' },
+  { cat: 'Bónus', ic: 'party', c: 'p', title: 'Fim de semana com mercados abertos', body: 'Cripto e OTC abertos 24/7, também ao sábado e domingo. Entra e aproveita os movimentos de hoje.', aud: 'all' },
+  { cat: 'Mercados', ic: 'fire', c: 'o', title: 'O Bitcoin está a mexer forte', body: 'Volatilidade alta no BTC neste momento. Abre a app e vê o gráfico ao vivo.', aud: 'all' },
+  { cat: 'Mercados', ic: 'rocket', c: 'b', title: 'Novos mercados disponíveis', body: 'Acabámos de adicionar novos ativos. Descobre-os já no separador Mercados.', aud: 'all' },
+  { cat: 'Mercados', ic: 'chart', c: 'b', title: 'Resumo do dia nos mercados', body: 'Vê os ativos que mais subiram e desceram hoje. Está tudo na página inicial.', aud: 'depositors' },
+  { cat: 'Regresso', ic: 'bell', c: 'a', title: 'Sentimos a tua falta', body: 'Os mercados não param. Volta à MAX BROKER e pratica na conta demo, sem risco.', aud: 'inactive' },
+  { cat: 'Regresso', ic: 'target', c: 'r', title: 'Treina a tua estratégia hoje', body: 'Tens $10.000 virtuais na conta demo. Experimenta uma nova estratégia sem arriscar nada.', aud: 'nodeposit' },
+  { cat: 'Conta', ic: 'idcard', c: 'g', title: 'Verifica a tua identidade', body: 'Leva poucos minutos e desbloqueia os levantamentos. Perfil → Verificação.', aud: 'depositors' },
+  { cat: 'Conta', ic: 'shield', c: 'g', title: 'A tua segurança em primeiro lugar', body: 'Nunca partilhes a tua palavra-passe. A equipa MAX BROKER nunca a vai pedir.', aud: 'all' },
+  { cat: 'Social', ic: 'trophy', c: 'a', title: 'Novo top traders da semana', body: 'O ranking semanal foi atualizado. Vê quem está no topo e segue os melhores.', aud: 'all' },
+  { cat: 'Social', ic: 'users', c: 'p', title: 'Convida amigos para a MAX BROKER', body: 'Partilha o teu link pessoal no Perfil e traz os teus amigos para a app.', aud: 'depositors' },
+  { cat: 'Novidades', ic: 'spark', c: 'p', title: 'A app está ainda melhor', body: 'Nova página de depósito, gráficos com um ano de histórico e mais. Atualiza e experimenta.', aud: 'all' }
+];
+const PUSH_AUD = [['all', 'Todos com notificações ligadas'], ['depositors', 'Só quem já depositou'], ['nodeposit', 'Só quem ainda não depositou'], ['inactive', 'Sem entrar há 7 dias']];
+let pushCat = 'Todas';
+function vNotifications() {
+  const cats = ['Todas', ...new Set(PUSH_TPL.map(t => t.cat))];
+  return `<div class="page">${crumbs('Painel', 'Comunicação', 'Notificações')}
+  <div class="ph"><div><h1>Notificações</h1><p>Envie avisos para o telemóvel de quem tem a app instalada com notificações ligadas</p></div><span id="bcPill" class="pill n">…</span></div>
+  <div class="nt-grid">
+    <div class="card">
+      <div class="ch"><div><b>${emo('megaphone', 18)} Mensagens preparadas</b><span>Toque numa para a usar</span></div></div>
+      <div class="tabs2" style="margin-bottom:10px;flex-wrap:wrap">${cats.map(c => `<button class="${pushCat === c ? 'on' : ''}" onclick="pushCat='${c}'; render()">${c}</button>`).join('')}</div>
+      <div class="tpl-list">${PUSH_TPL.map((t, i) => ({ t, i })).filter(x => pushCat === 'Todas' || x.t.cat === pushCat).map(({ t, i }) => `<button class="tpl" onclick="usePush(${i})"><span class="tpl-ic pt-${t.c}">${emo(t.ic, 24)}</span><div><b>${esc(t.title)}</b><span>${esc(t.body)}</span><em>${esc(PUSH_AUD.find(a => a[0] === t.aud)[1])}</em></div></button>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="ch"><div><b>${emo('bell', 18)} Escrever notificação</b><span>Vai igual para todos, sem tradução automática</span></div></div>
+      ${can() ? `<label class="lbl2">Título</label><input class="inp" id="bcTitle" maxlength="60" placeholder="Ex.: Novo mercado disponível" oninput="pushPrev()">
+      <label class="lbl2">Mensagem</label><textarea class="inp" id="bcBody" rows="3" maxlength="180" placeholder="Até 180 caracteres" oninput="pushPrev()" style="resize:vertical;font-family:inherit"></textarea>
+      <label class="lbl2">Para quem</label><select class="inp" id="bcAud" onchange="bcCount()">${PUSH_AUD.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <div class="phone-prev"><div class="pp-notch"></div><div class="pp-time" id="ppTime">09:41</div><div class="pp-note"><div class="pp-app"><img src="/assets/icon-192.png" alt="">MAX BROKER<span>agora</span></div><b id="ppT">Título da notificação</b><p id="ppB">A mensagem aparece aqui, tal como no telemóvel.</p></div></div>
+      <button class="btn btn-g btn-full" id="bcBtn" style="margin-top:12px" onclick="sendBroadcast()">${ico('i-send')}Enviar notificação</button>
+      <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">No máximo um envio a cada 10 minutos. No iPhone só recebe quem adicionou a app ao ecrã principal.</p>` : '<div class="empty">Só administradores podem enviar notificações.</div>'}
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="ch"><div><b>${emo('clock', 18)} Histórico de envios</b><span>Últimas notificações enviadas</span></div></div><div id="bcHist"><div class="empty">A carregar…</div></div></div>
+  </div>`;
+}
+function usePush(i) { const t = PUSH_TPL[i]; $('bcTitle').value = t.title; $('bcBody').value = t.body; $('bcAud').value = t.aud; pushPrev(); bcCount(); $('bcTitle').focus(); toast('Mensagem preparada · reveja e envie'); }
+function pushPrev() { if (!$('ppT')) return; $('ppT').textContent = $('bcTitle').value || 'Título da notificação'; $('ppB').textContent = $('bcBody').value || 'A mensagem aparece aqui, tal como no telemóvel.'; const d = new Date(); $('ppTime').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+/* ================= EMAILS ================= */
+const MAIL_TPL = [
+  { ic: 'gift', c: '#00E676', name: 'Bónus de 1.º depósito', seg: 'nodeposit', subject: '{nome}, o teu bónus de 100% está à espera', hello: 'Oferta de boas-vindas', title: 'Duplica o teu primeiro depósito', body: 'Olá {nome},\n\nAinda não fizeste o teu primeiro depósito na MAX BROKER. Usa o código MAX100 e recebe 100% de bónus sobre o valor depositado.\n\nO bónus é negociável e, depois de cumprires o volume indicado nos termos, os lucros podem ser levantados.', cta: 'Depositar com MAX100', note: 'Bónus válido apenas no primeiro depósito. Aplicam-se os termos e condições. Negociar envolve risco de perda.', banner: true },
+  { ic: 'target', c: '#60A5FA', name: 'Conta demo de $10.000', seg: 'nodeposit', subject: 'Tens $10.000 para praticar, {nome}', hello: 'Conta demo', title: 'Pratica sem arriscar nada', body: 'Olá {nome},\n\nA tua conta demo tem $10.000 virtuais prontos a usar. É a melhor forma de conhecer os mercados e testar estratégias sem risco.\n\nQuando te sentires preparado, passa para a conta real em segundos.', cta: 'Abrir a conta demo', banner: false },
+  { ic: 'bell', c: '#F59E0B', name: 'Sentimos a tua falta', seg: 'inactive', subject: 'Os mercados não pararam, {nome}', hello: 'Volta à MAX BROKER', title: 'Há novidades à tua espera', body: 'Olá {nome},\n\nJá passou algum tempo desde a tua última visita. Desde então melhorámos a app: nova página de depósito, gráficos com um ano de histórico e preços de cripto em tempo real.\n\nEntra e vê o que mudou.', cta: 'Voltar à app', banner: false },
+  { ic: 'idcard', c: '#00E676', name: 'Verificar identidade', seg: 'unverified', subject: '{nome}, desbloqueia os teus levantamentos', hello: 'Verificação', title: 'Verifica a tua identidade em poucos minutos', body: 'Olá {nome},\n\nPara poderes levantar o teu dinheiro precisamos de confirmar a tua identidade uma única vez. Só precisas de um documento e de uma selfie.\n\nVai a Perfil → Verificação na app.', cta: 'Verificar agora', banner: false },
+  { ic: 'rocket', c: '#A78BFA', name: 'Novidades da app', seg: 'all', subject: 'A MAX BROKER está ainda melhor', hello: 'Novidades', title: 'O que há de novo na app', body: 'Olá {nome},\n\nPreços de cripto em tempo real ligados à Coinbase.\n\nGráficos com 90 dias e 1 ano de histórico.\n\nNova página de depósito e levantamento, mais rápida e mais clara.', cta: 'Experimentar agora', banner: true },
+  { ic: 'party', c: '#F97316', name: 'Fim de semana 24/7', seg: 'all', subject: 'Mercados abertos todo o fim de semana', hello: 'Fim de semana', title: 'Cripto e OTC abertos 24/7', body: 'Olá {nome},\n\nNa MAX BROKER os mercados não fecham ao fim de semana. Bitcoin, Ethereum e os pares OTC estão disponíveis a qualquer hora.\n\nAproveita os movimentos de sábado e domingo.', cta: 'Ver os mercados', banner: false },
+  { ic: 'users', c: '#60A5FA', name: 'Convida amigos', seg: 'depositors', subject: 'Traz os teus amigos para a MAX BROKER', hello: 'Convites', title: 'Partilha a MAX BROKER', body: 'Olá {nome},\n\nNo teu Perfil tens um link pessoal para convidar amigos. Partilha-o e acompanha quem entrou através de ti.', cta: 'Ver o meu link', banner: false },
+  { ic: 'shield', c: '#00E676', name: 'Dicas de segurança', seg: 'all', subject: 'Protege a tua conta MAX BROKER', hello: 'Segurança', title: '3 dicas para manter a conta segura', body: 'Olá {nome},\n\nUsa uma palavra-passe única que não uses noutros sites.\n\nNunca partilhes a tua palavra-passe: a nossa equipa nunca a vai pedir.\n\nDesconfia de mensagens que prometem lucros garantidos.', cta: 'Abrir a app', banner: false }
+];
+const MAIL_SEG = [['all', 'Todos'], ['depositors', 'Já depositaram'], ['nodeposit', 'Ainda não depositaram'], ['verified', 'Verificados'], ['unverified', 'Não verificados'], ['inactive', 'Sem entrar há 7 dias']];
+let MAILD = { subject: '', hello: '', title: '', body: '', cta: '', ctaUrl: '', note: '', banner: false, color: '#00E676', seg: 'all', lang: 'all', ic: 'mail' }, mailAud = null, mailPrevT;
+function vEmails() {
+  return `<div class="page">${crumbs('Painel', 'Comunicação', 'Emails')}
+  <div class="ph"><div><h1>Emails</h1><p>Campanhas promocionais, emails automáticos e configuração do envio</p></div><span id="mailPill" class="pill n">…</span></div>
+  <div class="card" style="margin-bottom:14px"><div class="ch"><div><b>${emo('mail', 18)} Campanhas preparadas</b><span>Escolha uma para abrir no editor</span></div></div>
+    <div class="mtc-grid">${MAIL_TPL.map((t, i) => `<button class="mtc" onclick="useMailTpl(${i})" style="--mc:${t.c}"><span class="mtc-ic">${emo(t.ic, 26)}</span><b>${esc(t.name)}</b><span>${esc(t.subject.replace('{nome}', 'João'))}</span><em>${esc(MAIL_SEG.find(s => s[0] === t.seg)[1])}</em></button>`).join('')}</div></div>
+  <div class="em-grid">
+    <div class="card">
+      <div class="ch"><div><b>${emo('spark', 18)} Editor</b><span>Use {nome} para pôr o primeiro nome de cada cliente</span></div></div>
+      ${['subject:Assunto', 'hello:Etiqueta (pequena, em cima)', 'title:Título'].map(x => { const [k, l] = x.split(':'); return `<label class="lbl2">${l}</label><input class="inp" maxlength="${k === 'title' ? 140 : 120}" value="${esc(MAILD[k])}" oninput="MAILD.${k}=this.value; mailPrev()">`; }).join('')}
+      <label class="lbl2">Texto (linha em branco = novo parágrafo)</label><textarea class="inp" rows="7" maxlength="4000" oninput="MAILD.body=this.value; mailPrev()" style="resize:vertical;font-family:inherit">${esc(MAILD.body)}</textarea>
+      <div class="two"><div><label class="lbl2">Botão</label><input class="inp" maxlength="40" value="${esc(MAILD.cta)}" oninput="MAILD.cta=this.value; mailPrev()"></div><div><label class="lbl2">Link do botão (opcional)</label><input class="inp" placeholder="https://…" value="${esc(MAILD.ctaUrl)}" oninput="MAILD.ctaUrl=this.value; mailPrev()"></div></div>
+      <label class="lbl2">Nota pequena no fim (opcional)</label><input class="inp" maxlength="300" value="${esc(MAILD.note)}" oninput="MAILD.note=this.value; mailPrev()">
+      <div class="two"><label class="chk-l"><input type="checkbox" ${MAILD.banner ? 'checked' : ''} onchange="MAILD.banner=this.checked; mailPrev()">Imagem MAX BROKER no topo</label><div class="swatches">${['#00E676', '#60A5FA', '#F59E0B', '#A78BFA', '#F97316', '#F43F5E'].map(c => `<button style="background:${c}" class="${MAILD.color === c ? 'on' : ''}" onclick="MAILD.color='${c}'; render()"></button>`).join('')}</div></div>
+      <div class="sec">Enviar</div>
+      <div class="two"><div><label class="lbl2">Para quem</label><select class="inp" onchange="MAILD.seg=this.value; mailCount()">${MAIL_SEG.map(([k, l]) => `<option value="${k}" ${MAILD.seg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label class="lbl2">Idioma da app</label><select class="inp" onchange="MAILD.lang=this.value; loadMailAud()">${[['all', 'Todos'], ['pt', 'Português'], ['en', 'Inglês'], ['es', 'Espanhol'], ['fr', 'Francês']].map(([k, l]) => `<option value="${k}" ${MAILD.lang === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      ${can() ? `<div style="display:flex;gap:8px;margin-top:10px"><input class="inp" id="mcTest" type="email" placeholder="Enviar teste para…" style="flex:1" value="${esc(localStorage.getItem('mb_test_mail') || '')}"><button class="btn btn-o" onclick="sendCampaign(true)">${ico('i-send')}Teste</button></div>
+      <button class="btn btn-g btn-full" id="mcBtn" style="margin-top:10px" onclick="sendCampaign(false)">${ico('i-mail')}Enviar campanha</button>
+      <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">Só recebe quem não cancelou a subscrição. Cada email leva o link para cancelar. O plano grátis da Brevo envia até 300 emails por dia.</p>` : ''}
+    </div>
+    <div class="card em-prev"><div class="ch"><div><b>${emo('eye', 18)} Pré-visualização</b><span>Como o cliente vai ver</span></div></div><iframe id="mailFrame" title="Pré-visualização"></iframe></div>
+  </div>
+  <div class="row2" style="margin-top:14px">
+    <div class="card"><div class="ch"><div><b>${emo('report', 18)} Campanhas enviadas</b><span>Progresso e resultados</span></div><button class="btn btn-gh" onclick="loadCampaigns()">${ico('i-refresh')}</button></div><div id="mcHist"><div class="empty">A carregar…</div></div></div>
+    <div class="card"><div class="ch"><div><b>${emo('check', 18)} Emails automáticos</b><span>Enviados sozinhos pela plataforma</span></div></div>
+      ${[['Boas-vindas', 'Quando alguém cria conta', '/api/email-preview/welcome?lang=pt', 'party'], ['Recuperar palavra-passe', 'Quando alguém pede nova password', '/api/email-preview/reset?lang=pt', 'lock'], ['Verificação aprovada', 'Quando aprova um KYC', '/api/email-preview-kyc/approved?lang=pt', 'shield'], ['Verificação rejeitada', 'Quando rejeita um KYC (inclui o motivo)', '/api/email-preview-kyc/rejected?lang=pt', 'warn']].map(([n, d, u, ic]) => `<a class="auto-m" href="${u}" target="_blank">${emo(ic, 22)}<div><b>${n}</b><span>${d}</span></div>${ico('i-eye')}</a>`).join('')}
+      <div class="sec">Configuração</div>
+      <div id="mailInfo" class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:6px"></div>
+      ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Testar envio para…" style="flex:1"><button class="btn btn-o" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>` : ''}
+    </div>
+  </div></div>`;
+}
+function useMailTpl(i) { const t = MAIL_TPL[i]; MAILD = Object.assign({}, MAILD, { subject: t.subject, hello: t.hello, title: t.title, body: t.body, cta: t.cta, ctaUrl: '', note: t.note || '', banner: !!t.banner, color: t.c, seg: t.seg, ic: t.ic }); render(); toast('Campanha aberta no editor'); }
+function mailPrev() {
+  clearTimeout(mailPrevT);
+  mailPrevT = setTimeout(async () => {
+    const f = $('mailFrame'); if (!f) return;
+    try { const r = await (await api('/api/admin/mail/campaign/preview', { method: 'POST', body: MAILD })).json(); f.srcdoc = r.html; } catch (_) {}
+  }, 250);
+}
+async function loadMailAud() { try { mailAud = await (await api('/api/admin/mail/audience?lang=' + MAILD.lang)).json(); } catch (_) { mailAud = null; } mailCount(); }
+function mailCount() {
+  const n = mailAud ? mailAud[MAILD.seg] || 0 : 0;
+  if ($('mcBtn')) $('mcBtn').innerHTML = ico('i-mail') + `Enviar campanha · ${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+  if ($('mailPill') && mailAud) { $('mailPill').className = 'pill ' + (mailAud.ready ? 'g' : 'r'); $('mailPill').textContent = mailAud.ready ? `Envio ligado · ${mailAud.optedOut} cancelaram` : 'Envio por configurar'; }
+}
+async function sendCampaign(test) {
+  if (!MAILD.subject || !MAILD.title || !MAILD.body) return toast('Preencha o assunto, o título e o texto', 'bad');
+  const body = Object.assign({}, MAILD, { segment: MAILD.seg });
+  if (test) { const to = $('mcTest').value.trim(); if (!to) return toast('Escreva o email de teste', 'bad'); localStorage.setItem('mb_test_mail', to); body.testTo = to; }
+  else { const n = mailAud ? mailAud[MAILD.seg] || 0 : 0; if (!n) return toast('Ninguém neste grupo', 'bad'); if (!confirm(`Enviar "${MAILD.subject}" para ${n} pessoa(s)? Não dá para cancelar depois de começar.`)) return; }
+  try { const r = await (await api('/api/admin/mail/campaign', { method: 'POST', body })).json(); toast(r.test ? 'Email de teste enviado' : `A enviar para ${r.total} pessoa(s)…`); if (!r.test) setTimeout(loadCampaigns, 1500); } catch (e) { toast(e.message, 'bad'); }
+}
+async function loadCampaigns() {
+  try {
+    const h = await (await api('/api/admin/mail/campaigns')).json(), el = $('mcHist'); if (!el) return;
+    el.innerHTML = h.length ? h.slice(0, 8).map(c => `<div class="mc-row"><div><b>${esc(c.subject)}</b><span>${esc((MAIL_SEG.find(s => s[0] === c.segment) || [, c.segment])[1])} · ${dt(c.at)} · @${esc(c.by)}</span><div class="mc-bar"><i style="width:${Math.round((c.sent + c.failed) / c.total * 100)}%"></i></div></div><em class="${c.status === 'done' ? 'up' : ''}">${c.sent}/${c.total}${c.failed ? ` <span class="down">· ${c.failed} falharam</span>` : ''}</em></div>`).join('') : '<div class="empty">Ainda sem campanhas</div>';
+    if (h.some(c => c.status === 'sending') && view === 'emails') setTimeout(loadCampaigns, 4000);
+  } catch (_) {}
+}
+
+/* ================= LOGS & ACTIVITY ================= */
+const LF = { tab: 'app', type: 'all', q: '', per: 'week' };
+const EV = { reg: ['users', 'Registo', 'b'], login: ['online', 'Entrada na app', 'g'], dep: ['cash', 'Depósito', 'g'], deppend: ['hourglass', 'Depósito pendente', 'a'], wd: ['wallet', 'Levantamento', 'a'], kyc: ['idcard', 'Verificação', 'b'], trade: ['chart', 'Operação real', 'b'], transfer: ['gift', 'Banca enviada', 'p'] };
+function appEvents() {
+  const nm = id => esc((userById(id) || {}).name || '—'), ev = [];
+  D.users.forEach(u => { ev.push({ t: 'reg', at: u.createdAt, uid: u.id, txt: `<b>${esc(u.name)}</b> criou conta${u.promoCode && u.promoCode !== 'MAX100' ? ` com o código <span class="mono">${esc(u.promoCode)}</span>` : ''}` }); if (u.lastLoginAt) ev.push({ t: 'login', at: u.lastLoginAt, uid: u.id, txt: `<b>${esc(u.name)}</b> entrou na app` }); if (u.kyc && u.kyc.submittedAt) ev.push({ t: 'kyc', at: u.kyc.submittedAt, uid: u.id, txt: `<b>${esc(u.name)}</b> enviou a verificação`, v: kycPill(u) }); });
+  D.payments.forEach(p => ev.push({ t: p.status === 'paid' ? 'dep' : 'deppend', at: p.paidAt || p.createdAt, uid: p.userId, txt: `<b>${nm(p.userId)}</b> ${p.status === 'paid' ? 'depositou' : 'iniciou um depósito de'} ${cur(p.amount, p.currency)}${p.manual ? ' (manual)' : ''}`, v: stPill(p.status) }));
+  D.withdrawals.forEach(w => ev.push({ t: 'wd', at: w.createdAt, uid: w.userId, txt: `<b>${nm(w.userId)}</b> pediu ${usd(w.amount)} por ${esc(w.method)}`, v: stPill(w.status) }));
+  D.trades.filter(t => t.accountType === 'real').forEach(t => ev.push({ t: 'trade', at: t.closedAt, uid: t.userId, txt: `<b>${nm(t.userId)}</b> ${t.direction === 'CALL' ? 'subir' : 'descer'} em <b>${esc(t.symbol)}</b> · ${usd(t.amount)}`, v: t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : 'dim'}">${t.result === 'WIN' ? '+' : ''}${usd(t.payoutReturn - t.amount)}</span>` }));
+  (D.transfers || []).forEach(x => ev.push({ t: 'transfer', at: x.at || x.createdAt, uid: x.from, txt: `<b>${nm(x.from)}</b> enviou ${usd(x.amount)} de banca a <b>${nm(x.to)}</b>` }));
+  return ev.filter(e => e.at);
+}
+function vLogs() {
+  if (!TEAM) loadTeam();
+  const days = { today: 1, week: 7, month: 30 }[LF.per] || 0, q = LF.q.trim().toLowerCase();
+  const inP = d => !days || Date.now() - new Date(d) < days * 86400000;
+  let rows;
+  if (LF.tab === 'app') {
+    rows = appEvents().filter(e => inP(e.at) && (LF.type === 'all' || e.t === LF.type) && (!q || e.txt.toLowerCase().includes(q))).sort((a, b) => new Date(b.at) - new Date(a.at));
+  } else {
+    rows = (TEAM ? TEAM.log : []).filter(l => inP(l.at) && (LF.type === 'all' || l.action === LF.type) && (!q || `${l.admin} ${l.action} ${l.details}`.toLowerCase().includes(q)));
+  }
+  const counts = {}; if (LF.tab === 'app') appEvents().filter(e => inP(e.at)).forEach(e => counts[e.t] = (counts[e.t] || 0) + 1);
+  const types = LF.tab === 'app' ? Object.entries(EV).map(([k, v]) => [k, v[1]]) : [...new Set((TEAM ? TEAM.log : []).map(l => l.action))].map(a => [a, ACTIONS[a] || a]);
+  return `<div class="page">${crumbs('Painel', 'Admin', 'Registos')}
+  <div class="ph"><div><h1>Registos e ações</h1><p>Tudo o que acontece na app e tudo o que a equipa faz no painel</p></div><div class="tabs2">${[['app', 'Atividade da app'], ['team', 'Ações da equipa']].map(([k, l]) => `<button class="${LF.tab === k ? 'on' : ''}" onclick="LF.tab='${k}'; LF.type='all'; render()">${l}</button>`).join('')}</div></div>
+  ${LF.tab === 'app' ? `<div class="ev-chips">${Object.entries(EV).map(([k, [ic, l, c]]) => `<button class="evc ${LF.type === k ? 'on' : ''}" onclick="LF.type=LF.type==='${k}'?'all':'${k}'; render()"><span class="tpl-ic pt-${c}">${emo(ic, 18)}</span><div><b>${counts[k] || 0}</b><span>${l}</span></div></button>`).join('')}</div>` : ''}
+  <div class="fbar">
+    <div class="fsearch">${ico('i-search')}<input class="inp" placeholder="Procurar…" value="${esc(LF.q)}" oninput="LF.q=this.value; clearTimeout(window._lq); window._lq=setTimeout(()=>{render(); const i=document.querySelector('.fsearch input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},300)"></div>
+    <select class="inp sel" onchange="LF.type=this.value; render()"><option value="all">Todos os tipos</option>${types.map(([k, l]) => `<option value="${esc(k)}" ${LF.type === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <select class="inp sel" onchange="LF.per=this.value; render()">${[['today', 'Hoje'], ['week', '7 dias'], ['month', '30 dias'], ['all', 'Sempre']].map(([k, l]) => `<option value="${k}" ${LF.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  </div>
+  <div class="card tl-card">
+    ${LF.tab === 'app'
+      ? (rows.length ? rows.slice(0, 300).map(e => `<div class="ev ${e.uid ? 'rowc' : ''}" ${e.uid ? `onclick="openUser('${esc(e.uid)}')"` : ''}><span class="tpl-ic pt-${EV[e.t][2]}">${emo(EV[e.t][0], 18)}</span><div class="ev-t">${e.txt}<span>${EV[e.t][1]} · ${dt(e.at)}</span></div>${e.v || ''}</div>`).join('') : '<div class="empty">Sem atividade com estes filtros</div>')
+      : (!TEAM ? '<div class="empty">A carregar…</div>' : rows.length ? rows.map(l => `<div class="ev"><span class="uav" style="width:34px;height:34px;font-size:12px">${esc(String(l.admin || 'S').slice(0, 2).toUpperCase())}</span><div class="ev-t"><b>@${esc(l.admin || 'sistema')}</b> ${esc(ACTIONS[l.action] || l.action)} <span class="dim">${esc(l.details || '')}</span><span>${dt(l.at)}${l.ip ? ' · ' + esc(l.ip) : ''}</span></div></div>`).join('') : '<div class="empty">Sem ações com estes filtros</div>')}
+    ${LF.tab === 'app' && rows.length > 300 ? `<div class="dim" style="text-align:center;padding:10px;font-size:12px">A mostrar 300 de ${rows.length}. Use os filtros para afinar.</div>` : ''}
+  </div></div>`;
+}
+
+/* ================= TEAM ================= */
+function vTeam() {
+  if (!TEAM) loadTeam();
+  const rolePill = r => `<span class="pill ${r === 'owner' ? 'g' : r === 'admin' ? 'b' : 'n'}">${ROLE[r] || r}</span>`;
+  const team = TEAM ? TEAM.team : [];
+  const last = id => { const l = (TEAM ? TEAM.log : []).find(x => x.adminId === id || x.admin === (team.find(a => a.id === id) || {}).username); return l ? dt(l.at) : '—'; };
+  return `<div class="page">${crumbs('Painel', 'Admin', 'Equipa')}
+  <div class="ph"><div><h1>Equipa e administração</h1><p>Quem tem acesso ao painel e o que cada pessoa pode fazer</p></div>${isOwner() ? `<button class="btn btn-g" onclick="openMember()">${ico('i-plus')}Adicionar membro</button>` : ''}</div>
+  <div class="roles">${[['crown', 'Proprietário', 'Acesso total, incluindo gerir a equipa', 'a'], ['shield', 'Administrador', 'Tudo exceto gerir a equipa', 'b'], ['users', 'Suporte', 'Consulta, verificações e notas', 'n']].map(([ic, n, d, c]) => `<div class="role pt-${c}"><span class="tpl-ic pt-${c}">${emo(ic, 24)}</span><div><b>${n}</b><span>${d}</span></div><em>${n === 'Proprietário' ? team.filter(a => a.role === 'owner').length + 1 : team.filter(a => a.role === (n === 'Administrador' ? 'admin' : 'support')).length}</em></div>`).join('')}</div>
+  <div class="row2">
+    <div class="card span2">
+      <div class="ch"><div><b>${emo('users', 18)} Membros</b><span>Cada membro entra com o seu utilizador e palavra-passe</span></div></div>
+      <div class="team-row"><div class="uav">AD</div><div class="tr-m"><b>Administrador principal</b><span>@admin · entra com a ADMIN_KEY do Render</span></div>${rolePill('owner')}</div>
+      ${!TEAM ? '<div class="empty">A carregar…</div>' : team.map(a => `<div class="team-row"><div class="uav">${esc(initials(a))}</div><div class="tr-m"><b>${esc(a.name)}${a.id === ME.id ? ' <span class="dim">(tu)</span>' : ''}${a.disabled ? ' <span class="pill r">Desativado</span>' : ''}</b><span>@${esc(a.username)} · último acesso ${a.lastLoginAt ? dt(a.lastLoginAt) : 'nunca'}</span></div>${rolePill(a.role)}${isOwner() && a.id !== ME.id ? `<button class="ib" onclick='openMember(${JSON.stringify(a).replace(/'/g, '&#39;')})'>${ico('i-pen')}</button>` : ''}</div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="ch"><div><b>${emo('lock', 18)} A minha conta</b><span>${esc(ME.name)} · @${esc(ME.username)}</span></div>${rolePill(ME.role)}</div>
+      ${ME.id === 'master' ? '<p class="muted" style="line-height:1.6">A conta principal entra com o utilizador <span class="mono">admin</span> e a <span class="mono">ADMIN_KEY</span>. Para mudar a palavra-passe, altere a variável no Render.</p>'
+        : `<form onsubmit="changePass(event)"><label class="lbl2">Palavra-passe atual</label><input class="inp" id="pwCur" type="password" autocomplete="current-password" required>
+          <label class="lbl2">Nova palavra-passe (8+ caracteres)</label><input class="inp" id="pwNew" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="btn btn-w btn-full" style="margin-top:10px" type="submit">${ico('i-key')}Mudar palavra-passe</button></form>`}
+    </div>
+    <div class="card">
+      <div class="ch"><div><b>${emo('log', 18)} Últimas ações</b><span>O que a equipa fez no painel</span></div><button class="btn btn-gh" onclick="LF.tab='team'; go('logs')">Ver tudo${ico('i-chev')}</button></div>
+      ${!TEAM ? '<div class="empty">A carregar…</div>' : TEAM.log.slice(0, 10).map(l => `<div class="log-i"><time>${dt(l.at)}</time><span><b>@${esc(l.admin || 'sistema')}</b> ${ACTIONS[l.action] || esc(l.action)}</span></div>`).join('') || '<div class="empty">Sem ações</div>'}
+    </div>
+  </div></div>`;
+}
+
+/* ================= ASSISTANT QUICK ACTIONS ================= */
+async function quickReport(hours, label) {
+  aiMsgs.push({ role: 'user', content: label });
+  aiBusy = true; render();
+  try {
+    const r = await (await api('/api/admin/report?hours=' + hours)).json(), $u = v => usd(v);
+    aiMsgs.push({ role: 'assistant', content: `**${label}** · gerado agora\n\n- Novos registos: **${r.newUsers}** (total ${r.totalUsers})\n- Utilizadores ativos: **${r.activeUsers}**\n- Depósitos: **${$u(r.deposits)}** em ${r.depositCount} pagamento(s), bónus ${$u(r.bonus)}\n- Pedidos de levantamento: **${$u(r.withdrawAmount)}** (${r.withdrawRequests})\n- Volume real: **${$u(r.volume)}** em ${r.trades} operações\n- Resultado da casa: **${$u(r.house)}** · acerto dos clientes ${r.clientWinRate}%\n- Por tratar: **${r.pendingKyc}** verificações e **${r.pendingWithdrawals}** levantamentos\n\n${r.topMarkets.length ? '```chart\n' + JSON.stringify({ type: 'bar', title: 'Mercados mais negociados', labels: r.topMarkets.map(m => m.symbol.replace('/USDC', '')), values: r.topMarkets.map(m => m.volume), color: '#00E676' }) + '\n```' : 'Sem operações reais neste período.'}` });
+  } catch (e) { aiMsgs.push({ role: 'assistant', content: 'Não consegui gerar o relatório.' }); }
+  aiBusy = false; if (view === 'assistant') render();
+}
+async function reportSettings() {
+  let s = { on: false, to: '', hour: 9, mail: false }; try { s = await (await api('/api/admin/report/settings')).json(); } catch (_) {}
+  openModal(`<h3>${emo('report', 20)} Relatório diário por email</h3><p>Todos os dias, à hora escolhida (hora de Lisboa), recebe um resumo das últimas 24 horas.</p>
+    ${s.mail ? '' : '<div class="warn-box">O envio de emails ainda não está configurado (Brevo).</div>'}
+    <label class="chk-l" style="margin-top:10px"><input type="checkbox" id="rpOn" ${s.on ? 'checked' : ''}>Ligar o relatório diário</label>
+    <label>Enviar para</label><input class="inp" id="rpTo" type="email" value="${esc(s.to || '')}" placeholder="o.teu@email.com">
+    <label>Hora</label><select class="inp" id="rpHour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === (s.hour == null ? 9 : s.hour) ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>
+    <div class="m-acts"><button class="btn btn-o" onclick="sendReportNow()">${ico('i-send')}Enviar um agora</button><button class="btn btn-g" onclick="saveReport()">${ico('i-check')}Guardar</button></div>`);
+}
+async function saveReport() { try { await api('/api/admin/report/settings', { method: 'POST', body: { on: $('rpOn').checked, to: $('rpTo').value, hour: $('rpHour').value } }); closeModal(); toast($('rpOn').checked ? 'Relatório diário ligado' : 'Relatório diário desligado'); } catch (e) { toast(e.message, 'bad'); } }
+async function sendReportNow() { try { await api('/api/admin/report/send', { method: 'POST', body: { to: $('rpTo').value } }); toast('Relatório enviado'); } catch (e) { toast(e.message, 'bad'); } }
+function draftPromo(i) { useMailTpl(i); go('emails'); }
+const QUICK = [
+  ['report', 'Relatório de hoje', () => quickReport(24, 'Relatório das últimas 24 horas')],
+  ['chart', 'Relatório da semana', () => quickReport(168, 'Relatório dos últimos 7 dias')],
+  ['calendar', 'Relatório do mês', () => quickReport(720, 'Relatório dos últimos 30 dias')],
+  ['mail', 'Relatório diário por email', () => reportSettings()],
+  ['gift', 'Email: bónus 1.º depósito', () => draftPromo(0)],
+  ['bell', 'Email: clientes inativos', () => draftPromo(2)],
+  ['megaphone', 'Notificação para todos', () => go('notifications')]
+];
+
 /* ================= SETTINGS ================= */
 let TEAM = null;
-const ACTIONS = { login: 'entrou no painel', balance: 'alterou saldo', user_create: 'criou utilizador', user_block: 'bloqueou', user_unblock: 'desbloqueou', kyc_approved: 'aprovou verificação', kyc_rejected: 'rejeitou verificação', withdrawal_paid: 'pagou levantamento', withdrawal_rejected: 'rejeitou levantamento', market_update: 'alterou mercado', team_create: 'adicionou membro', team_update: 'editou membro', team_delete: 'removeu membro', password_change: 'mudou a palavra-passe', deposit_manual: 'aceitou depósito manualmente', deposit_hide: 'removeu depósito da lista', deposit_unhide: 'repôs depósito', withdrawal_note: 'anotou levantamento', trade_refund: 'reembolsou operação', market_bulk: 'alterou vários mercados' };
-async function loadTeam() { try { TEAM = await (await api('/api/admin/team')).json(); } catch (_) { TEAM = { team: [], log: [] }; } if (view === 'settings') render(); }
+const ACTIONS = { login: 'entrou no painel', balance: 'alterou saldo', user_create: 'criou utilizador', user_block: 'bloqueou', user_unblock: 'desbloqueou', kyc_approved: 'aprovou verificação', kyc_rejected: 'rejeitou verificação', kyc_note: 'anotou verificação', kyc_flag: 'sinalizou verificação', kyc_unflag: 'tirou sinal da verificação', kyc_reopen: 'reabriu verificação', mail_campaign: 'enviou campanha de email', push_broadcast: 'enviou notificação', report_settings: 'alterou o relatório diário', mail_preview: 'enviou exemplos de email', promo_save: 'guardou código promocional', withdrawal_paid: 'pagou levantamento', withdrawal_rejected: 'rejeitou levantamento', market_update: 'alterou mercado', team_create: 'adicionou membro', team_update: 'editou membro', team_delete: 'removeu membro', password_change: 'mudou a palavra-passe', deposit_manual: 'aceitou depósito manualmente', deposit_hide: 'removeu depósito da lista', deposit_unhide: 'repôs depósito', withdrawal_note: 'anotou levantamento', trade_refund: 'reembolsou operação', market_bulk: 'alterou vários mercados' };
+async function loadTeam() { try { TEAM = await (await api('/api/admin/team')).json(); } catch (_) { TEAM = { team: [], log: [] }; } if (['settings', 'team', 'logs'].includes(view)) render(); }
 function vSettings() {
-  if (!TEAM) loadTeam();
   const hook = location.origin + '/api/sumup/webhook', row = (k, v) => `<div>${k}</div><div>${v}</div>`;
   const rolePill = r => `<span class="pill ${r === 'owner' ? 'g' : r === 'admin' ? 'b' : 'n'}">${ROLE[r] || r}</span>`;
   const team = TEAM ? TEAM.team : [];
   return `<div class="page">${crumbs('Painel', 'Admin', 'Definições')}
-  <div class="ph"><div><h1>Definições</h1><p>Equipa, segurança e integrações</p></div></div>
+  <div class="ph"><div><h1>Definições</h1><p>Pagamentos, Hall of Fame e integrações</p></div></div>
   <div class="row2">
-    <div class="card span2">
-      <div class="ch"><div><b>Equipa</b><span>Cada membro entra com o seu utilizador e palavra-passe</span></div>${isOwner() ? `<button class="btn btn-w" onclick="openMember()">${ico('i-plus')}Adicionar membro</button>` : ''}</div>
-      <div class="team-row"><div class="uav">AD</div><div class="tr-m"><b>Administrador principal</b><span>@admin · entra com a ADMIN_KEY do Render</span></div>${rolePill('owner')}</div>
-      ${!TEAM ? '<div class="empty">A carregar…</div>' : team.map(a => `<div class="team-row"><div class="uav">${esc(initials(a))}</div><div class="tr-m"><b>${esc(a.name)}${a.id === ME.id ? ' <span class="dim">(tu)</span>' : ''}</b><span>@${esc(a.username)} · ${a.lastLoginAt ? 'último acesso há ' + ago(a.lastLoginAt) : 'ainda não entrou'}</span></div>${a.disabled ? '<span class="pill r">Desativado</span>' : ''}${rolePill(a.role)}${isOwner() ? `<button class="ib" data-id="${a.id}" onclick="memberMenu(event, this.dataset.id)">${ico('i-dots-v')}</button>` : ''}</div>`).join('')}
-      <div class="dim" style="font-size:12px;margin-top:10px;line-height:1.6"><b style="color:var(--text-2)">Proprietário</b>: tudo, incluindo gerir a equipa · <b style="color:var(--text-2)">Administrador</b>: tudo exceto a equipa · <b style="color:var(--text-2)">Suporte</b>: consulta e verificações de identidade</div>
-    </div>
-    <div class="card">
-      <div class="ch"><div><b>A minha conta</b><span>${esc(ME.name)} · @${esc(ME.username)}</span></div>${rolePill(ME.role)}</div>
-      ${ME.id === 'master' ? '<p class="muted" style="line-height:1.6">A conta principal entra com o utilizador <span class="mono">admin</span> e a <span class="mono">ADMIN_KEY</span>. Para mudar a palavra-passe, altere a variável no Render.</p>'
-        : `<form onsubmit="changePass(event)"><label class="dim" style="font-size:12px;display:block;margin-bottom:6px">Palavra-passe atual</label><input class="inp" id="pwCur" type="password" autocomplete="current-password" required>
-          <label class="dim" style="font-size:12px;display:block;margin:10px 0 6px">Nova palavra-passe (8+ caracteres)</label><input class="inp" id="pwNew" type="password" autocomplete="new-password" minlength="8" required>
-          <button class="btn btn-w btn-full" type="submit">${ico('i-key')}Mudar palavra-passe</button></form>`}
-    </div>
-    <div class="card">
-      <div class="ch"><div><b>Registo de atividade</b><span>Últimas ações da equipa</span></div></div>
-      ${!TEAM ? '<div class="empty">A carregar…</div>' : TEAM.log.length ? TEAM.log.slice(0, 25).map(l => `<div class="log-i"><time>${dt(l.at)}</time><span><b>@${esc(l.admin || 'sistema')}</b> ${ACTIONS[l.action] || esc(l.action)} <span class="dim">${esc(l.details)}</span></span></div>`).join('') : '<div class="empty">Sem registos</div>'}
-    </div>
     <div class="card"><div class="ch"><div><b>SumUp · Depósitos</b><span>Pagamentos com cartão</span></div>${D.sumup.enabled ? '<span class="pill g">Ligado</span>' : '<span class="pill r">Por configurar</span>'}</div>
       <div class="kv">${row('Moeda', esc(D.sumup.currency))}${row('Webhook', `<span class="mono" style="font-size:11px">${esc(hook)}</span>`)}</div>
       <p class="muted" style="line-height:1.7">Render → Environment:<br><span class="mono">SUMUP_API_KEY</span>, <span class="mono">SUMUP_MERCHANT_CODE</span>, <span class="mono">SUMUP_CURRENCY</span> (opcional)</p>
@@ -1083,19 +1337,6 @@ function vSettings() {
       <div class="kv">${row('Conta', esc((D.skrill && D.skrill.email) || '—'))}${row('Moeda', esc((D.skrill && D.skrill.currency) || 'EUR'))}${row('Status URL', `<span class="mono" style="font-size:11px">${esc(location.origin + '/api/skrill/status')}</span>`)}${row('Em uso', esc(({ stripe: 'Stripe', skrill: 'Skrill', sumup: 'SumUp' })[D.provider] || '—'))}</div>
       ${can() ? `<button class="btn btn-w btn-full" id="skrillTestBtn" onclick="testSkrill()">${ico('i-activity')}Testar ligação à Skrill</button>` : ''}
       <div id="skrillTest"></div></div>
-    <div class="card"><div class="ch"><div><b>Email · recuperar password</b><span>Envio dos links de nova password</span></div><span id="mailPill" class="pill n">…</span></div>
-      <p class="muted" style="line-height:1.7">Render → Environment. Recomendado no plano grátis do Render: Brevo — <span class="mono">BREVO_API_KEY</span> + <span class="mono">MAIL_FROM</span> (email remetente verificado na Brevo). Gmail/SMTP (<span class="mono">SMTP_HOST</span>, <span class="mono">SMTP_USER</span>, <span class="mono">SMTP_PASS</span>) só funciona com o Render pago.</p>
-      <div id="mailInfo" class="muted" style="font-size:12.5px;margin:6px 0"></div>
-      ${can() ? `<div style="display:flex;gap:8px"><input class="inp" id="mailTo" type="email" placeholder="Enviar email de teste para…" style="flex:1"><button class="btn btn-w" id="mailBtn" onclick="testMail()">${ico('i-activity')}Testar</button></div>
-      <button class="btn btn-o btn-full" id="mailPrevBtn" onclick="previewMail()" style="margin-top:8px">${ico('i-mail')}Enviar exemplos (boas-vindas + recuperação)</button>
-      <div class="muted" style="font-size:12px;margin-top:6px">Ver no browser: <a href="/api/email-preview/welcome?lang=pt" target="_blank">boas-vindas</a> · <a href="/api/email-preview/reset?lang=pt" target="_blank">recuperação</a></div>` : ''}</div>
-    <div class="card"><div class="ch"><div><b>Notificações</b><span>Enviar para o telemóvel dos utilizadores</span></div><span id="bcPill" class="pill n">…</span></div>
-      ${can() ? `<input class="inp" id="bcTitle" maxlength="60" placeholder="Título (ex.: Novo mercado disponível 🚀)" style="width:100%">
-      <textarea class="inp" id="bcBody" rows="3" maxlength="180" placeholder="Mensagem (até 180 caracteres)" style="width:100%;margin-top:8px;font-family:inherit;resize:vertical"></textarea>
-      <select class="inp" id="bcAud" style="width:100%;margin-top:8px" onchange="bcCount()"><option value="all">Todos com notificações ligadas</option><option value="depositors">Só quem já depositou</option><option value="nodeposit">Só quem ainda não depositou</option><option value="inactive">Sem abrir a app há 7+ dias</option></select>
-      <button class="btn btn-w btn-full" id="bcBtn" style="margin-top:8px" onclick="sendBroadcast()">${ico('i-mail')}Enviar notificação</button>
-      <p class="muted" style="font-size:12px;margin-top:6px">Vai igual para todos, sem tradução automática. No máximo um envio a cada 10 minutos.</p>
-      <div id="bcHist"></div>` : ''}</div>
     <div class="card"><div class="ch"><div><b>Hall of Fame</b><span>Resultados da outra corretora da empresa</span></div><span id="hofPill" class="pill n">…</span></div>
       <p class="muted" style="line-height:1.7">Aparece na página Top traders, separado do ranking ao vivo e com o nome da corretora de origem. Cole uma linha por pessoa: <span class="mono">Nome — @utilizador — +$1,234.56</span></p>
       ${can() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input class="inp" id="hofSrc" placeholder="Corretora de origem"><input class="inp" id="hofPer" placeholder="Período (ex.: novembro 2026)"></div>
