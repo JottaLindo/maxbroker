@@ -655,3 +655,36 @@ th.sort { cursor: pointer; user-select: none; } th.sort:hover, th.sort.on { colo
 .ai-av { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(145deg, rgba(167,139,250,.28), rgba(0,230,118,.10)); border: 1px solid rgba(167,139,250,.35); }
 .ai-av .emo { display: block; } .ai-av.busy .emo { animation: spinSlow 2.4s linear infinite; }
 .ai-foot { display: block; } .ai-foot .emo { vertical-align: -2px; }
+
+/* ================= assistant v29: compact, cleaner ================= */
+.ai-title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.ai-hello2 { max-width: 820px; align-items: stretch; text-align: left; padding: 10px 0 16px; }
+.ai-head { display: flex; align-items: center; gap: 14px; }
+.ai-orb2 { width: 58px; height: 58px; border-radius: 18px; margin: 0; flex-shrink: 0; }
+.ai-orb2 i { inset: -6px; border-radius: 22px; }
+.ai-hello2 h2 { font-size: 24px; } .ai-sub { margin-top: 2px; font-size: 14px; }
+.ai-snap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.ai-snap > div { padding: 11px 12px; border-radius: 13px; background: var(--card); border: 1px solid var(--border); min-width: 0; }
+.ai-snap span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-snap b { display: block; margin-top: 4px; font-size: 18px; font-weight: 700; letter-spacing: -.3px; white-space: nowrap; }
+.ai-snap .warn b { color: #FBBF24; }
+.ai-sec { margin: 20px 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--text-3); }
+.qgrid { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.qcard { flex-direction: row; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 13px; }
+.qcard > div { flex: 1; min-width: 0; }
+.qcard b { font-size: 13.5px; } .qcard div > span { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qcard .tpl-ic { width: 40px; height: 40px; border-radius: 12px; }
+.qgo { color: var(--text-3); display: grid; place-items: center; } .qgo svg.i { width: 15px; height: 15px; }
+.qcard:hover .qgo { color: var(--text); transform: translateX(2px); transition: transform .2s; }
+@media (max-width: 900px) {
+  .qgrid { grid-template-columns: 1fr; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--card); }
+  .qcard { border: none; border-radius: 0; background: transparent; border-bottom: 1px solid var(--border); }
+  .qcard:last-child { border-bottom: none; }
+  .qcard:hover { transform: none; }
+  .ai-hello2 h2 { font-size: 22px; }
+  .ai-snap b { font-size: 16px; }
+}
+.ai-head .ai-orb2 { box-shadow: 0 14px 34px -14px rgba(167,139,250,.75), inset 0 1px 0 rgba(255,255,255,.12); }
+.ai-head .ai-orb2::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgba(167,139,250,.45); animation: orbPing 2.8s ease-out infinite; }
+@keyframes orbPing { 0% { box-shadow: 0 0 0 0 rgba(167,139,250,.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(167,139,250,0); } }
+@media (max-width: 480px) { .ai-snap span { font-size: 11px; } .ai-snap > div { padding: 10px; } }
