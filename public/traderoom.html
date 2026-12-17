@@ -1079,6 +1079,24 @@
     #wdSheet .wh-row { padding: 8px 10px; }
     #wdSheet .wh-ic { width: 30px; height: 30px; }
     @media (min-width: 1024px) { #wdSheet { width: 440px; } }
+
+    /* notifications prompt */
+    #npSheet { text-align: center; }
+    .np-hero { padding: 8px 6px 4px; }
+    .np-bell { position: relative; width: 96px; height: 96px; margin: 6px auto 12px; border-radius: 30px; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(0,230,118,.22), rgba(0,230,118,.04) 70%); border: 1px solid rgba(0,230,118,.3); }
+    .np-bell svg { animation: npRing 2.4s ease-in-out infinite; transform-origin: 50% 12%; }
+    .np-bell i { position: absolute; inset: -1px; border-radius: 30px; border: 1px solid rgba(0,230,118,.4); animation: npWave 2.4s ease-out infinite; }
+    .np-bell i + i { animation-delay: 1.2s; }
+    @keyframes npRing { 0%, 55%, 100% { transform: none; } 62% { transform: rotate(14deg); } 70% { transform: rotate(-12deg); } 78% { transform: rotate(8deg); } 86% { transform: rotate(-4deg); } }
+    @keyframes npWave { from { transform: scale(1); opacity: .8; } to { transform: scale(1.45); opacity: 0; } }
+    .np-hero h3 { font-size: 22px; font-weight: 900; letter-spacing: -.4px; display: block; }
+    .np-hero p { margin-top: 6px; font-size: 14px; color: var(--text-2); line-height: 1.45; }
+    .np-list { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 14px; text-align: left; }
+    .np-list div { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 13px; background: var(--input); border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; }
+    .np-list svg.i { width: 18px; height: 18px; color: var(--green); flex-shrink: 0; }
+    .np-ios { font-size: 13px; color: var(--text-2); line-height: 1.5; margin-bottom: 12px; }
+    .np-btn { width: 100%; height: 54px; font-size: 16px; }
+    .np-later { display: block; width: 100%; padding: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--text-3); }
     /* ================= DESKTOP ================= */
     @media (min-width: 1024px) {
       .page-over.side { transform: translate(-50%, 0) translateX(120vw); }
@@ -3203,8 +3221,44 @@ async function initApp() {
   try { swReg = await navigator.serviceWorker.register('/sw.js'); } catch (_) { return; }
   if (!('PushManager' in window) || !('Notification' in window)) return;
   if (Notification.permission === 'denied') pushState = 'blocked';
-  const sub = await swReg.pushManager.getSubscription().catch(() => null);
+  let sub = await swReg.pushManager.getSubscription().catch(() => null);
+  // permission already given (e.g. a new device or cleared data): subscribe again without asking
+  if (!sub && Notification.permission === 'granted' && localStorage.getItem('mb_push_off') !== '1') {
+    try { const { key } = await (await fetch('/api/push/key')).json(); sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }); } catch (_) {}
+  }
   if (sub && Notification.permission === 'granted') { pushState = 'on'; postJSON('/api/push/subscribe', { subscription: sub.toJSON() }).catch(() => {}); }
+  setTimeout(maybeAskPush, 2500);
+}
+/* ask everyone to turn notifications on: browsers only allow it after a tap, so we show our own card first */
+const NP_TX = {
+  en: { t: 'Turn on notifications', s: 'Stay on top of everything that happens in your account.', b: ['Deposits and withdrawals confirmed in real time', 'Your trade results the moment they close', 'Bonuses, new markets and big market moves'], on: 'Turn on notifications', later: 'Not now', ios: 'On iPhone, first add MAX BROKER to your Home Screen, then turn notifications on in the app.', inst: 'Add to Home Screen' },
+  pt: { t: 'Ativa as notificações', s: 'Fica a par de tudo o que acontece na tua conta.', b: ['Depósitos e levantamentos confirmados na hora', 'O resultado das tuas operações assim que fecham', 'Bónus, novos mercados e grandes movimentos'], on: 'Ativar notificações', later: 'Agora não', ios: 'No iPhone, adiciona primeiro a MAX BROKER ao ecrã principal e depois ativa as notificações na app.', inst: 'Adicionar ao ecrã principal' },
+  es: { t: 'Activa las notificaciones', s: 'Entérate de todo lo que pasa en tu cuenta.', b: ['Depósitos y retiros confirmados al momento', 'El resultado de tus operaciones en cuanto cierran', 'Bonos, nuevos mercados y grandes movimientos'], on: 'Activar notificaciones', later: 'Ahora no', ios: 'En iPhone, añade primero MAX BROKER a la pantalla de inicio y luego activa las notificaciones en la app.', inst: 'Añadir a pantalla de inicio' },
+  fr: { t: 'Activez les notifications', s: 'Suivez tout ce qui se passe sur votre compte.', b: ['Dépôts et retraits confirmés en temps réel', 'Le résultat de vos trades dès leur clôture', 'Bonus, nouveaux marchés et grands mouvements'], on: 'Activer les notifications', later: 'Plus tard', ios: 'Sur iPhone, ajoutez d’abord MAX BROKER à l’écran d’accueil, puis activez les notifications dans l’app.', inst: 'Ajouter à l’écran d’accueil' }
+};
+function maybeAskPush() {
+  if (pushState === 'on' || pushState === 'blocked' || !('Notification' in window)) return;
+  if (Notification.permission !== 'default' && !(isIOS() && !isStandalone())) return;
+  const snooze = Number(localStorage.getItem('mb_push_ask') || 0);
+  if (Date.now() < snooze) return;
+  if (document.querySelector('.sheet.on') || document.body.classList.contains('dopen') && innerWidth < 1024) { setTimeout(maybeAskPush, 20000); return; }
+  const L = NP_TX[lang] || NP_TX.en, iosNoApp = isIOS() && !isStandalone();
+  let el = $('npSheet');
+  if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.id = 'npSheet'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="grab"></div>
+    <div class="np-hero"><div class="np-bell"><svg viewBox="0 0 48 48" width="56" height="56"><defs><linearGradient id="npg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CFFC0"/><stop offset="1" stop-color="#00C965"/></linearGradient></defs><path d="M24 6c-7.2 0-12 5.6-12 12.6v8L8 33.5h32l-4-6.9v-8C36 11.6 31.2 6 24 6z" fill="url(#npg)"/><path d="M19 37a5 5 0 0 0 10 0z" fill="#00A352"/><circle cx="37" cy="11" r="6" fill="#FF3B69"/></svg><i></i><i></i></div>
+      <h3>${L.t}</h3><p>${L.s}</p></div>
+    <div class="np-list">${L.b.map(x => `<div>${ico('ic-check')}<span>${x}</span></div>`).join('')}</div>
+    ${iosNoApp ? `<p class="np-ios">${L.ios}</p><button class="btn-main np-btn" onclick="npLater(1); openInstall()">${L.inst}</button>` : `<button class="btn-main np-btn" onclick="npEnable()">${ico('ic-bell')}${L.on}</button>`}
+    <button class="np-later" onclick="npLater(3)">${L.later}</button>`;
+  openSheet('npSheet');
+}
+function npLater(days) { localStorage.setItem('mb_push_ask', String(Date.now() + days * 86400000)); closeSheets(); }
+async function npEnable() {
+  closeSheets();
+  localStorage.removeItem('mb_push_off');
+  if (pushState !== 'on') await togglePush();
+  if (pushState !== 'on') localStorage.setItem('mb_push_ask', String(Date.now() + 3 * 86400000));
 }
 async function postJSON(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -3220,7 +3274,7 @@ async function togglePush() {
     const cur = await swReg.pushManager.getSubscription();
     if (pushState === 'on' && cur) {
       await postJSON('/api/push/unsubscribe', { endpoint: cur.endpoint }).catch(() => {}); await cur.unsubscribe();
-      pushState = 'off'; toast('info', t('notifOff'));
+      pushState = 'off'; localStorage.setItem('mb_push_off', '1'); localStorage.setItem('mb_push_ask', String(Date.now() + 14 * 86400000)); toast('info', t('notifOff'));
     } else {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') { pushState = perm === 'denied' ? 'blocked' : 'off'; toast('bad', t('notifDenied')); renderSettings(); return; }
