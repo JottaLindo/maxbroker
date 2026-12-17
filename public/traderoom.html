@@ -906,6 +906,86 @@
     /* ================= ASSET ICON ================= */
     .aico { display: block; flex-shrink: 0; border-radius: 50%; }
 
+
+    /* ================= DEPOSIT (redesigned) ================= */
+    #depSheet .dz { opacity: 0; transform: translateY(14px); }
+    #depSheet.on .dz { animation: dzIn .55s var(--ease) forwards; animation-delay: calc(var(--i) * 55ms + 120ms); }
+    @keyframes dzIn { to { opacity: 1; transform: none; } }
+    .dhero { position: relative; overflow: hidden; margin-top: 14px; padding: 16px 18px 15px; border-radius: 20px;
+      background: radial-gradient(120% 140% at 0% 0%, rgba(0,230,118,.22), rgba(0,230,118,0) 55%), linear-gradient(160deg, #0F1E19, #0A111B 70%);
+      border: 1px solid rgba(0,230,118,.28); box-shadow: 0 18px 40px -18px rgba(0,230,118,.35), inset 0 1px 0 rgba(255,255,255,.06); }
+    .dhero.bump .dh-num { animation: dhBump .45s var(--ease); }
+    @keyframes dhBump { 40% { transform: scale(1.04); text-shadow: 0 0 26px rgba(0,230,118,.55); } }
+    .dhero .orb { position: absolute; border-radius: 50%; filter: blur(28px); pointer-events: none; }
+    .dhero .o1 { width: 150px; height: 150px; right: -40px; top: -60px; background: rgba(0,230,118,.32); animation: orbA 7s ease-in-out infinite; }
+    .dhero .o2 { width: 110px; height: 110px; left: 30%; bottom: -70px; background: rgba(56,189,248,.16); animation: orbB 9s ease-in-out infinite; }
+    @keyframes orbA { 50% { transform: translate(-30px, 24px) scale(1.15); } }
+    @keyframes orbB { 50% { transform: translate(40px, -16px) scale(.9); } }
+    .dhero .dgrid { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+      background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 22px 22px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000); mask-image: linear-gradient(90deg, transparent, #000 40%, #000); }
+    .dh-top { position: relative; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-2); letter-spacing: .3px; }
+    .dh-live { display: inline-flex; align-items: center; gap: 4px; color: var(--green); background: rgba(0,230,118,.1); border: 1px solid rgba(0,230,118,.25); padding: 3px 8px 3px 6px; border-radius: 20px; font-size: 11px; }
+    .dh-live svg.i { width: 12px; height: 12px; }
+    .dh-num { position: relative; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 38px; letter-spacing: -1.5px; color: #FFF; line-height: 1.1; white-space: nowrap; transform-origin: left center; }
+    .dh-num .cs { color: var(--green); margin-right: 4px; font-size: 30px; }
+    .dh-bar { position: relative; display: flex; gap: 3px; height: 8px; margin-top: 14px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.06); }
+    .dh-bar i { display: block; height: 100%; border-radius: 6px; transition: width .55s var(--ease); }
+    #dhDep { background: linear-gradient(90deg, #C9D2E3, #FFF); }
+    #dhBon { position: relative; overflow: hidden; background: linear-gradient(90deg, #00C965, #00E676); box-shadow: 0 0 14px rgba(0,230,118,.6); }
+    #dhBon::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%); transform: translateX(-100%); animation: shimmer 2.2s ease-in-out infinite; }
+    @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
+    .dh-leg { position: relative; display: flex; gap: 16px; margin-top: 9px; font-size: 12px; color: var(--text-2); flex-wrap: wrap; }
+    .dh-leg b { color: #FFF; font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+    .dh-leg .off, .dh-live.off { opacity: .35; filter: grayscale(1); }
+    .dh-live { transition: opacity .25s, filter .25s; }
+    .dh-leg .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+    .dh-leg .dot.w { background: #E6EBF5; } .dh-leg .dot.g { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .damt { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
+    .dstep { height: 52px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); font-size: 22px; font-weight: 700; color: var(--text-2); transition: transform .15s, color .2s, border-color .2s; }
+    .dstep:hover { color: #FFF; border-color: var(--border-hi); } .dstep:active { transform: scale(.9); }
+    .damt-in { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); transition: border-color .2s, box-shadow .2s; }
+    .damt-in:focus-within { border-color: rgba(0,230,118,.6); box-shadow: 0 0 0 4px rgba(0,230,118,.12); }
+    .damt-in span { font-size: 22px; font-weight: 800; color: var(--text-3); }
+    .damt-in input { width: 100%; max-width: 170px; background: none; border: none; outline: none; text-align: center; font-size: 26px; font-weight: 800; font-family: 'Inter', sans-serif; color: #FFF; padding: 0 4px; }
+    .dchips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .dchips button { height: 36px; border-radius: 11px; background: var(--input); border: 1px solid var(--border); font-weight: 800; font-size: 13px; color: var(--text-2); transition: all .2s; }
+    .dchips button:hover { color: #FFF; border-color: var(--border-hi); }
+    .dchips button.on { color: #04130A; background: var(--green); border-color: var(--green); box-shadow: 0 6px 18px -6px rgba(0,230,118,.7); }
+    .dchips button.pop { animation: chipPop .35s var(--ease); }
+    @keyframes chipPop { 40% { transform: scale(1.1); } }
+    .dticket { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px 12px 16px; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(100deg, rgba(0,230,118,.14), rgba(0,230,118,.04)); border: 1px dashed rgba(0,230,118,.5); transition: opacity .25s, filter .25s; }
+    .dticket::before, .dticket::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--card); border: 1px dashed rgba(0,230,118,.5); }
+    .dticket::before { left: -9px; clip-path: inset(0 0 0 50%); } .dticket::after { right: -9px; clip-path: inset(0 50% 0 0); }
+    .dticket:not(.on) { filter: grayscale(.8); opacity: .65; }
+    .dt-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(0,230,118,.16); color: var(--green); flex-shrink: 0; }
+    .dticket.on .dt-ic svg { animation: giftWiggle 2.6s ease-in-out infinite; }
+    @keyframes giftWiggle { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-12deg) scale(1.08); } 84% { transform: rotate(10deg) scale(1.08); } 92% { transform: rotate(-4deg); } }
+    .dt-tx { flex: 1; min-width: 0; }
+    .dt-tx b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 14.5px; color: var(--green); letter-spacing: .5px; }
+    .dt-tx span { font-size: 12.5px; color: var(--text-2); }
+    .dt-pct { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 15px; color: var(--green); padding: 4px 8px; border-radius: 8px; background: rgba(0,230,118,.12); }
+    .dticket .tg { width: 46px; height: 28px; border-radius: 14px; background: var(--green); position: relative; flex-shrink: 0; transition: background .2s; pointer-events: none; }
+    .dticket .tg::after { content: ""; position: absolute; top: 3px; left: 21px; width: 22px; height: 22px; border-radius: 50%; background: #04130A; transition: left .25s var(--ease); }
+    .dticket .tg.off { background: var(--border-hi); } .dticket .tg.off::after { left: 3px; background: var(--text-2); }
+    .dmethod { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 11px 12px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); }
+    .dm-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.05); color: var(--text-2); flex-shrink: 0; }
+    .dm-ic svg.i { width: 18px; height: 18px; }
+    .dm-tx { flex: 1; min-width: 0; } .dm-tx b { font-size: 14px; }
+    .dbrands { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .dbrands span { font-size: 10.5px; font-weight: 800; color: var(--text-2); padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+    .dusd { margin: 8px 2px 0; font-size: 11.5px; color: var(--text-3); text-align: center; }
+    .dusd:empty { display: none; }
+    .dpay { position: relative; overflow: hidden; width: 100%; height: 54px; margin-top: 14px; font-size: 16px; }
+    .dpay .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform: translateX(-120%) skewX(-18deg); animation: payShine 3s ease-in-out 1s infinite; pointer-events: none; }
+    @keyframes payShine { 0% { transform: translateX(-120%) skewX(-18deg); } 35%, 100% { transform: translateX(320%) skewX(-18deg); } }
+    .dpay.dis { filter: grayscale(.6) brightness(.7); }
+    .dpay.dis .shine { display: none; }
+    .dtrust { display: flex; justify-content: center; gap: 18px; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+    .dtrust span { display: inline-flex; align-items: center; gap: 5px; }
+    .dtrust svg.i { width: 14px; height: 14px; color: var(--green); }
+    @media (prefers-reduced-motion: reduce) { #depSheet .dz { opacity: 1; transform: none; animation: none !important; } .dhero .orb, #dhBon::after, .dpay .shine { animation: none; } }
     /* ================= DESKTOP ================= */
     @media (min-width: 1024px) {
       .page-over.side { transform: translate(-50%, 0) translateX(120vw); }
@@ -2863,40 +2943,99 @@ function renderDeposit() {
     return;
   }
   const cs = CUR_SYM[depCfg.currency] || depCfg.currency + ' ';
+  const showPromo = !user.firstDepositAt;
+  const brands = depCfg.provider === 'skrill' ? ['Visa', 'Mastercard', 'Skrill', 'Rapid'] : ['Visa', 'Mastercard', 'Apple Pay', 'Google Pay'];
   b.innerHTML = `
-    <div class="lbl">${t('method')}</div>
-    <div class="sumup-card">
-      <svg class="aico" viewBox="0 0 40 40">${PAY_ICONS.CARD()}</svg>
-      <div><b>${t('cardPay')}</b><span>${depCfg.provider === 'skrill' ? 'Visa · Mastercard · Skrill · Rapid Transfer' : depCfg.provider === 'stripe' ? 'Visa · Mastercard · Apple Pay · Google Pay' : 'Visa · Mastercard · Apple Pay · Google Pay'}</span></div>
+    <div class="dz dhero" style="--i:0">
+      <i class="orb o1"></i><i class="orb o2"></i><i class="dgrid"></i>
+      <div class="dh-top"><span>${t('youGet')}</span><span class="dh-live ${showPromo ? '' : 'hidden'}" id="dhPill">${ico('ic-gift')}+${promoPct}% ${dt('bon')}</span></div>
+      <div class="dh-num"><span class="cs">${cs}</span><span id="dhNum">0.00</span></div>
+      <div class="dh-bar"><i id="dhDep"></i><i id="dhBon" class="${showPromo ? '' : 'hidden'}"></i></div>
+      <div class="dh-leg"><span><i class="dot w"></i><b id="dhDepV"></b> ${dt('dep')}</span><span id="dhBonL" class="${showPromo ? '' : 'hidden'}"><i class="dot g"></i><b id="dhBonV"></b> ${dt('bon')}</span></div>
+    </div>
+    <div class="dz" style="--i:1">
+      <div class="lbl">${t('amount')} (${depCfg.currency})</div>
+      <div class="damt">
+        <button class="dstep" onclick="depStep(-1)" aria-label="-">−</button>
+        <div class="damt-in"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
+        <button class="dstep" onclick="depStep(1)" aria-label="+">+</button>
+      </div>
+      <div class="dchips">${[5, 50, 100, 500, 1000].map(v => `<button data-v="${v}" onclick="depPick(${v}, this)">${cs}${v.toLocaleString(lang)}</button>`).join('')}</div>
+      <div class="dep-lim">${t('depLimits').replace('{min}', cs + depCfg.min).replace('{max}', cs + Number(depCfg.max).toLocaleString(lang))}</div>
+    </div>
+    ${showPromo ? `<div class="dz dticket ${promoOn ? 'on' : ''}" style="--i:2" onclick="togglePromo()">
+      <div class="dt-ic">${ico('ic-gift')}</div>
+      <div class="dt-tx"><b>${esc(myPromo())}</b><span>${promoPct === 100 ? t('firstBonus') : t('firstBonus').replace('100%', promoPct + '%')}</span></div>
+      <div class="dt-pct">+${promoPct}%</div>
+      <button class="tg ${promoOn ? '' : 'off'}" aria-label="${esc(myPromo())}"></button>
+    </div>` : ''}
+    <div class="dz dmethod" style="--i:3">
+      <div class="dm-ic">${ico('ic-lock')}</div>
+      <div class="dm-tx"><b>${t('cardPay')}</b><div class="dbrands">${brands.map(x => `<span>${x}</span>`).join('')}</div></div>
       <span class="kyc-badge approved">${({ stripe: 'Stripe', skrill: 'Skrill' })[depCfg.provider] || 'SumUp'}</span>
     </div>
-    <div class="lbl">${t('amount')} (${depCfg.currency})</div>
-    <div class="amt-big"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
-    <div class="quick">${[5, 50, 100, 500, 1000].map(v => `<button onclick="$('depAmt').value=${v}; renderDepSummary()">${cs}${v}</button>`).join('')}</div>
-    <div class="dep-lim">${t('depLimits').replace('{min}', cs + depCfg.min).replace('{max}', cs + Number(depCfg.max).toLocaleString(lang))}</div>
-    <div class="promo-row ${user.firstDepositAt ? 'hidden' : ''}">
-      ${ico('ic-gift', 'i ic')}
-      <div><b>${esc(myPromo())}</b><span>${promoPct === 100 ? t('firstBonus') : t('firstBonus').replace('100%', promoPct + '%')}</span></div>
-      <button class="tg ${promoOn ? '' : 'off'}" onclick="togglePromo()" aria-label="${esc(myPromo())}"></button>
-    </div>
-    <div class="summary" id="depSummary"></div>
-    <button class="btn-main" id="depBtn" onclick="confirmDeposit()" style="width:100%"><span>${t('payWithSumup')}</span>${ico('ic-chev')}</button>
-    <p class="dep-note">${t('depNote')}</p>`;
+    <div id="depSummary" class="dz dusd" style="--i:4"></div>
+    <button class="dz btn-main dpay" style="--i:5" id="depBtn" onclick="confirmDeposit()">${ico('ic-lock')}<span id="depBtnTx">${t('payWithSumup')}</span><i class="shine"></i></button>
+    <div class="dz dtrust" style="--i:6"><span>${ico('ic-shield')}${dt('secure')}</span><span>${ico('ic-bolt')}${dt('auto')}</span></div>`;
+  dhShown = 0;
   renderDepSummary();
 }
 const myPromo = () => (user && user.promoCode) || 'MAX100';
 let promoPct = 100;
 function loadPromo() { fetch('/api/promo/' + encodeURIComponent(myPromo())).then(r => r.json()).then(p => { if (p.valid) promoPct = p.bonusPct; if ($('rewCode')) $('rewCode').textContent = myPromo(); }).catch(() => {}); }
-function togglePromo() { promoOn = !promoOn; renderDeposit(); }
+function togglePromo() {
+  promoOn = !promoOn;
+  const tk = document.querySelector('.dticket');
+  if (tk) { tk.classList.toggle('on', promoOn); tk.querySelector('.tg').classList.toggle('off', !promoOn); renderDepSummary(); } else renderDeposit();
+}
+const DEP_TX = {
+  en: { dep: 'deposit', bon: 'bonus', secure: 'Encrypted payment', auto: 'Credited automatically', pay: 'Pay {v}' },
+  pt: { dep: 'depósito', bon: 'bónus', secure: 'Pagamento encriptado', auto: 'Crédito automático', pay: 'Pagar {v}' },
+  es: { dep: 'depósito', bon: 'bono', secure: 'Pago cifrado', auto: 'Abono automático', pay: 'Pagar {v}' },
+  fr: { dep: 'dépôt', bon: 'bonus', secure: 'Paiement chiffré', auto: 'Crédit automatique', pay: 'Payer {v}' }
+};
+const dt = k => (DEP_TX[lang] || DEP_TX.en)[k] || DEP_TX.en[k];
+let dhShown = 0, dhRaf = 0;
+function depFmt(n) { return n.toLocaleString(lang === 'pt' ? 'pt-PT' : lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function depPick(v, el) {
+  $('depAmt').value = v; renderDepSummary();
+  if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+function depStep(d) {
+  const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
+  const steps = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+  let nv = d > 0 ? steps.find(x => x > v) : [...steps].reverse().find(x => x < v);
+  if (nv == null) nv = d > 0 ? Number(depCfg.max) : Number(depCfg.min);
+  depPick(Math.min(Number(depCfg.max), Math.max(Number(depCfg.min), nv)));
+}
 function renderDepSummary() {
   if (!$('depSummary')) return;
   const cs = CUR_SYM[depCfg.currency] || depCfg.currency + ' ';
   const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
   const bonus = promoOn && !user.firstDepositAt ? v * promoPct / 100 : 0;
-  $('depSummary').innerHTML = `<div><span>${t('youPay')}</span><b>${cs}${v.toFixed(2)}</b></div>
-    <div><span>${t('bonus')} ${esc(myPromo())}</span><b class="up">+${cs}${bonus.toFixed(2)}</b></div>
-    <div class="tot"><span>${t('youGet')}</span><b>≈ ${cs}${(v + bonus).toFixed(2)}</b></div>
-    ${depCfg.currency !== 'USD' ? `<div><span style="font-size:12px">${t('usdNote')}</span></div>` : ''}`;
+  const total = v + bonus;
+  const ok = v >= depCfg.min && v <= depCfg.max;
+  document.querySelectorAll('.dchips button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === v));
+  $('dhDep').style.width = (total ? v / total * 100 : 100) + '%';
+  $('dhBon').style.width = (total ? bonus / total * 100 : 0) + '%';
+  $('dhDepV').textContent = cs + depFmt(v);
+  $('dhBonV').textContent = '+' + cs + depFmt(bonus);
+  $('dhBonL').classList.toggle('off', !bonus);
+  $('dhPill').classList.toggle('off', !bonus);
+  $('depBtnTx').textContent = v > 0 ? dt('pay').replace('{v}', cs + depFmt(v)) : t('payWithSumup');
+  $('depBtn').classList.toggle('dis', !ok);
+  $('depSummary').innerHTML = depCfg.currency !== 'USD' ? `<span>${t('usdNote')}</span>` : '';
+  // count the big number up or down to the new total
+  cancelAnimationFrame(dhRaf);
+  const from = dhShown, t0 = performance.now(), el = $('dhNum');
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 520), e = 1 - Math.pow(1 - k, 3);
+    dhShown = from + (total - from) * e; el.textContent = depFmt(dhShown);
+    if (k < 1) dhRaf = requestAnimationFrame(step);
+  };
+  dhRaf = requestAnimationFrame(step);
+  const hero = document.querySelector('.dhero');
+  if (hero && Math.abs(total - from) > 0.001 && from) { hero.classList.remove('bump'); void hero.offsetWidth; hero.classList.add('bump'); }
 }
 function openAddSheet() { openSheet('addSheet'); }
 
