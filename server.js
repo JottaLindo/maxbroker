@@ -750,7 +750,7 @@ const SUMUP = {
   merchant: process.env.SUMUP_MERCHANT_CODE || '',
   currency: (process.env.SUMUP_CURRENCY || 'EUR').toUpperCase()
 };
-const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 5);
+const MIN_DEPOSIT = Number(process.env.MIN_DEPOSIT || 10);
 // First deposit made with the MAX100 bonus, or by someone who received a creator bankroll,
 // must be traded this many times (deposit amount only) before any withdrawal.
 const WAGER_MULT = Number(process.env.BONUS_WAGER_MULT || 3);

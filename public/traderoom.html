@@ -986,6 +986,49 @@
     .dtrust span { display: inline-flex; align-items: center; gap: 5px; }
     .dtrust svg.i { width: 14px; height: 14px; color: var(--green); }
     @media (prefers-reduced-motion: reduce) { #depSheet .dz { opacity: 1; transform: none; animation: none !important; } .dhero .orb, #dhBon::after, .dpay .shine { animation: none; } }
+
+    /* ================= WITHDRAW (redesigned) ================= */
+    #wdSheet .dz { opacity: 0; transform: translateY(14px); }
+    #wdSheet.settled .dz { opacity: 1; transform: none; animation: none; }
+    #wdSheet.on:not(.settled) .dz { animation: dzIn .55s var(--ease) forwards; animation-delay: calc(var(--i) * 55ms + 120ms); }
+    .whero { position: relative; overflow: hidden; margin-top: 14px; padding: 16px 18px 14px; border-radius: 20px;
+      background: radial-gradient(120% 140% at 100% 0%, rgba(56,189,248,.18), rgba(56,189,248,0) 55%), radial-gradient(90% 120% at 0% 100%, rgba(0,230,118,.14), rgba(0,230,118,0) 60%), linear-gradient(160deg, #0E1726, #0A111B 70%);
+      border: 1px solid rgba(120,170,255,.22); box-shadow: 0 18px 40px -20px rgba(56,189,248,.35), inset 0 1px 0 rgba(255,255,255,.06); }
+    .whero .orb { position: absolute; border-radius: 50%; filter: blur(28px); pointer-events: none; }
+    .whero .o1 { width: 150px; height: 150px; right: -50px; top: -60px; background: rgba(56,189,248,.26); animation: orbA 8s ease-in-out infinite; }
+    .whero .o2 { width: 120px; height: 120px; left: 10%; bottom: -80px; background: rgba(0,230,118,.18); animation: orbB 10s ease-in-out infinite; }
+    .whero .dgrid { position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(270deg, transparent, #000 45%); mask-image: linear-gradient(270deg, transparent, #000 45%); }
+    .whero .dh-live { color: #7DD3FC; background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.28); }
+    .whero .dh-num .cs { color: #7DD3FC; }
+    .wsteps { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+    .wsteps div { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
+    .wsteps i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.06); border: 1px solid var(--border-hi); color: var(--text-2); }
+    .wsteps div.on { color: #FFF; } .wsteps div.on i { background: var(--green); border-color: var(--green); color: #04130A; box-shadow: 0 0 12px rgba(0,230,118,.6); }
+    .wsteps b { flex: 1; height: 2px; min-width: 10px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,.14) 50%, transparent 50%) 0 0 / 8px 2px; animation: dashMove 1s linear infinite; }
+    @keyframes dashMove { to { background-position: 8px 0; } }
+    .wmethods .method { position: relative; transition: border-color .2s, background .2s, transform .15s, box-shadow .2s; }
+    .wmethods .method:active { transform: scale(.97); }
+    .wmethods .method.on { box-shadow: 0 8px 22px -12px rgba(0,230,118,.7); }
+    .wmethods .method.on::after { content: "✓"; position: absolute; top: 7px; right: 8px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; background: var(--green); color: #04130A; animation: chipPop .35s var(--ease); }
+    .wamt { height: 58px; }
+    .wamt input { max-width: 220px; font-size: 28px; }
+    .wamt input::placeholder { color: var(--text-3); }
+    .wchips { grid-template-columns: repeat(4, 1fr); }
+    .wchips button:disabled { opacity: .4; }
+    .wfields .lbl:first-child { margin-top: 14px; }
+    .wfields .wd-input { transition: border-color .2s, box-shadow .2s; }
+    .wfields .wd-input:focus { box-shadow: 0 0 0 4px rgba(0,230,118,.12); }
+    .whist { display: flex; flex-direction: column; gap: 6px; }
+    .wh-row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); }
+    .wh-ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: rgba(56,189,248,.12); color: #7DD3FC; }
+    .wh-ic svg.i { width: 17px; height: 17px; }
+    .wh-row.paid .wh-ic { background: var(--green-dim); color: var(--green); }
+    .wh-row.rejected .wh-ic { background: rgba(255,59,105,.12); color: var(--red); }
+    .wh-row.pending .wh-ic svg { animation: spinSlow 3s linear infinite; }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .wh-tx { flex: 1; min-width: 0; } .wh-tx b { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+    .wh-tx span { display: block; font-size: 12px; color: var(--text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (prefers-reduced-motion: reduce) { #wdSheet .dz { opacity: 1; transform: none; animation: none !important; } .whero .orb, .wsteps b, .wh-row.pending .wh-ic svg { animation: none; } }
     /* ================= DESKTOP ================= */
     @media (min-width: 1024px) {
       .page-over.side { transform: translate(-50%, 0) translateX(120vw); }
@@ -2960,7 +3003,7 @@ function renderDeposit() {
         <div class="damt-in"><span>${cs}</span><input id="depAmt" inputmode="decimal" value="100" oninput="renderDepSummary()" /></div>
         <button class="dstep" onclick="depStep(1)" aria-label="+">+</button>
       </div>
-      <div class="dchips">${[5, 50, 100, 500, 1000].map(v => `<button data-v="${v}" onclick="depPick(${v}, this)">${cs}${v.toLocaleString(lang)}</button>`).join('')}</div>
+      <div class="dchips">${[10, 50, 100, 500, 1000].map(v => `<button data-v="${v}" onclick="depPick(${v}, this)">${cs}${v.toLocaleString(lang)}</button>`).join('')}</div>
       <div class="dep-lim">${t('depLimits').replace('{min}', cs + depCfg.min).replace('{max}', cs + Number(depCfg.max).toLocaleString(lang))}</div>
     </div>
     ${showPromo ? `<div class="dz dticket ${promoOn ? 'on' : ''}" style="--i:2" onclick="togglePromo()">
@@ -3003,7 +3046,7 @@ function depPick(v, el) {
 }
 function depStep(d) {
   const v = Math.max(0, parseFloat(($('depAmt').value || '0').replace(',', '.')) || 0);
-  const steps = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+  const steps = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
   let nv = d > 0 ? steps.find(x => x > v) : [...steps].reverse().find(x => x < v);
   if (nv == null) nv = d > 0 ? Number(depCfg.max) : Number(depCfg.min);
   depPick(Math.min(Number(depCfg.max), Math.max(Number(depCfg.min), nv)));
@@ -3907,12 +3950,45 @@ const WD_COINS = { USDT: ['TRC20', 'ERC20'], USDC: ['ERC20', 'SOL', 'POLYGON'], 
 const NET_NAME = { TRC20: 'Tron (TRC-20)', ERC20: 'Ethereum (ERC-20)', SOL: 'Solana', POLYGON: 'Polygon', BTC: 'Bitcoin' };
 const wdVals = {};
 async function openWithdraw() {
+  $('wdSheet').classList.remove('settled'); clearTimeout(openWithdraw.tm);
   renderWithdraw(); openSheet('wdSheet');
+  openWithdraw.tm = setTimeout(() => $('wdSheet').classList.add('settled'), 1100);
   try { const r = await fetch('/api/withdrawals'); wdList = (await r.json()).withdrawals || []; renderWithdraw(); } catch (_) {}
 }
 function keepWd() { document.querySelectorAll('#wdBody [data-k]').forEach(i => wdVals[i.dataset.k] = i.value); }
 function setWd(k, v) { keepWd(); if (k === 'm') wdMethod = v; if (k === 'c') { wdCoin = v; wdNet = WD_COINS[v][0]; } if (k === 'n') wdNet = v; renderWithdraw(); }
 const wdInp = (k, ph, extra = '') => `<input class="wd-input" data-k="${k}" id="wd_${k}" autocomplete="off" placeholder="${ph}" value="${esc(wdVals[k] || '')}" ${extra}>`;
+const WD_TX = {
+  en: { avail: 'Available to withdraw', verified: 'Verified', s1: 'Request', s2: 'Review', s3: 'Paid', min: 'Minimum $10 · Reviewed within 24 hours', btn: 'Withdraw {v}', safe: 'Sent only to you', fast: 'Usually within 24h' },
+  pt: { avail: 'Disponível para levantar', verified: 'Verificada', s1: 'Pedido', s2: 'Análise', s3: 'Pago', min: 'Mínimo $10 · Analisado em até 24 horas', btn: 'Levantar {v}', safe: 'Enviado só para ti', fast: 'Normalmente em 24h' },
+  es: { avail: 'Disponible para retirar', verified: 'Verificada', s1: 'Solicitud', s2: 'Revisión', s3: 'Pagado', min: 'Mínimo $10 · Revisado en menos de 24 horas', btn: 'Retirar {v}', safe: 'Enviado solo a ti', fast: 'Normalmente en 24h' },
+  fr: { avail: 'Disponible au retrait', verified: 'Vérifié', s1: 'Demande', s2: 'Vérification', s3: 'Payé', min: 'Minimum 10 $ · Vérifié sous 24 heures', btn: 'Retirer {v}', safe: 'Envoyé uniquement à vous', fast: 'Généralement sous 24h' }
+};
+const wt = k => (WD_TX[lang] || WD_TX.en)[k] || WD_TX.en[k];
+let whShown = 0, whRaf = 0;
+function wdPct(p, el) {
+  const v = Math.floor(wdAvail() * p) / 100;
+  $('wdAmt').value = v.toFixed(2); wdVals.amt = $('wdAmt').value; wdPaint();
+  if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+function wdPaint(first) {
+  if (!$('wdAmt')) return;
+  const avail = wdAvail(), v = Math.max(0, parseFloat(($('wdAmt').value || '0').replace(',', '.')) || 0);
+  const ok = v >= 10 && v <= avail;
+  $('wdBtnTx').textContent = v > 0 ? wt('btn').replace('{v}', money(v)) : t('wdSubmit');
+  $('wdBtn').classList.toggle('dis', !ok);
+  document.querySelectorAll('.wchips button').forEach(b => b.classList.toggle('on', avail > 0 && Math.abs(Math.floor(avail * Number(b.dataset.p)) / 100 - v) < 0.005));
+  // the big number shows what stays after this withdrawal
+  const target = Math.max(0, avail - (v <= avail ? v : 0));
+  cancelAnimationFrame(whRaf);
+  const from = first ? 0 : whShown, t0 = performance.now(), el = $('whNum');
+  const step = now => {
+    const k = Math.min(1, (now - t0) / (first ? 700 : 420)), e = 1 - Math.pow(1 - k, 3);
+    whShown = from + (target - from) * e; el.textContent = whShown.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (k < 1) whRaf = requestAnimationFrame(step);
+  };
+  whRaf = requestAnimationFrame(step);
+}
 function renderWithdraw() {
   const st = kycStatus(), b = $('wdBody');
   if (st !== 'approved') {
@@ -3930,16 +4006,36 @@ function renderWithdraw() {
     <div class="lbl">${t('wdNetwork')}</div><div class="seg-x">${WD_COINS[wdCoin].map(n => `<button class="${n === wdNet ? 'on' : ''}" onclick="setWd('n','${n}')">${NET_NAME[n]}</button>`).join('')}</div>
     <div class="lbl">${t('wdAddress')} (${NET_NAME[wdNet]})</div>${wdInp('address', wdNet === 'TRC20' ? 'T…' : wdNet === 'BTC' ? 'bc1…' : wdNet === 'SOL' ? '…' : '0x…')}
     <div class="wd-warn">${ico('ic-shield')}${t('wdNetWarn').replace('{n}', NET_NAME[wdNet]).replace('{c}', wdCoin)}</div>`;
-  b.innerHTML = `<div class="lbl">${t('method')}</div>
-    <div class="methods m4">${WD_METHODS.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="setWd('m','${m.id}')"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[m.id]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.sub.startsWith('wd') ? t(m.sub) : m.sub}</small></button>`).join('')}</div>
-    <div class="lbl">${t('amount')} · ${t('available')} ${money(wdAvail())}</div>
-    <div class="amt-big"><span>$</span><input id="wdAmt" data-k="amt" inputmode="decimal" value="${wdVals.amt || ''}"><button class="pill-btn" onclick="$('wdAmt').value=wdAvail().toFixed(2)">${t('max')}</button></div>
-    ${wagerBox()}
+  const avail = wdAvail();
+  const mIc = { SKRILL: 'SKRILL', MBWAY: 'MBWAY', BANK: 'BANK', CRYPTO: 'CRYPTO' };
+  const when = d => new Date(d).toLocaleString(lang === 'pt' ? 'pt-PT' : lang, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  b.innerHTML = `
+    <div class="dz whero" style="--i:0">
+      <i class="orb o1"></i><i class="orb o2"></i><i class="dgrid"></i>
+      <div class="dh-top"><span>${wt('avail')}</span><span class="dh-live">${ico('ic-shield')}${wt('verified')}</span></div>
+      <div class="dh-num"><span class="cs">$</span><span id="whNum">0.00</span></div>
+      <div class="wsteps"><div class="on"><i>1</i><span>${wt('s1')}</span></div><b></b><div><i>2</i><span>${wt('s2')}</span></div><b></b><div><i>3</i><span>${wt('s3')}</span></div></div>
+    </div>
+    <div class="dz" style="--i:1">
+      <div class="lbl">${t('method')}</div>
+      <div class="methods m4 wmethods">${WD_METHODS.map(m => `<button class="method ${m.id === wdMethod ? 'on' : ''}" onclick="setWd('m','${m.id}')"><svg class="aico" viewBox="0 0 40 40">${PAY_ICONS[mIc[m.id]]()}</svg>${m.name === 'bank' ? t('bank') : m.name}<small>${m.sub.startsWith('wd') ? t(m.sub) : m.sub}</small></button>`).join('')}</div>
+    </div>
+    <div class="dz" style="--i:2">
+      <div class="lbl">${t('amount')} (USD)</div>
+      <div class="damt-in wamt"><span>$</span><input id="wdAmt" data-k="amt" inputmode="decimal" placeholder="0.00" value="${wdVals.amt || ''}" oninput="wdPaint()"></div>
+      <div class="dchips wchips">${[25, 50, 75, 100].map(p => `<button data-p="${p}" onclick="wdPct(${p}, this)" ${avail > 0 ? '' : 'disabled'}>${p === 100 ? t('max') : p + '%'}</button>`).join('')}</div>
+      <div class="dep-lim">${wt('min')}</div>
+      ${wagerBox()}
     ${wagerLeft() <= 0 && ((user.bonusLocked || 0) > 0 || ((user.bonusReceived || 0) > 0 && !user.firstDepositAt)) ? `<div class="wd-warn" style="margin-top:8px">${ico('ic-gift')}${((user.bonusReceived || 0) > 0 && !user.firstDepositAt) ? t('bonusNeedDeposit') : t('bonusLockedNote').replace('{b}', money(user.bonusLocked || 0))}</div>` : ''}
-    ${fields}
-    <button class="btn-main" style="width:100%;margin-top:16px" onclick="submitWithdraw()">${ico('ic-arrow-down')}${t('wdSubmit')}</button>
-    <p class="wd-note">${t('wdReview')}</p>
-    ${wdList.length ? `<div class="lbl">${t('wdHistory')}</div><div>${wdList.slice(0, 5).map(w => `<div class="wd-row"><div><b>${money(w.amount)}</b> · ${esc(w.method)}<span>${new Date(w.createdAt).toLocaleString()}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div>` : ''}`;
+    </div>
+    <div class="dz wfields" style="--i:3">${fields}</div>
+    <button class="dz btn-main dpay" style="--i:4" id="wdBtn" onclick="submitWithdraw()">${ico('ic-arrow-down')}<span id="wdBtnTx">${t('wdSubmit')}</span><i class="shine"></i></button>
+    <div class="dz dtrust" style="--i:5"><span>${ico('ic-shield')}${wt('safe')}</span><span>${ico('ic-clock')}${wt('fast')}</span></div>
+    ${wdList.length ? `<div class="dz" style="--i:6"><div class="lbl">${t('wdHistory')}</div><div class="whist">${wdList.slice(0, 5).map(w => `<div class="wh-row ${w.status}"><div class="wh-ic">${ico(w.status === 'paid' ? 'ic-check' : w.status === 'rejected' ? 'ic-close' : 'ic-clock')}</div><div class="wh-tx"><b>${money(w.amount)}</b><span>${esc(w.method)} · ${when(w.createdAt)}</span></div><span class="kyc-badge ${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}">${t('wd' + w.status)}</span></div>`).join('')}</div></div>` : ''}`;
+  const firstPaint = !$('wdSheet').classList.contains('settled');
+  if (firstPaint) whShown = 0;
+  wdPaint(firstPaint);
+
 }
 function ibanValid(iban) {
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
