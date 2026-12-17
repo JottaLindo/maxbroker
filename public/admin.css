@@ -584,3 +584,30 @@ th.sort { cursor: pointer; user-select: none; } th.sort:hover, th.sort.on { colo
 .dest-i span, .tl-i b, .auto-m b, .u-card b, .sec, .drawer-h b, .dh b, .pill, .stat small, .pt-tx small, .tpl-list + *, .ai .quick button,
 .wh-tx b, .rk, .sb-sec, .crumbs, .crumb, .ev-t > span, .mc-row span, .bulk b, select.inp option, select.inp { text-transform: capitalize; }
 .sec, .sb-sec { text-transform: uppercase; }
+
+/* v27: icon tiles always centred (generic "span" rules were overriding them) */
+.tpl-ic, .mtc-ic, .evc .tpl-ic, .ev .tpl-ic, .role .tpl-ic { display: grid !important; place-items: center; margin: 0 !important; padding: 0 !important; line-height: 0; }
+.mtc-ic { margin-bottom: 12px !important; }
+.tpl-ic .emo, .mtc-ic .emo, .pt-emo .emo, .stat .si .emo, .nv-e .emo, .dz-emo .emo { display: block; vertical-align: 0; margin: 0; }
+.tpl > div, .mtc > b { min-width: 0; }
+.tpl > div > span { display: block; }
+.tpl-ic { box-shadow: 0 6px 16px -10px var(--pc), inset 0 1px 0 rgba(255,255,255,.08); }
+.ev .tpl-ic { width: 38px; height: 38px; border-radius: 11px; }
+.ev .tpl-ic .emo { width: 22px; height: 22px; }
+.ev-chips { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.evc span { white-space: normal; line-height: 1.25; }
+.ev .ev-who { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; position: relative; background: linear-gradient(145deg, color-mix(in srgb, var(--pc) 26%, #18181b), color-mix(in srgb, var(--pc) 6%, #111113)); border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); }
+.ev .ev-who .emo { width: 22px; height: 22px; display: block; }
+.ev .ev-who b { position: absolute; right: -5px; bottom: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font-size: 9px; font-weight: 800; background: var(--card-2); border: 1px solid var(--border-hi); color: var(--text-2); }
+@media (max-width: 900px) {
+  .tpl-list { max-height: none; overflow: visible; }
+  .mtc-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mtc { padding: 12px; } .mtc-ic { width: 38px; height: 38px; }
+  .em-prev iframe { min-height: 520px; }
+  .two { grid-template-columns: 1fr; }
+  .swatches { justify-content: flex-start; }
+}
+@media (max-width: 480px) { .mtc-grid { grid-template-columns: 1fr; } .ev-chips { grid-template-columns: 1fr 1fr; } }
+.ev-t span, .ev-t .dim { text-transform: none; }
+.ev-chips { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+@media (max-width: 480px) { .ev-chips { grid-template-columns: 1fr 1fr; } }

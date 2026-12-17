@@ -1157,6 +1157,7 @@ const MAIL_TPL = [
 const MAIL_SEG = [['all', 'Todos'], ['depositors', 'Já depositaram'], ['nodeposit', 'Ainda não depositaram'], ['verified', 'Verificados'], ['unverified', 'Não verificados'], ['inactive', 'Sem entrar há 7 dias']];
 let MAILD = { subject: '', hello: '', title: '', body: '', cta: '', ctaUrl: '', note: '', banner: false, color: '#00E676', seg: 'all', lang: 'all', ic: 'mail' }, mailAud = null, mailPrevT;
 function vEmails() {
+  if (!MAILD.subject && !MAILD.title && !MAILD.body) { const t = MAIL_TPL[0]; Object.assign(MAILD, { subject: t.subject, hello: t.hello, title: t.title, body: t.body, cta: t.cta, note: t.note || '', banner: !!t.banner, color: t.c, seg: t.seg, ic: t.ic }); }
   return `<div class="page">${crumbs('Painel', 'Comunicação', 'Emails')}
   <div class="ph"><div><h1>Emails</h1><p>Campanhas promocionais, emails automáticos e configuração do envio</p></div><span id="mailPill" class="pill n">…</span></div>
   <div class="card" style="margin-bottom:14px"><div class="ch"><div><b>${emo('mail', 18)} Campanhas preparadas</b><span>Escolha uma para abrir no editor</span></div></div>
@@ -1255,13 +1256,22 @@ async function loadCampaigns() {
 
 /* ================= LOGS & ACTIVITY ================= */
 const LF = { tab: 'app', type: 'all', q: '', per: 'week' };
+function actIco(a) {
+  a = String(a || '');
+  if (/^kyc_approved/.test(a)) return ['shield', 'g']; if (/^kyc_rejected/.test(a)) return ['cross', 'r']; if (/^kyc/.test(a)) return ['idcard', 'b'];
+  if (/^deposit/.test(a)) return ['cash', 'g']; if (/^withdrawal_paid|withdraw.*paid/.test(a)) return ['check', 'g']; if (/^withdrawal_rej/.test(a)) return ['cross', 'r']; if (/^withdraw/.test(a)) return ['wallet', 'p'];
+  if (/^trade/.test(a)) return ['coin', 'a']; if (/^market|^asset/.test(a)) return ['candles', 'b']; if (/^mail/.test(a)) return ['mail', 'b']; if (/^push/.test(a)) return ['bell', 'a'];
+  if (/^login|password/.test(a)) return ['lock', 'a']; if (/^member|^team/.test(a)) return ['crown', 'a']; if (/block/.test(a)) return ['userx', 'r']; if (/^user|^balance|^pro/.test(a)) return ['users', 'p'];
+  if (/^promo|^campaign/.test(a)) return ['target', 'r']; if (/^report/.test(a)) return ['report', 'b']; if (/hof/.test(a)) return ['trophy', 'a'];
+  return ['gear', 'n'];
+}
 const EV = { reg: ['users', 'Registo', 'b'], login: ['online', 'Entrada na app', 'g'], dep: ['cash', 'Depósito', 'g'], deppend: ['hourglass', 'Depósito pendente', 'a'], wd: ['wallet', 'Levantamento', 'a'], kyc: ['idcard', 'Verificação', 'b'], trade: ['chart', 'Operação real', 'b'], transfer: ['gift', 'Banca enviada', 'p'] };
 function appEvents() {
   const nm = id => esc((userById(id) || {}).name || '—'), ev = [];
   D.users.forEach(u => { ev.push({ t: 'reg', at: u.createdAt, uid: u.id, txt: `<b>${esc(u.name)}</b> criou conta${u.promoCode && u.promoCode !== 'MAX100' ? ` com o código <span class="mono">${esc(u.promoCode)}</span>` : ''}` }); if (u.lastLoginAt) ev.push({ t: 'login', at: u.lastLoginAt, uid: u.id, txt: `<b>${esc(u.name)}</b> entrou na app` }); if (u.kyc && u.kyc.submittedAt) ev.push({ t: 'kyc', at: u.kyc.submittedAt, uid: u.id, txt: `<b>${esc(u.name)}</b> enviou a verificação`, v: kycPill(u) }); });
   D.payments.forEach(p => ev.push({ t: p.status === 'paid' ? 'dep' : 'deppend', at: p.paidAt || p.createdAt, uid: p.userId, txt: `<b>${nm(p.userId)}</b> ${p.status === 'paid' ? 'depositou' : 'iniciou um depósito de'} ${cur(p.amount, p.currency)}${p.manual ? ' (manual)' : ''}`, v: stPill(p.status) }));
-  D.withdrawals.forEach(w => ev.push({ t: 'wd', at: w.createdAt, uid: w.userId, txt: `<b>${nm(w.userId)}</b> pediu ${usd(w.amount)} por ${esc(w.method)}`, v: stPill(w.status) }));
-  D.trades.filter(t => t.accountType === 'real').forEach(t => ev.push({ t: 'trade', at: t.closedAt, uid: t.userId, txt: `<b>${nm(t.userId)}</b> ${t.direction === 'CALL' ? 'subir' : 'descer'} em <b>${esc(t.symbol)}</b> · ${usd(t.amount)}`, v: t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : 'dim'}">${t.result === 'WIN' ? '+' : ''}${usd(t.payoutReturn - t.amount)}</span>` }));
+  D.withdrawals.forEach(w => ev.push({ t: 'wd', ic: w.status === 'paid' ? 'check' : w.status === 'rejected' ? 'cross' : 'wallet', at: w.createdAt, uid: w.userId, txt: `<b>${nm(w.userId)}</b> pediu ${usd(w.amount)} por ${esc(w.method)}`, v: stPill(w.status) }));
+  D.trades.filter(t => t.accountType === 'real').forEach(t => ev.push({ t: 'trade', ic: t.direction === 'CALL' ? 'up' : 'down', at: t.closedAt, uid: t.userId, txt: `<b>${nm(t.userId)}</b> ${t.direction === 'CALL' ? 'subir' : 'descer'} em <b>${esc(t.symbol)}</b> · ${usd(t.amount)}`, v: t.refunded ? '<span class="pill n">Reembolsada</span>' : `<span class="${t.result === 'WIN' ? 'up' : t.result === 'LOSS' ? 'down' : 'dim'}">${t.result === 'WIN' ? '+' : ''}${usd(t.payoutReturn - t.amount)}</span>` }));
   (D.transfers || []).forEach(x => ev.push({ t: 'transfer', at: x.at || x.createdAt, uid: x.from, txt: `<b>${nm(x.from)}</b> enviou ${usd(x.amount)} de banca a <b>${nm(x.to)}</b>` }));
   return ev.filter(e => e.at);
 }
@@ -1287,8 +1297,8 @@ function vLogs() {
   </div>
   <div class="card tl-card">
     ${LF.tab === 'app'
-      ? (rows.length ? rows.slice(0, 300).map(e => `<div class="ev ${e.uid ? 'rowc' : ''}" ${e.uid ? `onclick="openUser('${esc(e.uid)}')"` : ''}><span class="tpl-ic pt-${EV[e.t][2]}">${emo(EV[e.t][0], 18)}</span><div class="ev-t">${e.txt}<span>${EV[e.t][1]} · ${dt(e.at)}</span></div>${e.v || ''}</div>`).join('') : '<div class="empty">Sem atividade com estes filtros</div>')
-      : (!TEAM ? '<div class="empty">A carregar…</div>' : rows.length ? rows.map(l => `<div class="ev"><span class="uav" style="width:34px;height:34px;font-size:12px">${esc(String(l.admin || 'S').slice(0, 2).toUpperCase())}</span><div class="ev-t"><b>@${esc(l.admin || 'sistema')}</b> ${esc(ACTIONS[l.action] || l.action)} <span class="dim">${esc(l.details || '')}</span><span>${dt(l.at)}${l.ip ? ' · ' + esc(l.ip) : ''}</span></div></div>`).join('') : '<div class="empty">Sem ações com estes filtros</div>')}
+      ? (rows.length ? rows.slice(0, 300).map(e => `<div class="ev ${e.uid ? 'rowc' : ''}" ${e.uid ? `onclick="openUser('${esc(e.uid)}')"` : ''}><span class="tpl-ic pt-${EV[e.t][2]}">${emo(e.ic || EV[e.t][0], 22)}</span><div class="ev-t">${e.txt}<span>${EV[e.t][1]} · ${dt(e.at)}</span></div>${e.v || ''}</div>`).join('') : '<div class="empty">Sem atividade com estes filtros</div>')
+      : (!TEAM ? '<div class="empty">A carregar…</div>' : rows.length ? rows.map(l => `<div class="ev">${(() => { const [ic, c] = actIco(l.action); return `<span class="ev-who pt-${c}">${emo(ic, 22)}<b>${esc(String(l.admin || 'S').slice(0, 2).toUpperCase())}</b></span>`; })()}<div class="ev-t"><b>@${esc(l.admin || 'sistema')}</b> ${esc(ACTIONS[l.action] || l.action)} <span class="dim">${esc(l.details || '')}</span><span>${dt(l.at)}${l.ip ? ' · ' + esc(l.ip) : ''}</span></div></div>`).join('') : '<div class="empty">Sem ações com estes filtros</div>')}
     ${LF.tab === 'app' && rows.length > 300 ? `<div class="dim" style="text-align:center;padding:10px;font-size:12px">A mostrar 300 de ${rows.length}. Use os filtros para afinar.</div>` : ''}
   </div></div>`;
 }
