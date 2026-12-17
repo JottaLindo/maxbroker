@@ -916,7 +916,6 @@
       .fab { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; margin-top: 4px; }
       .pane-main { border-right: 1px solid var(--border); }
       .detail { position: relative; inset: auto; transform: none; z-index: 1; height: 100%; }
-      .detail .back { display: none !important; }
       .chart-wrap { height: 52vh; max-height: 620px; }
       .tpanel { padding: 16px 22px 18px; }
       .tp-inner { max-width: 720px; margin: 0 auto; }
@@ -958,6 +957,18 @@
       .d-price .r b { font-size: 21px; }
       .chart-wrap { height: max(260px, calc(100vh - 470px)); max-height: 760px; }
       .tpanel { padding: 12px 18px 14px; }
+    }
+
+    /* wide screens: markets fill the screen until one is opened */
+    @media (min-width: 1024px) {
+      body:not(.dopen) .detail { display: none !important; }
+      body:not(.dopen) .shell { grid-template-columns: minmax(0, 1fr); }
+      body:not(.dopen) .pane-main { border-right: none; }
+      body:not(.dopen) .pane-main .scroll > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+      body:not(.dopen) .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 14px; padding: 6px 24px 0; }
+      body:not(.dopen) .list > .empty { grid-column: 1 / -1; }
+      body:not(.dopen) .movers { padding: 0 24px 4px; }
+      .d-head .back { display: grid; }
     }
     /* ================= WIDE DESKTOP: three columns like a pro trading terminal ================= */
     .hd-right, .d-stats, .tp-quick, .tp-side, .dk-ticker, .fab .kbd { display: none; }
@@ -2312,7 +2323,7 @@ function updateListPrices() {
    ===================================================================== */
 function openDetail(sym) {
   selected = sym;
-  $('detail').classList.add('open');
+  $('detail').classList.add('open'); document.body.classList.add('dopen');
   $('detail').querySelector('.d-scroll').scrollTop = 0;
   $('expPop').classList.remove('on');
   requestSeries();
@@ -2320,7 +2331,8 @@ function openDetail(sym) {
   requestAnimationFrame(resizeChart);
 }
 const otcTag = () => '';
-function closeDetail() { $('detail').classList.remove('open'); }
+function closeDetail() { $('detail').classList.remove('open'); document.body.classList.remove('dopen'); requestAnimationFrame(() => { resizeChart(); }); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('dopen') && !document.querySelector('.sheet.on, .page-over.open')) closeDetail(); });
 
 function renderDetail() {
   if (!selected || !assets[selected]) return;
@@ -3386,7 +3398,7 @@ function timeLabel(ms) {
 
 function drawChart() {
   requestAnimationFrame(drawChart);
-  const visibleDetail = window.innerWidth >= 1024 || $('detail').classList.contains('open');
+  const visibleDetail = $('detail').classList.contains('open');
   if (!visibleDetail || !selected || !cw) return;
   const a = assets[selected];
   $('liveBtn').classList.toggle('hidden', viewOff < 1);
