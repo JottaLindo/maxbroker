@@ -203,9 +203,12 @@ const candlesHistory = {};       // 5s candles
 const minuteHistory = {};        // 1m candles
 const hourHistory = {};          // 1h candles older than the minute history (90 days)
 const H1_LEN = 90 * 24;
+const dayHistory = {};         // 1d candles for the long ranges (1 year)
+const dayReal = {};            // true when the daily candles are real exchange data (Coinbase)
+const D1_LEN = 365;
 const activeTrades = new Map();
 const anchors = {};              // mean-reversion anchor per symbol
-const RESOLUTIONS = [5, 15, 30, 60, 120, 300, 900, 3600, 14400];
+const RESOLUTIONS = [5, 15, 30, 60, 120, 300, 900, 3600, 14400, 86400];
 
 function round(v, d) { return Number(v.toFixed(d)); }
 
@@ -270,6 +273,15 @@ function buildHistory(symbol) {
   const lastH = hourHistory[symbol][hourHistory[symbol].length - 1];
   if (lastH) lastH.close = mFirst.open;
 
+  const hFirst = hourHistory[symbol][0];
+  const dEnd = Math.floor(hFirst.time / 86400000) * 86400000 - 86400000;
+  const dN = Math.max(0, D1_LEN - 98);
+  const dc = walkBackward(hFirst.open, dN + 1, a.volatility * 160).slice(0, dN);
+  dayHistory[symbol] = dN ? toCandles(dc, dc[0], dEnd, 86400000, a.price * a.volatility * 160, a.decimals) : [];
+  const lastD = dayHistory[symbol][dayHistory[symbol].length - 1];
+  if (lastD) lastD.close = hFirst.open;
+  dayReal[symbol] = false;
+
   const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
   const first = minuteHistory[symbol].find(c => c.time >= midnight.getTime());
   a.dayOpen = first ? first.open : minuteHistory[symbol][0].open;
@@ -283,6 +295,19 @@ initMarkets();
 
 function historyFor(symbol, res) {
   if (!RESOLUTIONS.includes(res)) res = 5;
+  if (res === 86400) {
+    const recent = aggregate((hourHistory[symbol] || []).concat(aggregate(minuteHistory[symbol] || [], 3600000)), 86400000);
+    if (dayReal[symbol]) {
+      // real exchange candles for every finished day, today's candle from the live minutes
+      const today = Math.floor(Date.now() / 86400000) * 86400000;
+      const past = dayHistory[symbol].filter(c => c.time < today).map(c => Object.assign({}, c));
+      const now = aggregate((minuteHistory[symbol] || []).filter(c => c.time >= today), 86400000);
+      if (now[0] && past.length) now[0].open = past[past.length - 1].close;
+      return past.concat(now).slice(-D1_LEN);
+    }
+    const first = recent[0] ? recent[0].time : Infinity;
+    return (dayHistory[symbol] || []).filter(c => c.time < first).map(c => Object.assign({}, c)).concat(recent).slice(-D1_LEN);
+  }
   if (res >= 3600) {
     const h = (hourHistory[symbol] || []).concat(aggregate(minuteHistory[symbol] || [], 3600000));
     const out = aggregate(h, res * 1000); // also merges the hour shared by both lists
@@ -292,6 +317,29 @@ function historyFor(symbol, res) {
   if (!src) return [];
   const out = res === 5 || res === 60 ? src.map(c => Object.assign({}, c)) : aggregate(src, res * 1000);
   return out.slice(-3000);
+}
+
+// Real daily candles for the crypto markets (public Coinbase Exchange API, no key). Best effort:
+// anything that fails keeps the estimated history.
+async function seedDailyCandles() {
+  if (process.env.LIVE_PRICES === 'off') return;
+  let ok = 0;
+  for (const [sym, m] of Object.entries(MARKETS)) {
+    if (!m.ref || !db.assets[sym]) continue;
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(`https://api.exchange.coinbase.com/products/${m.ref}/candles?granularity=86400`, { signal: ctl.signal, headers: { 'User-Agent': 'maxbroker' } });
+      clearTimeout(tm);
+      if (!r.ok) continue;
+      const rows = await r.json(); // [time, low, high, open, close, volume], newest first
+      if (!Array.isArray(rows) || rows.length < 30) continue;
+      const d = db.assets[sym].decimals;
+      dayHistory[sym] = rows.slice().reverse().map(x => ({ time: x[0] * 1000, open: round(x[3], d), high: round(x[2], d), low: round(x[1], d), close: round(x[4], d) }));
+      dayReal[sym] = true; ok++;
+    } catch (_) {}
+    await new Promise(r => setTimeout(r, 250)); // stay well under the public rate limit
+  }
+  console.log(`Daily candles: ${ok} crypto markets with real history`);
 }
 
 // Seed realistic starting prices (best effort; falls back to defaults).
@@ -2133,7 +2181,7 @@ function rebase(sym, real) {
   const a = db.assets[sym]; if (!a || !(a.price > 0)) return;
   const f = real / a.price; if (Math.abs(f - 1) < 0.0005) return;
   const scale = (arr) => (arr || []).forEach((c) => { c.open = round(c.open * f, a.decimals); c.high = round(c.high * f, a.decimals); c.low = round(c.low * f, a.decimals); c.close = round(c.close * f, a.decimals); });
-  scale(candlesHistory[sym]); scale(minuteHistory[sym]); scale(hourHistory[sym]);
+  scale(candlesHistory[sym]); scale(minuteHistory[sym]); scale(hourHistory[sym]); if (!dayReal[sym]) scale(dayHistory[sym]);
   a.dayOpen = round(a.dayOpen * f, a.decimals); anchors[sym] = real;
 }
 function liveConnect() {
@@ -2227,7 +2275,7 @@ setInterval(() => {
       }
     }
 
-    ticksUpdate[symbol] = { price: newPrice, dayOpen: asset.dayOpen, candle: history[history.length - 1] };
+    ticksUpdate[symbol] = { price: newPrice, dayOpen: asset.dayOpen, candle: history[history.length - 1], live: !!asset.live };
   }
 
   broadcast({ type: 'TICK', timestamp: now, data: ticksUpdate });
@@ -2428,7 +2476,7 @@ async function start() {
 function listen() {
 server.listen(PORT, () => {
   console.log(`MAX BROKER Server live on port ${PORT}`);
-  seedReferencePrices();
+  seedReferencePrices().catch(() => {}).finally(() => setTimeout(seedDailyCandles, 4000));
   liveConnect();
   detectSumupCurrency();
 });

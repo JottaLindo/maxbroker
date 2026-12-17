@@ -932,6 +932,33 @@
       .nav button, .fab { width: 58px; justify-content: center; padding: 0; }
       .nav .badge { top: 6px; right: 6px; transform: none; }
     }
+
+    /* ================= TABLET (iPad) ================= */
+    @media (min-width: 700px) and (max-width: 1023px) {
+      .navbar { left: calc(50% - 290px); right: calc(50% - 290px); }
+      .home-top, #heroBal { padding-left: 28px; padding-right: 28px; }
+      .movers { padding: 0 28px 4px; }
+      .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; padding: 6px 20px 0; }
+      .list > .empty { grid-column: 1 / -1; }
+      .d-head { padding-left: 22px; padding-right: 22px; }
+      .d-price { padding: 10px 28px 0; }
+      .chart-wrap { height: max(360px, calc(100vh - 560px)); max-height: 720px; margin-top: 6px; }
+      .chart-ctrl { padding: 10px 20px 0; }
+      .tf { padding: 9px 14px; font-size: 14px; }
+      .tpanel { padding-left: 24px; padding-right: 24px; }
+      .tp-inner { max-width: 760px; margin: 0 auto; }
+      #dOpenList, #dAbout { max-width: 760px; margin-left: auto; margin-right: auto; }
+    }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .shell { grid-template-columns: 360px minmax(0, 1fr); }
+      .d-head { padding-top: 10px; padding-bottom: 2px; }
+      .d-head .aico { width: 44px; height: 44px; }
+      .d-price { padding-top: 6px; }
+      .d-price .p { font-size: 32px; }
+      .d-price .r b { font-size: 21px; }
+      .chart-wrap { height: max(260px, calc(100vh - 470px)); max-height: 760px; }
+      .tpanel { padding: 12px 18px 14px; }
+    }
     /* ================= WIDE DESKTOP: three columns like a pro trading terminal ================= */
     .hd-right, .d-stats, .tp-quick, .tp-side, .dk-ticker, .fab .kbd { display: none; }
     .d-top { display: contents; }
@@ -1279,6 +1306,8 @@
         <button class="tf" data-r="3">1D</button>
         <button class="tf" data-r="4">7D</button>
         <button class="tf" data-r="5">30D</button>
+        <button class="tf" data-r="6">90D</button>
+        <button class="tf" data-r="7">1Y</button>
         <span class="sep"></span>
         <button class="ctype" id="ctLine" onclick="setChartType('line')" aria-label="Line"><svg class="i"><use href="#ic-line"/></svg></button>
         <button class="ctype on" id="ctCandle" onclick="setChartType('candle')" aria-label="Candles"><svg class="i"><use href="#ic-candles"/></svg></button>
@@ -1550,7 +1579,7 @@ const T = {
     up: 'Higher', down: 'Lower', feeLbl: 'Fee', refunded: 'Refunded', payoutLbl: 'Payout', closesAt: 'closes at', amount: 'Amount', expiry: 'Expiry', profitIf: 'Profit if correct',
     depositToTrade: 'Deposit to trade', orDemo: 'or practise with a demo account', switchDemo: 'or switch to your demo account',
     openPos: 'Open trades', about: 'About', noOpenHere: 'No open trades on this market.',
-    aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Quote type', aQuoteV: 'OTC',
+    aCategory: 'Category', aHours: 'Trading hours', aHoursV: '24/7', aMin: 'Minimum trade', aExp: 'Expiry options', aQuote: 'Quote type', aQuoteV: 'OTC', aQuoteLive: 'Live market price',
     aText: 'Predict whether the price will be higher or lower when the trade expires. If you are right, you receive your stake plus the payout shown.',
     navTrades: 'Trades', navProfile: 'Profile', openTab: 'Open', closedTab: 'Closed',
     winRate: 'Win rate', tradesCount: 'Trades', pnl: 'Profit / loss',
@@ -1580,7 +1609,7 @@ const T = {
     up: 'Subir', down: 'Descer', feeLbl: 'Taxa', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'fecha às', amount: 'Valor', expiry: 'Expiração', profitIf: 'Lucro se acertar',
     depositToTrade: 'Depositar para negociar', orDemo: 'ou praticar com uma conta demo', switchDemo: 'ou mudar para a conta demo',
     openPos: 'Operações abertas', about: 'Sobre', noOpenHere: 'Sem operações abertas neste mercado.',
-    aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Tipo de cotação', aQuoteV: 'OTC',
+    aCategory: 'Categoria', aHours: 'Horário', aHoursV: '24/7', aMin: 'Operação mínima', aExp: 'Expirações', aQuote: 'Tipo de cotação', aQuoteV: 'OTC', aQuoteLive: 'Preço de mercado ao vivo',
     aText: 'Preveja se o preço vai estar acima ou abaixo quando a operação expirar. Se acertar, recebe o valor investido mais o payout indicado.',
     navTrades: 'Operações', navProfile: 'Perfil', openTab: 'Abertas', closedTab: 'Fechadas',
     winRate: 'Taxa de acerto', tradesCount: 'Operações', pnl: 'Lucro / prejuízo',
@@ -1610,7 +1639,7 @@ const T = {
     up: 'Sube', down: 'Baja', feeLbl: 'Comisión', refunded: 'Reembolsado', payoutLbl: 'Retorno', closesAt: 'cierra a las', amount: 'Importe', expiry: 'Expiración', profitIf: 'Beneficio si aciertas',
     depositToTrade: 'Deposita para operar', orDemo: 'o practica con una cuenta demo', switchDemo: 'o cambia a tu cuenta demo',
     openPos: 'Operaciones abiertas', about: 'Acerca de', noOpenHere: 'No hay operaciones abiertas en este mercado.',
-    aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Tipo de cotización', aQuoteV: 'OTC',
+    aCategory: 'Categoría', aHours: 'Horario', aHoursV: '24/7', aMin: 'Operación mínima', aExp: 'Expiraciones', aQuote: 'Tipo de cotización', aQuoteV: 'OTC', aQuoteLive: 'Precio de mercado en vivo',
     aText: 'Predice si el precio estará más alto o más bajo al expirar la operación. Si aciertas, recibes tu importe más el pago indicado.',
     navTrades: 'Operaciones', navProfile: 'Perfil', openTab: 'Abiertas', closedTab: 'Cerradas',
     winRate: 'Tasa de acierto', tradesCount: 'Operaciones', pnl: 'Ganancia / pérdida',
@@ -1640,7 +1669,7 @@ const T = {
     up: 'Hausse', down: 'Baisse', feeLbl: 'Frais', refunded: 'Remboursé', payoutLbl: 'Gain total', closesAt: 'clôture à', amount: 'Montant', expiry: 'Expiration', profitIf: 'Gain si correct',
     depositToTrade: 'Déposer pour trader', orDemo: 'ou entraînez-vous avec un compte démo', switchDemo: 'ou passez au compte démo',
     openPos: 'Trades ouverts', about: 'À propos', noOpenHere: 'Aucun trade ouvert sur ce marché.',
-    aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Type de cotation', aQuoteV: 'OTC',
+    aCategory: 'Catégorie', aHours: 'Horaires', aHoursV: '24/7', aMin: 'Trade minimum', aExp: 'Expirations', aQuote: 'Type de cotation', aQuoteV: 'OTC', aQuoteLive: 'Prix du marché en direct',
     aText: "Prédisez si le prix sera plus haut ou plus bas à l'expiration. Si vous avez raison, vous recevez votre mise plus le gain indiqué.",
     navTrades: 'Trades', navProfile: 'Profil', openTab: 'Ouverts', closedTab: 'Clôturés',
     winRate: 'Taux de réussite', tradesCount: 'Trades', pnl: 'Gains / pertes',
@@ -2059,7 +2088,7 @@ function renderDeskLive() {
   const hi = Math.max(a.price, ...h.map(c => c.high)), lo = Math.min(a.price, ...h.map(c => c.low));
   $('dStats').innerHTML = `<div><span>5M</span><b>${pctTxt(histChange(selected, 5))}</b></div><div><span>1H</span><b>${pctTxt(histChange(selected, 59))}</b></div><div><span>${t('dkHigh')}</span><b>${fmtPx(selected, hi)}</b></div><div><span>${t('dkLow')}</span><b>${fmtPx(selected, lo)}</b></div>`;
   const pos = hi > lo ? (a.price - lo) / (hi - lo) * 100 : 50;
-  $('tpSide').innerHTML = `<div class="ts-card"><h4>${t('dkAbout').replace('{s}', esc(selected.replace('/USDC', '')))}</h4><p>${esc(aName(selected))} · ${t(a.category)} · OTC 24/7</p>
+  $('tpSide').innerHTML = `<div class="ts-card"><h4>${t('dkAbout').replace('{s}', esc(selected.replace('/USDC', '')))}</h4><p>${esc(aName(selected))} · ${t(a.category)} · ${a.live ? '24/7' : 'OTC 24/7'}</p>
       <div class="ts-tiles"><div><span>5M</span><b>${pctTxt(histChange(selected, 5))}</b></div><div><span>15M</span><b>${pctTxt(histChange(selected, 15))}</b></div><div><span>1H</span><b>${pctTxt(histChange(selected, 59))}</b></div><div><span>1D</span><b>${pctTxt(chg(selected))}</b></div></div>
       <div class="ts-range">${t('dkRange')}<div class="bar"><i style="left:${pos.toFixed(1)}%"></i></div><div class="ends"><span>${fmtPx(selected, lo)}</span><span>${fmtPx(selected, hi)}</span></div></div>
       <div class="kv" style="margin-top:10px"><span>${t('payout')}</span><b class="up">${a.payout}%</b></div><div class="kv"><span>${t('dkFee')}</span><b>${feePct}%</b></div><div class="kv"><span>${t('aMin')}</span><b>$1.00</b></div></div>
@@ -2248,7 +2277,7 @@ function renderList() {
     return `<button class="row" onclick="openDetail('${s}')">
       ${assetIcon(s)}
       <div class="meta">
-        <div class="sym">${s}<span class="otc">OTC</span></div>
+        <div class="sym">${s}${otcTag(s)}</div>
         <div class="sub"><span class="pay">${a.payout}%</span><span>·</span><span>${aName(s)}</span></div>
       </div>
       <div class="vals"><div class="pr" data-p="${s}">${fmtPx(s, a.price)}</div><div class="ch" data-c="${s}"></div></div>
@@ -2290,13 +2319,14 @@ function openDetail(sym) {
   renderDetail(); renderTradePanel(); setDTab('open');
   requestAnimationFrame(resizeChart);
 }
+const otcTag = s => (assets[s] && assets[s].live) ? '' : '<span class="otc">OTC</span>';
 function closeDetail() { $('detail').classList.remove('open'); }
 
 function renderDetail() {
   if (!selected || !assets[selected]) return;
   const a = assets[selected];
   $('dIcon').innerHTML = assetIcon(selected);
-  $('dSym').innerHTML = `${selected}<span class="otc">OTC</span>`;
+  $('dSym').innerHTML = `${selected}${otcTag(selected)}`;
   $('dName').textContent = `${aName(selected)} · ${t(a.category)}`;
   $('dPayout').textContent = a.payout + '%';
   const fav = favorites.includes(selected);
@@ -2310,7 +2340,7 @@ function renderDetail() {
     <div class="ar"><span>${t('aHours')}</span><b>${t('aHoursV')}</b></div>
     <div class="ar"><span>${t('aMin')}</span><b>$1.00</b></div>
     <div class="ar"><span>${t('aExp')}</span><b>${DURATIONS.map(fmtDurShort).join(' · ')}</b></div>
-    <div class="ar"><span>${t('aQuote')}</span><b>${t('aQuoteV')}</b></div>
+    <div class="ar"><span>${t('aQuote')}</span><b>${t(a.live ? 'aQuoteLive' : 'aQuoteV')}</b></div>
     <p>${t('aText')}</p>`;
   renderDetailOpen(); renderDeskLive();
 }
@@ -3240,8 +3270,17 @@ const RANGES = [
   { k: '4H', res: 120, n: 120 },
   { k: '1D', res: 900, n: 96 },
   { k: '7D', res: 3600, n: 168 },
-  { k: '30D', res: 14400, n: 180 }
+  { k: '30D', res: 14400, n: 180 },
+  { k: '90D', res: 86400, n: 90 },
+  { k: '1Y', res: 86400, n: 365 }
 ];
+/* wider charts show more candles, so you see further back without zooming */
+function baseN() {
+  const r = RANGES[rangeIdx];
+  if (r.res >= 86400) return r.n;
+  const w = cw || 400;
+  return Math.round(r.n * Math.max(1, Math.min(2.4, w / 430)));
+}
 let rangeIdx = 1;
 let series = { sym: null, res: 0, c: [] };
 let viewN = 120, viewOff = 0, lastStep = 4;
@@ -3267,10 +3306,10 @@ function requestSeries() {
   if (!selected) return;
   const r = RANGES[rangeIdx];
   series = { sym: selected, res: r.res, c: [] };
-  viewN = r.n; viewOff = 0;
+  viewN = baseN(); viewOff = 0;
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'GET_HISTORY', symbol: selected, res: r.res }));
 }
-function goLive() { viewOff = 0; viewN = RANGES[rangeIdx].n; }
+function goLive() { viewOff = 0; viewN = baseN(); }
 function setChartType(x) { chartType = x; $('ctLine').classList.toggle('on', x === 'line'); $('ctCandle').classList.toggle('on', x === 'candle'); }
 
 function pushPrice(sym, price, now) {
@@ -3330,7 +3369,7 @@ cv.addEventListener('wheel', e => {
 cv.addEventListener('dblclick', goLive);
 function clampView() {
   const len = series.c.length;
-  viewN = Math.max(15, Math.min(viewN, Math.max(15, Math.min(len || 15, 1500))));
+  viewN = Math.max(15, Math.min(viewN, Math.max(15, Math.min(len || 15, 3000))));
   viewOff = Math.max(0, Math.min(viewOff, Math.max(0, len - viewN)));
 }
 
@@ -3338,6 +3377,7 @@ function timeLabel(ms) {
   const d = new Date(ms), res = series.res;
   const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   if (res < 30) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  if (res >= 86400 && viewN > 120) return d.toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang, { month: 'short', year: '2-digit' });
   if (res >= 3600) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
   if (res === 900 && series.c.length && viewN > 200) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
   if (res >= 900 && d.getHours() === 0 && d.getMinutes() === 0) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -3354,7 +3394,8 @@ function drawChart() {
   if (!a || series.sym !== selected || !series.c.length) return;
 
   clampView();
-  const axisW = 74, timeH = 26, plotW = cw - axisW, plotH = ch - timeH;
+  cx.font = '600 11.5px "JetBrains Mono", monospace';
+  const axisW = Math.max(74, Math.ceil(cx.measureText(fmtPx(selected, a.price * 1.25)).width) + 22), timeH = 26, plotW = cw - axisW, plotH = ch - timeH;
   const len = series.c.length;
   const offI = Math.floor(viewOff), offF = viewOff - offI;
   const end = len - offI;
@@ -3796,10 +3837,12 @@ function connect() {
         if (m.firstDepositAt) user.firstDepositAt = m.firstDepositAt;
         user.wallets = m.wallets; persistUser(); renderAccount(); renderProfile();
         break;
-      case 'TICK':
+      case 'TICK': {
+        let liveChanged = false;
         for (const [s, u] of Object.entries(m.data)) {
           if (!assets[s]) continue;
           assets[s].price = u.price; assets[s].dayOpen = u.dayOpen;
+          if (u.live !== undefined && !!assets[s].live !== u.live) { assets[s].live = u.live; liveChanged = true; }
           const h = history[s] || (history[s] = []);
           const last = h[h.length - 1];
           if (last && last.time === u.candle.time) h[h.length - 1] = u.candle;
@@ -3809,7 +3852,9 @@ function connect() {
         updateDetailPrice();
         if (Date.now() - lastDeskLive > 1000) renderDeskLive();
         if (Date.now() - lastListRender > 600) { lastListRender = Date.now(); updateListPrices(); renderMovers(); }
+        if (liveChanged) { $('assetList').dataset.key = ''; renderList(); if (selected) renderDetail(); }
         break;
+      }
       case 'SESSION':
         user.wallets = m.wallets; persistUser();
         openTrades = m.openTrades || []; closedTrades = m.closedTrades || [];
