@@ -2122,6 +2122,51 @@ app.post('/api/push/unsubscribe', requireUser, (req, res) => {
   saveDB(); res.json({ ok: true });
 });
 
+// ==================== LIVE CRYPTO PRICES (Coinbase Exchange public feed) ====================
+// Crypto markets follow the real Coinbase price, tick by tick. No API key is needed: it is the public
+// "ticker" channel. If the feed drops, those markets carry on with the simulated walk until it returns.
+const LIVE = { ws: null, connected: false, since: null, lastMsg: 0, prices: {}, products: [], errors: 0 };
+const liveSym = {}; // 'BTC-USD' -> 'BTC/USDC'
+for (const [sym, m] of Object.entries(MARKETS)) if (m.ref) liveSym[m.ref] = sym;
+function rebase(sym, real) {
+  // the first live price: move the chart history to the real level so the line has no jump
+  const a = db.assets[sym]; if (!a || !(a.price > 0)) return;
+  const f = real / a.price; if (Math.abs(f - 1) < 0.0005) return;
+  const scale = (arr) => (arr || []).forEach((c) => { c.open = round(c.open * f, a.decimals); c.high = round(c.high * f, a.decimals); c.low = round(c.low * f, a.decimals); c.close = round(c.close * f, a.decimals); });
+  scale(candlesHistory[sym]); scale(minuteHistory[sym]); scale(hourHistory[sym]);
+  a.dayOpen = round(a.dayOpen * f, a.decimals); anchors[sym] = real;
+}
+function liveConnect() {
+  if (process.env.LIVE_PRICES === 'off') return;
+  let ws;
+  try { ws = new WebSocket(process.env.LIVE_FEED_URL || 'wss://ws-feed.exchange.coinbase.com'); } catch (e) { setTimeout(liveConnect, 30000); return; }
+  LIVE.ws = ws;
+  ws.on('open', () => {
+    LIVE.connected = true; LIVE.since = new Date().toISOString(); LIVE.errors = 0;
+    // one subscription per product, so a coin Coinbase does not list (e.g. BNB) cannot block the others
+    for (const id of Object.keys(liveSym)) ws.send(JSON.stringify({ type: 'subscribe', product_ids: [id], channels: ['ticker'] }));
+  });
+  ws.on('message', (buf) => {
+    let m; try { m = JSON.parse(buf); } catch (_) { return; }
+    if (m.type !== 'ticker' || !liveSym[m.product_id]) return;
+    const sym = liveSym[m.product_id], v = Number(m.price);
+    if (!(v > 0)) return;
+    LIVE.lastMsg = Date.now();
+    if (!LIVE.prices[sym]) rebase(sym, v);
+    LIVE.prices[sym] = { price: v, at: Date.now() };
+  });
+  const retry = () => { LIVE.connected = false; if (LIVE.ws === ws) { LIVE.ws = null; LIVE.errors++; setTimeout(liveConnect, Math.min(60000, 3000 * LIVE.errors)); } };
+  ws.on('close', retry);
+  ws.on('error', () => { try { ws.close(); } catch (_) {} });
+}
+// a feed that goes quiet for a minute is reconnected
+setInterval(() => { if (LIVE.ws && LIVE.connected && LIVE.lastMsg && Date.now() - LIVE.lastMsg > 60000) { try { LIVE.ws.terminate(); } catch (_) {} } }, 30000);
+const liveFresh = (sym) => { const p = LIVE.prices[sym]; return p && Date.now() - p.at < 20000 ? p.price : null; };
+app.get('/api/admin/feed', (req, res) => {
+  const now = Date.now(), live = Object.entries(LIVE.prices).filter(([, p]) => now - p.at < 20000).map(([s]) => s);
+  res.json({ connected: LIVE.connected, since: LIVE.since, live, liveCount: live.length, cryptoCount: Object.keys(liveSym).length, lastMsgAgo: LIVE.lastMsg ? Math.round((now - LIVE.lastMsg) / 1000) : null });
+});
+
 // ==================== REAL-TIME OTC ENGINE ====================
 let lastDay = new Date().getUTCDate();
 
@@ -2137,10 +2182,16 @@ setInterval(() => {
     if (newDay) asset.dayOpen = asset.price;
     if (!asset.active) continue;
 
-    const anchor = anchors[symbol] || asset.price;
-    const shock = (Math.random() - 0.5) * 2 * asset.volatility * asset.price;
-    const pull = (anchor - asset.price) * 0.0008;
-    const newPrice = round(Math.max(Math.pow(10, -asset.decimals), asset.price + shock + pull), asset.decimals);
+    const real = liveFresh(symbol);
+    let newPrice;
+    if (real) { newPrice = round(real, asset.decimals); anchors[symbol] = newPrice; asset.live = true; }
+    else {
+      asset.live = false;
+      const anchor = anchors[symbol] || asset.price;
+      const shock = (Math.random() - 0.5) * 2 * asset.volatility * asset.price;
+      const pull = (anchor - asset.price) * 0.0008;
+      newPrice = round(Math.max(Math.pow(10, -asset.decimals), asset.price + shock + pull), asset.decimals);
+    }
     asset.price = newPrice;
 
     const history = candlesHistory[symbol];
@@ -2378,6 +2429,7 @@ function listen() {
 server.listen(PORT, () => {
   console.log(`MAX BROKER Server live on port ${PORT}`);
   seedReferencePrices();
+  liveConnect();
   detectSumupCurrency();
 });
 }

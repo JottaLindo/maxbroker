@@ -192,6 +192,7 @@ function render() {
   if (view === 'assistant') afterAssistant();
   if (view === 'settings') { loadMailStatus(); loadHof(); loadBroadcast(); }
   if (view === 'campaigns') loadPromos();
+  if (view === 'markets') loadFeed();
 }
 
 /* ================= CAMPAIGNS ================= */
@@ -743,10 +744,17 @@ function vTrades() {
 const CAT = { crypto: 'Cripto', forex: 'Forex', commodities: 'Matérias-primas', indices: 'Índices' };
 function vMarkets() {
   return `<div class="page">${crumbs('Painel', 'Mercado', 'Mercados')}
-  <div class="ph"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div></div>
+  <div class="ph"><div><h1>Mercados</h1><p>Payout e disponibilidade de cada ativo (aplica-se em tempo real)</p></div><span class="pill n" id="feedPill">Coinbase…</span></div>
   <div class="tbl"><table><thead><tr><th>Ativo</th><th>Categoria</th><th>Preço</th><th>Hoje</th><th>Payout %</th><th>Ativo</th><th style="text-align:right">Ações</th></tr></thead><tbody>
-  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra">${can() ? `<button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button>` : ''}</div></td></tr>`; }).join('')}
+  ${Object.entries(D.assets).map(([s, a]) => { const c = (a.price - a.dayOpen) / a.dayOpen * 100; return `<tr><td><b>${esc(s)}</b><br><span class="dim" style="font-size:11.5px">${esc(a.name)}</span></td><td class="muted">${CAT[a.category] || esc(a.category)}</td><td class="mono">${a.price}${a.live ? ' <span class="pill g" style="font-size:10px;padding:2px 6px">LIVE</span>' : ''}</td><td class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</td><td><input class="num" id="pay-${esc(s)}" type="number" min="10" max="98" value="${a.payout}"></td><td><button class="switch ${a.active ? 'on' : ''}" id="act-${esc(s)}" onclick="this.classList.toggle('on')" aria-label="Ativo"></button></td><td><div class="ra">${can() ? `<button class="btn btn-o" data-s="${esc(s)}" onclick="saveAsset(this.dataset.s)">Guardar</button>` : ''}</div></td></tr>`; }).join('')}
   </tbody></table></div></div>`;
+}
+async function loadFeed() {
+  try {
+    const f = await (await api('/api/admin/feed')).json(), el = $('feedPill'); if (!el) return;
+    el.className = 'pill ' + (f.connected && f.liveCount ? 'g' : 'n');
+    el.textContent = f.connected && f.liveCount ? `Coinbase ao vivo · ${f.liveCount}/${f.cryptoCount} cripto` : f.connected ? 'Coinbase a ligar…' : 'Coinbase desligada (preços simulados)';
+  } catch (_) {}
 }
 async function saveAsset(sym) {
   const payout = Number(document.getElementById('pay-' + sym).value), active = document.getElementById('act-' + sym).classList.contains('on');
