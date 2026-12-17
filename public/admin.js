@@ -354,7 +354,7 @@ function vOverview() {
     ${tile(1, 'cash', 'Depósitos hoje', paidToday.reduce((s, p) => s + (p.creditedUsd || 0), 0), 'usd', `${paidToday.length} pagamento${paidToday.length === 1 ? '' : 's'}`, 'g', "go('deposits','paid')")}
     ${tile(2, 'chart', 'Volume 24h', t24.reduce((s, t) => s + t.amount, 0), 'usd', `${t24.length} operações reais`, 'b', "go('trades','real')")}
     ${tile(3, 'bank', 'Casa hoje', houseToday, 'usd', houseToday >= 0 ? 'Resultado positivo' : 'Clientes a ganhar', houseToday >= 0 ? 'a' : 'r')}
-    ${tile(4, 'target', 'Acerto clientes 24h', pct(t24.filter(t => t.result === 'WIN').length, t24.length), 'pct', `${t24.filter(t => t.result === 'WIN').length} de ${t24.length} ganhas`, 'p')}
+    ${tile(4, 'target', 'Acerto 24h', pct(t24.filter(t => t.result === 'WIN').length, t24.length), 'pct', `${t24.filter(t => t.result === 'WIN').length} de ${t24.length} ganhas`, 'p')}
     ${tile(5, 'hourglass', 'Por tratar', kycPend + wdPend.length, 'int', `${kycPend} KYC · ${wdPend.length} levantamentos`, kycPend + wdPend.length ? 'r' : 'n', kycPend ? "go('kyc')" : "go('withdrawals')")}
   </div>
   <div class="ov">

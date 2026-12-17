@@ -577,3 +577,10 @@ th.sort { cursor: pointer; user-select: none; } th.sort:hover, th.sort.on { colo
 @keyframes emoHop { 40% { transform: translateY(-3px) scale(1.12) rotate(-6deg); } }
 .toast .emo { width: 18px; height: 18px; flex-shrink: 0; }
 .empty > .emo:first-child { opacity: .75; filter: grayscale(.3); margin-bottom: 8px; }
+
+/* Title Case on every label in the panel (first letter of each word in capitals) */
+.pt-tx > span, .stat .st, .ch b, .mini .mt, .nv, .tabs button, .tabs2 button, th, .kv > div:nth-child(odd),
+.ph h1, .btn, .lbl2, .fin span, .evc span, .role b, .mtc b, .mtc em, .tpl em, .hb-l, .dz-hero span:not(.pill),
+.dest-i span, .tl-i b, .auto-m b, .u-card b, .sec, .drawer-h b, .dh b, .pill, .stat small, .pt-tx small, .tpl-list + *, .ai .quick button,
+.wh-tx b, .rk, .sb-sec, .crumbs, .crumb, .ev-t > span, .mc-row span, .bulk b, select.inp option, select.inp { text-transform: capitalize; }
+.sec, .sb-sec { text-transform: uppercase; }
