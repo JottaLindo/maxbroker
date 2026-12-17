@@ -91,7 +91,7 @@ function animateNums(root) {
   });
 }
 let toastT;
-function toast(msg, type = 'ok') { const t = $('toast'); t.innerHTML = ico(type === 'ok' ? 'i-check' : 'i-x') + esc(msg); t.className = 'toast on ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2600); }
+function toast(msg, type = 'ok') { const t = $('toast'); t.innerHTML = emo(type === 'ok' ? 'check' : 'cross', 18) + esc(msg); t.className = 'toast on ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2600); }
 function copyTxt(t) { if (navigator.clipboard) navigator.clipboard.writeText(t); toast('Copiado'); }
 
 const PERIODS = { today: ['Hoje', 1], week: ['Esta semana', 7], month: ['Este mês', 30], year: ['Este ano', 365], all: ['Tudo', 0] };
@@ -121,16 +121,18 @@ const NAV = [
   { id: 'team', label: 'Equipa', icon: 'i-key', desc: 'Membros e permissões' },
   { id: 'settings', label: 'Definições', icon: 'i-gear', desc: 'Integrações e configuração' }
 ];
+const NAV_EMO = { overview: 'home', assistant: 'spark', users: 'users', kyc: 'idcard', deposits: 'cash', withdrawals: 'wallet', campaigns: 'target', trades: 'candles', markets: 'coin', notifications: 'bell', emails: 'mail', logs: 'log', team: 'crown', settings: 'gear' };
+const navIco = (id, s) => `<span class="nv-e">${emo(s === 'blocked' ? 'userx' : s === 'all' ? 'users' : NAV_EMO[id] || 'star', 18)}</span>`;
 function renderNav() {
   $('navList').innerHTML = NAV.map(n => {
     if (n.sec) return `<div class="sb-sec">${n.sec}</div>`;
     const c = n.count ? n.count() : 0;
     if (n.group) {
       const open = openGroups[n.id];
-      return `<button class="nv ${open ? 'open' : ''}" onclick="openGroups['${n.id}']=!openGroups['${n.id}']; renderNav()">${ico(n.icon)}${n.label}<svg class="i chev"><use href="#i-chev"/></svg></button>
-        ${open ? `<div class="subnav">${n.group.map(g => `<button class="nv ${view === g.id && (sub[g.id] || 'all') === g.s ? 'on' : ''}" onclick="go('${g.id}','${g.s}')">${ico(g.icon)}${g.label}</button>`).join('')}</div>` : ''}`;
+      return `<button class="nv ${open ? 'open' : ''}" onclick="openGroups['${n.id}']=!openGroups['${n.id}']; renderNav()">${navIco(n.id)}${n.label}<svg class="i chev"><use href="#i-chev"/></svg></button>
+        ${open ? `<div class="subnav">${n.group.map(g => `<button class="nv ${view === g.id && (sub[g.id] || 'all') === g.s ? 'on' : ''}" onclick="go('${g.id}','${g.s}')">${navIco(g.id, g.s)}${g.label}</button>`).join('')}</div>` : ''}`;
     }
-    return `<button class="nv ${view === n.id ? 'on' : ''}" onclick="go('${n.id}')">${ico(n.icon)}${n.label}${c ? `<span class="cnt">${c}</span>` : ''}</button>`;
+    return `<button class="nv ${view === n.id ? 'on' : ''}" onclick="go('${n.id}')">${navIco(n.id)}${n.label}${c ? `<span class="cnt">${c}</span>` : ''}</button>`;
   }).join('');
 }
 function go(v, s) {
@@ -204,6 +206,7 @@ function render() {
   const pg = $('content').querySelector('.page');
   if (pg && animNext) { pg.classList.add('anim'); animateNums(pg); }
   animNext = false;
+  $('content').querySelectorAll('.empty').forEach(e => { if (!e.querySelector('svg')) e.insertAdjacentHTML('afterbegin', emo('spark', 34) + '<br>'); });
   $('foot').classList.toggle('hidden', view === 'assistant');
   if (view === 'users') applyUserFilters();
   if (view === 'overview') { tickClock(); renderTasks(); renderCal(); }
@@ -787,7 +790,8 @@ async function kycAct(id, act, on) {
 }
 
 /* ================= DEPOSITS ================= */
-const statCard = (icon, label, v, note) => `<div class="stat"><div class="st"><span class="si">${ico(icon)}</span>${label}</div><b>${v}</b><small>${note}</small></div>`;
+const STAT_EMO = { 'i-in': 'cash', 'i-cal': 'calendar', 'i-clock': 'hourglass', 'i-wallet': 'gift', 'i-out': 'wallet', 'i-check': 'check', 'i-x': 'cross', 'i-shield': 'shield', 'i-activity': 'bolt', 'i-candles': 'candles', 'i-scale': 'bank', 'i-gauge': 'target', 'i-trend': 'coin', 'i-ban': 'warn', 'i-users': 'users', 'i-user': 'users', 'i-user-x': 'userx' };
+const statCard = (icon, label, v, note) => `<div class="stat"><div class="st"><span class="si">${emo(STAT_EMO[icon] || 'star', 22)}</span>${label}</div><b>${v}</b><small>${note}</small></div>`;
 /* ================= DEPOSITS ================= */
 const PROV = { stripe: 'Stripe', skrill: 'Skrill', sumup: 'SumUp', manual: 'Manual' };
 const depProv = p => PROV[p.provider] || 'SumUp';
