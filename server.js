@@ -190,6 +190,9 @@ async function getPrivateFile(rel) {
   fs.writeFileSync(full, r.rows[0].data);
   return full;
 }
+// keep the server up if one request or timer throws; log it so it shows in Render → Logs
+process.on('uncaughtException', e => console.error('[uncaught]', e && e.stack || e));
+process.on('unhandledRejection', e => console.error('[unhandled]', e && e.stack || e));
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { clearTimeout(pgTimer); Promise.race([flushPG(), new Promise(r => setTimeout(r, 4000))]).finally(() => process.exit(0)); });
 
 let db = loadDB();
@@ -2740,7 +2743,13 @@ const PORT = process.env.PORT || 3000;
 async function start() {
   if (pg) {
     try {
-      const remote = await initPG();
+      // Neon can take a while to wake up from sleep: try several times before giving up
+      let remote, lastErr;
+      for (let i = 1; i <= 8; i++) {
+        try { remote = await initPG(); lastErr = null; break; }
+        catch (e) { lastErr = e; console.error(`Postgres attempt ${i}/8 failed: ${e.message}`); await new Promise(r => setTimeout(r, Math.min(15000, 2000 * i))); }
+      }
+      if (lastErr) throw lastErr;
       if (remote) { db = loadDB(remote); console.log('Database loaded from Postgres'); }
       pgReady = true;
       if (!remote) { pgDirty = true; await flushPG(); console.log('Postgres was empty: current data copied there'); }
